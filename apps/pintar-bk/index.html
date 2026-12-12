@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <script src="../../shared/sesi.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PINTAR-BK</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Outfit', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'], 
+          },
+          colors: {
+            brand: {
+                50: '#eef2ff',
+                100: '#e0e7ff',
+                500: '#6366f1',
+                600: '#4f46e5',
+                900: '#312e81',
+            }
+          },
+          animation: {
+              'float': 'float 6s ease-in-out infinite',
+              'blob': 'blob 7s infinite',
+          },
+          keyframes: {
+              float: {
+                  '0%, 100%': { transform: 'translateY(0)' },
+                  '50%': { transform: 'translateY(-10px)' },
+              },
+              blob: {
+                  '0%': { transform: 'translate(0px, 0px) scale(1)' },
+                  '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
+                  '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
+                  '100%': { transform: 'translate(0px, 0px) scale(1)' },
+              }
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="style.css">
+
+    <link rel="stylesheet" href="../../shared/cetak.css">
+</head>
+<body class="bg-animated min-h-screen text-slate-800 dark:text-slate-100 font-sans selection:bg-indigo-500 selection:text-white pb-12">
+
+  <div id="toast" class="fixed top-6 right-6 z-[150] hidden transform transition-all duration-300 translate-x-full">
+    <div class="glass-panel px-5 py-4 rounded-2xl flex items-center gap-4 border-l-4 border-emerald-500 shadow-2xl">
+      <div class="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center"><i class="fas fa-check"></i></div>
+      <div><h4 class="font-bold text-sm text-slate-800 dark:text-white">Berhasil</h4><p id="toastMsg" class="text-xs text-slate-500 dark:text-slate-400">Tindakan selesai.</p></div>
+    </div>
+  </div>
+
+  <button onclick="toggleTheme()" class="fixed top-6 right-6 z-50 w-12 h-12 rounded-full glass-panel flex items-center justify-center hover:scale-110 transition shadow-lg text-amber-500 dark:text-indigo-400 no-print border-2 border-white dark:border-slate-700">
+      <i class="fas fa-sun text-xl dark:hidden"></i><i class="fas fa-moon text-xl hidden dark:block"></i>
+  </button>
+
+  <section id="page-login" class="min-h-screen flex relative overflow-hidden bg-white dark:bg-slate-900">
+    <div class="hidden lg:flex lg:w-[55%] relative overflow-hidden flex-col justify-between p-16 bg-slate-900">
+        <div class="absolute top-0 -left-4 w-72 h-72 bg-indigo-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob"></div>
+        <div class="absolute top-0 -right-4 w-72 h-72 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000"></div>
+        <div class="absolute -bottom-8 left-20 w-72 h-72 bg-pink-500 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-4000"></div>
+        
+       <div class="relative z-10 flex items-center gap-3">
+			<img data-identitas-src="logo" src="" alt="Logo" class="w-12 h-12 rounded-xl object-cover bg-white p-1 shadow-lg">
+			<span class="text-white font-bold tracking-widest uppercase text-sm">Mappaguru Online</span>
+		</div>
+        <div class="relative z-10 my-auto max-w-lg">
+            <h1 class="text-5xl lg:text-6xl font-serif font-bold text-white leading-tight mb-6">Kelola Layanan BK Lebih Cerdas & Profesional.</h1>
+            <p class="text-lg text-indigo-200 opacity-90 leading-relaxed border-l-2 border-indigo-500 pl-4">Aplikasi PINTAR-BK Pro mengintegrasikan kekuatan AI untuk merancang RPLBK, Modul, dan LKPD secara instan dan bermakna.</p>
+        </div>
+    </div>
+
+    <div class="w-full lg:w-[45%] flex flex-col items-center justify-center p-8 relative z-10">
+        <div class="w-full max-w-md">
+            <div class="text-center lg:text-left mb-10">
+				<div class="lg:hidden w-20 h-20 bg-white rounded-2xl mx-auto mb-6 shadow-xl shadow-indigo-500/20 overflow-hidden p-1 border border-slate-100">
+					<img data-identitas-src="logo" src="" alt="Logo Mobile" class="w-full h-full object-cover rounded-xl">
+				</div>
+				<h2 class="text-3xl font-extrabold text-slate-800 dark:text-white mb-2">Selamat Datang</h2>
+                <p class="text-slate-500 dark:text-slate-400">Silakan masuk menggunakan kredensial Anda.</p>
+            </div>
+            
+            <form onsubmit="handleLogin(event)" class="space-y-6">
+                <div>
+                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-2">Username</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"><i class="fas fa-user"></i></div>
+                        <input type="text" id="username" class="w-full pl-11 p-4 rounded-2xl input-premium text-slate-800 dark:text-white font-medium outline-none" placeholder="Masukkan username" required>
+                    </div>
+                </div>
+                <div>
+                    <label class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider ml-1 block mb-2">Kode Akses</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"><i class="fas fa-lock"></i></div>
+                        <input type="password" id="password" class="w-full pl-11 pr-12 p-4 rounded-2xl input-premium text-slate-800 dark:text-white font-medium outline-none" placeholder="••••••••" required>
+                        <button type="button" onclick="togglePassword()" class="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-indigo-500 transition"><i class="fas fa-eye" id="eyeIcon"></i></button>
+                    </div>
+                </div>
+                <button type="submit" id="btnLogin" class="w-full py-4 rounded-2xl bg-indigo-600 text-white font-bold text-lg shadow-xl shadow-indigo-600/20 hover:bg-indigo-700 transition-all hover:-translate-y-1">Masuk Dashboard <i class="fas fa-arrow-right ml-2"></i></button>
+            </form>
+            <div class="mt-8 text-center lg:text-left">
+                <button onclick="document.getElementById('helpModal').classList.remove('hidden')" class="text-sm text-indigo-500 hover:text-indigo-600 dark:text-indigo-400 font-medium"><i class="fas fa-question-circle mr-1"></i> Butuh bantuan login?</button>
+            </div>
+			<div class="mt-16 border-t border-slate-100 dark:border-slate-800/60 pt-6 text-[10px] leading-relaxed text-slate-400 dark:text-slate-500 text-center">
+                <p class="font-extrabold uppercase tracking-widest text-slate-500 dark:text-slate-400 text-xs">RPLBK Generator Project</p>
+                <p class="font-medium">Muhammad Hasratul — Mappaguru Online</p>
+                <p class="opacity-80">Hak cipta dilindungi undang-undang &copy; 2026</p>
+            </div>
+        </div>
+    </div>
+  </section>
+
+  <div id="page-app" class="hidden min-h-screen pb-32 pt-6 px-4 md:px-8 max-w-[1400px] mx-auto">
+    <header class="sticky top-0 z-40 mb-8 no-print pt-2">
+      <div class="glass-panel rounded-3xl px-6 py-4 flex justify-between items-center shadow-sm">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-white rounded-xl shadow-lg border border-slate-100 flex items-center justify-center overflow-hidden p-1">
+                <img data-identitas-src="logo" src="" alt="Logo" class="w-full h-full object-contain">
+            </div>
+            <div>
+                <h2 class="font-black text-xl tracking-tight text-slate-800 dark:text-white leading-none">PINTAR-BK</h2>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-indigo-500 dark:text-indigo-400">Mappaguru Engine 1.0 Pro</span>
+            </div>
+        </div>
+        <div class="hidden sm:flex items-center gap-4">
+            <div id="liveClock" class="hidden md:flex items-center gap-2 text-xs font-bold text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 px-4 py-2.5 rounded-xl border border-slate-100 dark:border-slate-700 shadow-inner">
+                <i class="far fa-calendar-alt text-indigo-500 animate-pulse"></i>
+                <span id="clockDateTime">Memuat Waktu...</span>
+            </div>
+            
+            <div class="text-right">
+                <p class="text-xs text-slate-500 dark:text-slate-400 font-medium" id="greetMsg">Selamat Pagi,</p>
+                <p class="text-sm font-bold text-slate-800 dark:text-white" id="userDisplayName">Guru BK</p>
+            </div>
+            <div class="w-11 h-11 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-indigo-600 border border-slate-200 dark:border-slate-700 shadow-sm cursor-pointer hover:bg-indigo-50 transition" onclick="switchView('view-guru')">
+                <i class="fas fa-user-astronaut"></i>
+            </div>
+        </div>
+      </div>
+    </header>
+
+    <div id="main-container">
+      
+      <main id="view-dashboard" class="fade-in space-y-6">
+        
+        <div class="glass-card rounded-[2.5rem] p-8 md:p-12 relative overflow-hidden bg-indigo-600 border-none group">
+            <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10 mix-blend-overlay"></div>
+            <div class="absolute -right-20 -top-20 w-96 h-96 bg-white opacity-10 rounded-full blur-3xl group-hover:scale-110 transition-transform duration-700"></div>
+            <div class="relative z-10 md:w-2/3">
+                <h1 class="text-3xl md:text-5xl font-extrabold mb-4 text-white tracking-tight">Siap Merancang <br>Layanan Terbaik Hari Ini?</h1>
+                <p class="text-indigo-100 opacity-90 text-sm md:text-base mb-8 max-w-lg leading-relaxed">Generator AI kami siap membantu Anda menyusun RPLBK, modul, dan instrumen secara otomatis. Hemat waktu Anda untuk lebih fokus pada peserta didik.</p>
+                <button onclick="switchView('view-generator')" class="px-8 py-4 bg-white text-indigo-600 font-bold rounded-2xl shadow-xl hover:bg-slate-50 hover:-translate-y-1 transition-all"><i class="fas fa-wand-magic-sparkles mr-2"></i> Buat RPLBK Sekarang</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div onclick="switchView('view-generator')" class="glass-card p-6 rounded-[2rem] cursor-pointer group hover:bg-indigo-50 dark:hover:bg-slate-800/80 transition-all duration-300 relative overflow-hidden">
+              <div class="w-14 h-14 rounded-2xl bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center text-indigo-600 text-2xl mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all"><i class="fas fa-robot"></i></div>
+              <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-2">Buat RPLBK</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Buat RPLBK, materi & LKPD otomatis.</p>
+              <div class="absolute top-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity text-indigo-500"><i class="fas fa-arrow-right -rotate-45"></i></div>
+          </div>
+          <div onclick="loadHistory()" class="glass-card p-6 rounded-[2rem] cursor-pointer group hover:bg-amber-50 dark:hover:bg-slate-800/80 transition-all duration-300 relative overflow-hidden">
+              <div class="w-14 h-14 rounded-2xl bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center text-amber-600 text-2xl mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all"><i class="fas fa-box-archive"></i></div>
+              <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-2">Riwayat RPLBK</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Akses, edit, dan gunakan ulang arsip.</p>
+              <div class="absolute top-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity text-amber-500"><i class="fas fa-arrow-right -rotate-45"></i></div>
+          </div>
+          <div onclick="switchView('view-rekap-filter')" class="glass-card p-6 rounded-[2rem] cursor-pointer group hover:bg-pink-50 dark:hover:bg-slate-800/80 transition-all duration-300 relative overflow-hidden">
+              <div class="w-14 h-14 rounded-2xl bg-pink-100 dark:bg-pink-900/50 flex items-center justify-center text-pink-600 text-2xl mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all"><i class="fas fa-file-invoice"></i></div>
+              <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-2">Rekap Laporan</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Cetak rekapitulasi layanan dinamis.</p>
+              <div class="absolute top-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity text-pink-500"><i class="fas fa-arrow-right -rotate-45"></i></div>
+          </div>
+          <div onclick="switchView('view-guru')" class="glass-card p-6 rounded-[2rem] cursor-pointer group hover:bg-emerald-50 dark:hover:bg-slate-800/80 transition-all duration-300 relative overflow-hidden">
+              <div class="w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-900/50 flex items-center justify-center text-emerald-600 text-2xl mb-6 group-hover:scale-110 group-hover:rotate-6 transition-all"><i class="fas fa-id-badge"></i></div>
+              <h3 class="text-lg font-bold text-slate-800 dark:text-white mb-2">Profil Guru</h3>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Kelola identitas dan sesi akun.</p>
+              <div class="absolute top-6 right-6 opacity-0 group-hover:opacity-100 transition-opacity text-emerald-500"><i class="fas fa-arrow-right -rotate-45"></i></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+             <div class="glass-card p-8 rounded-[2rem] flex flex-col">
+                 <div class="flex items-center justify-between mb-6">
+                     <div><h3 class="font-bold text-lg text-slate-800 dark:text-white">Dominasi Bidang</h3><p class="text-xs text-slate-500">Sebaran data layanan</p></div>
+                     <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500"><i class="fas fa-chart-pie"></i></div>
+                 </div>
+                 <div class="flex-1 min-h-[250px] relative"><canvas id="chartBidang"></canvas></div>
+             </div>
+             <div class="glass-card p-8 rounded-[2rem] flex flex-col">
+                 <div class="flex items-center justify-between mb-6">
+                     <div><h3 class="font-bold text-lg text-slate-800 dark:text-white">Tren Aktivitas</h3><p class="text-xs text-slate-500">RPLBK dibuat per bulan</p></div>
+                     <div class="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-500"><i class="fas fa-chart-line"></i></div>
+                 </div>
+                 <div class="flex-1 min-h-[250px] relative"><canvas id="chartActivity"></canvas></div>
+             </div>
+        </div>
+		<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
+            <div class="lg:col-span-2 glass-card p-8 rounded-[2rem] flex flex-col">
+                <div class="flex items-center justify-between mb-6">
+                    <div><h3 class="font-bold text-lg text-slate-800 dark:text-white">Aktivitas Terkini</h3><p class="text-xs text-slate-500">Live feed pembuatan layanan</p></div>
+                    <div class="w-10 h-10 rounded-full bg-indigo-50 dark:bg-slate-800 flex items-center justify-center text-indigo-500"><i class="fas fa-rss"></i></div>
+                </div>
+                <div id="liveFeedContainer" class="space-y-4 flex-1 max-h-[300px] overflow-y-auto custom-scrollbar pr-2">
+                    <div class="text-center text-sm text-slate-400 py-4"><i class="fas fa-circle-notch fa-spin"></i> Memuat aktivitas...</div>
+                </div>
+            </div>
+            <div class="glass-card p-8 rounded-[2rem] flex flex-col">
+                <div class="flex items-center justify-between mb-6">
+                    <div><h3 class="font-bold text-lg text-slate-800 dark:text-white">Top Kontributor</h3><p class="text-xs text-slate-500">Paling aktif</p></div>
+                    <div class="w-10 h-10 rounded-full bg-amber-50 dark:bg-slate-800 flex items-center justify-center text-amber-500"><i class="fas fa-medal"></i></div>
+                </div>
+                <div id="leaderboardContainer" class="space-y-4 flex-1 max-h-[300px] overflow-y-auto custom-scrollbar pr-2"></div>
+            </div>
+        </div>
+      </main>
+
+      <main id="view-generator" class="hidden fade-in">
+        <div class="mb-6">
+            <h2 class="text-3xl font-extrabold text-slate-800 dark:text-white">Formulator RPLBK AI</h2>
+            <p class="text-slate-500">Lengkapi parameter di bawah untuk menghasilkan modul yang relevan.</p>
+        </div>
+		
+		<div class="relative p-[2px] rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 shadow-[0_0_15px_rgba(245,158,11,0.3)] mb-6 mt-4 no-print">
+		  <div class="bg-white dark:bg-slate-900 rounded-[14px] p-4 flex items-start gap-4">
+			<div class="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center text-amber-600 text-xl shrink-0">
+			  <i class="fas fa-file-word"></i>
+			</div>
+			<div>
+			  <h4 class="font-bold text-slate-800 dark:text-white text-sm mb-1">Penyuntingan Dokumen Lanjutan</h4>
+			  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+				Untuk penambahan materi spesifik atau penyesuaian desain isi RPLBK, silakan konversi hasil unduhan PDF ke format Word melalui tautan berikut: 
+				<a href="https://www.ilovepdf.com/id/pdf-ke-word" target="_blank" class="text-blue-600 dark:text-blue-400 font-bold hover:underline">iLovePDF (PDF ke Word)</a>.
+			  </p>
+			</div>
+		  </div>
+		</div>
+
+        <form id="formRPL" onsubmit="generateRPL(event)">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+                <div class="lg:col-span-5 space-y-6">
+                    <div class="glass-card p-6 rounded-[2rem]">
+                        <h3 class="font-bold text-slate-800 dark:text-white mb-4 flex items-center gap-2"><i class="fas fa-folder-open text-indigo-500"></i> Data Administrasi</h3>
+                        <div class="space-y-4">
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Tahun</label><select name="tahun" data-periode="tahun" class="w-full mt-1 p-3 rounded-xl input-premium font-medium text-sm"></select></div>
+                                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Semester</label><select name="semester" data-periode="semester" class="w-full mt-1 p-3 rounded-xl input-premium font-medium text-sm"><option>Ganjil</option><option>Genap</option></select></div>
+                            </div>
+                            <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Jenis Layanan</label><select name="jenis" class="w-full mt-1 p-3 rounded-xl input-premium font-medium text-sm"><option>Layanan Klasikal</option><option>Layanan Orientasi</option><option>Layanan Informasi</option><option>Bimbingan Kelompok</option></select></div>
+                            <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Bidang Layanan</label><select name="bidang" class="w-full mt-1 p-3 rounded-xl input-premium font-medium text-sm"><option>Pribadi</option><option>Sosial</option><option>Belajar</option><option>Karir</option></select></div>
+                            <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Komponen Layanan</label><select name="komponen" class="w-full mt-1 p-3 rounded-xl input-premium font-medium text-sm"><option>Layanan Dasar</option><option>Layanan Responsif</option><option>Peminatan & Perencanaan</option><option>Dukungan Sistem</option></select></div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Tanggal</label><input type="date" name="tanggal" class="w-full mt-1 p-3 rounded-xl input-premium font-medium text-sm" required></div>
+                                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Waktu/Jam</label><input type="text" name="jam" placeholder="08.00 - 09.30" class="w-full mt-1 p-3 rounded-xl input-premium font-medium text-sm" required></div>
+                            </div>
+                            <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Durasi</label><input type="text" name="durasi" value="1 x 40 Menit" class="w-full mt-1 p-3 rounded-xl input-premium font-medium text-sm"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 space-y-6">
+                    <div class="glass-card p-8 rounded-[2rem]">
+                        <h3 class="font-bold text-slate-800 dark:text-white mb-6 flex items-center gap-2"><i class="fas fa-bullseye text-pink-500"></i> Konten & Sasaran</h3>
+                        <div class="space-y-6">
+                            <div class="grid grid-cols-2 gap-6">
+                                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Kelas Sasaran</label><input type="text" name="kelas" placeholder="IX A / Fase D" class="w-full mt-1 p-4 rounded-xl input-premium font-bold" required></div>
+                                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Tempat</label><input type="text" name="tempat" placeholder="Ruang Kelas / Aula" class="w-full mt-1 p-4 rounded-xl input-premium font-bold" required></div>
+                            </div>
+                            
+                            <div>
+                                <label class="text-xs font-bold text-slate-500 uppercase ml-1 block mb-1">Topik Bahasan</label>
+                                <div class="flex gap-2 relative">
+                                    <input type="text" id="inputTopik" name="topik" placeholder="Ketik topik layanan..." class="w-full p-4 pl-12 rounded-xl input-premium font-bold text-lg text-slate-800 dark:text-white" required>
+                                    <div class="absolute left-4 top-4 text-slate-400"><i class="fas fa-quote-left"></i></div>
+                                    <button type="button" onclick="getTopicIdeas()" class="px-6 rounded-xl bg-amber-500 text-white shadow-lg hover:bg-amber-600 transition flex items-center justify-center gap-2 font-bold whitespace-nowrap"><i class="fas fa-lightbulb"></i> <span class="hidden sm:inline">Ide AI</span></button>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="text-xs font-bold text-slate-500 uppercase ml-1">Rasional (Diketik Manual)</label>
+                                <textarea name="rasional" rows="3" placeholder="Berdasarkan hasil asesmen AKPD / observasi awal menunjukkan bahwa..." class="w-full mt-1 p-4 rounded-xl input-premium font-medium text-sm leading-relaxed" required></textarea>
+                            </div>
+
+                            <div class="p-5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700">
+                                <label class="text-xs font-bold text-slate-500 uppercase block mb-3">Dimensi 8 Profil Pelajar Pancasila (Checklist)</label>
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm font-medium text-slate-700 dark:text-slate-300">
+                                    <label class="flex items-center gap-2 cursor-pointer hover:text-indigo-600"><input type="checkbox" name="dimensi" value="Keimanan" class="w-4 h-4 text-indigo-600 rounded"> Keimanan</label>
+                                    <label class="flex items-center gap-2 cursor-pointer hover:text-indigo-600"><input type="checkbox" name="dimensi" value="Kewargaan" class="w-4 h-4 text-indigo-600 rounded"> Kewargaan</label>
+                                    <label class="flex items-center gap-2 cursor-pointer hover:text-indigo-600"><input type="checkbox" name="dimensi" value="Nalar Kritis" class="w-4 h-4 text-indigo-600 rounded"> Nalar Kritis</label>
+                                    <label class="flex items-center gap-2 cursor-pointer hover:text-indigo-600"><input type="checkbox" name="dimensi" value="Kreativitas" class="w-4 h-4 text-indigo-600 rounded"> Kreativitas</label>
+                                    <label class="flex items-center gap-2 cursor-pointer hover:text-indigo-600"><input type="checkbox" name="dimensi" value="Kolaborasi" class="w-4 h-4 text-indigo-600 rounded"> Kolaborasi</label>
+                                    <label class="flex items-center gap-2 cursor-pointer hover:text-indigo-600"><input type="checkbox" name="dimensi" value="Kemandirian" class="w-4 h-4 text-indigo-600 rounded"> Kemandirian</label>
+                                    <label class="flex items-center gap-2 cursor-pointer hover:text-indigo-600"><input type="checkbox" name="dimensi" value="Kesehatan" class="w-4 h-4 text-indigo-600 rounded"> Kesehatan</label>
+                                    <label class="flex items-center gap-2 cursor-pointer hover:text-indigo-600"><input type="checkbox" name="dimensi" value="Komunikasi" class="w-4 h-4 text-indigo-600 rounded"> Komunikasi</label>
+                                </div>
+                            </div>
+                            
+                            <div class="hidden">
+                                <input type="checkbox" name="karakteristik" value="Diferensiasi" checked> 
+                                <input type="checkbox" name="karakteristik" value="Deep Learning" checked>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mt-8 flex justify-end">
+                <button type="submit" class="w-full lg:w-auto px-12 py-5 rounded-2xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold text-lg shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all flex items-center justify-center gap-3">
+                    <i class="fas fa-microchip"></i> Proses Pembuatan RPLBK
+                </button>
+            </div>
+        </form>
+      </main>
+
+      <main id="view-rekap-filter" class="hidden fade-in max-w-xl mx-auto mt-10">
+         <div class="glass-card rounded-[2.5rem] p-10 relative overflow-hidden">
+            <div class="absolute top-0 right-0 w-32 h-32 bg-pink-500 opacity-10 rounded-bl-[100px]"></div>
+            <h3 class="text-3xl font-extrabold mb-2 text-slate-800 dark:text-white">Filter Laporan</h3>
+            <p class="text-slate-500 mb-8">Atur parameter cetak laporan bulanan Anda.</p>
+            
+            <form onsubmit="generateRekap(event)" class="space-y-5 relative z-10">
+                <div class="bg-slate-50 dark:bg-slate-800/50 p-5 rounded-2xl border border-slate-100 dark:border-slate-700">
+                    <label class="text-xs font-bold uppercase tracking-widest text-slate-500 mb-3 block"><i class="fas fa-calendar-alt mr-2"></i>Rentang Tanggal</label>
+                    <div class="flex gap-4">
+                        <input type="date" id="rekapStart" class="w-full p-3 rounded-xl input-premium text-sm font-bold">
+                        <div class="flex items-center text-slate-400">s/d</div>
+                        <input type="date" id="rekapEnd" class="w-full p-3 rounded-xl input-premium text-sm font-bold">
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-widest text-slate-500 ml-1 block mb-2">Pilih Guru BK (Opsional)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"><i class="fas fa-user-tie"></i></div>
+                        <input type="text" id="rekapGuru" list="rekapGuruList" placeholder="Ketik atau pilih nama guru (kosongkan untuk semua)" class="w-full pl-11 p-4 rounded-xl input-premium font-medium" autocomplete="off">
+                        <datalist id="rekapGuruList"></datalist>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-widest text-slate-500 ml-1 block mb-2">Pencarian Topik (Opsional)</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"><i class="fas fa-search"></i></div>
+                        <input type="text" id="rekapKeyword" placeholder="Cari kata kunci..." class="w-full pl-11 p-4 rounded-xl input-premium font-medium">
+                    </div>
+                </div>
+                
+                <button type="submit" class="w-full py-4 mt-4 rounded-xl bg-pink-600 text-white font-bold text-lg shadow-lg hover:bg-pink-700 hover:-translate-y-1 transition-all"><i class="fas fa-print mr-2"></i> Tampilkan Laporan</button>
+            </form>
+         </div>
+      </main>
+
+      <main id="view-history" class="hidden fade-in">
+         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-end mb-6 gap-4">
+             <div>
+                 <h2 class="text-3xl font-extrabold text-slate-800 dark:text-white">Arsip Layanan</h2>
+                 <p class="text-slate-500">Database RPLBK yang pernah di-generate.</p>
+             </div>
+             <div class="w-full sm:w-72 relative">
+                 <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400"><i class="fas fa-search"></i></div>
+                 <input type="text" id="searchHistory" onkeyup="filterHistory(this.value)" placeholder="Cari topik, kelas, atau guru..." class="w-full pl-11 p-3 rounded-xl input-premium text-sm font-medium">
+             </div>
+         </div>
+		 
+		<div class="relative p-[2px] rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 shadow-[0_0_15px_rgba(245,158,11,0.3)] mb-6 no-print">
+		  <div class="bg-white dark:bg-slate-900 rounded-[14px] p-4 flex items-start gap-4">
+			<div class="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center text-amber-600 text-xl shrink-0">
+			  <i class="fas fa-file-word"></i>
+			</div>
+			<div>
+			  <h4 class="font-bold text-slate-800 dark:text-white text-sm mb-1">Penyuntingan Dokumen Lanjutan</h4>
+			  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+				Untuk penambahan materi spesifik atau penyesuaian desain isi RPLBK, silakan konversi hasil unduhan PDF ke format Word melalui tautan berikut: 
+				<a href="https://www.ilovepdf.com/id/pdf-ke-word" target="_blank" class="text-blue-600 dark:text-blue-400 font-bold hover:underline">iLovePDF (PDF ke Word)</a>.
+			  </p>
+			</div>
+		  </div>
+		</div>
+
+         <div class="glass-card rounded-[2rem] overflow-hidden border border-slate-200 dark:border-slate-700 flex flex-col">
+             <div class="overflow-x-auto min-h-[400px]">
+                 <div id="historyTableBody" class="min-h-[400px]">
+                     <!-- Data kartu dokumen mewah akan dicetak di sini oleh Javascript -->
+                 </div>
+                 <div id="historyLoading" class="hidden p-16 text-center"><div class="w-12 h-12 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin mx-auto mb-4"></div><p class="text-slate-500 font-medium">Memuat data...</p></div>
+             </div>
+             
+             <div class="p-5 border-t border-slate-100 dark:border-slate-800/50 flex items-center justify-between bg-slate-50 dark:bg-slate-800/20">
+                 <span class="text-xs font-bold text-slate-500" id="paginationInfo">Menampilkan 0 data</span>
+                 <div class="flex gap-2">
+                     <button onclick="changePage(-1)" class="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 transition"><i class="fas fa-chevron-left"></i></button>
+                     <button onclick="changePage(1)" class="px-4 py-2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-50 transition"><i class="fas fa-chevron-right"></i></button>
+                 </div>
+             </div>
+         </div>
+      </main>
+
+      <main id="view-guru" class="hidden fade-in max-w-xl mx-auto mt-10">
+          <div class="glass-card rounded-[3rem] p-12 text-center relative overflow-hidden">
+              <div class="absolute inset-0 bg-gradient-to-b from-emerald-500/10 to-transparent"></div>
+              <div class="relative z-10">
+                  <div class="w-32 h-32 mx-auto bg-gradient-to-br from-emerald-400 to-teal-600 rounded-[2rem] rotate-3 flex items-center justify-center text-white text-5xl shadow-2xl mb-8 group hover:rotate-0 transition-transform">
+                      <i class="fas fa-user-astronaut"></i>
+                  </div>
+                  <h2 class="text-3xl font-extrabold mb-2 text-slate-800 dark:text-white" id="profileName">Loading...</h2>
+                  <div class="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-bold text-slate-600 dark:text-slate-300 mb-10 border border-slate-200 dark:border-slate-700 shadow-inner">
+                      <i class="fas fa-fingerprint text-emerald-500"></i> NIP: <span id="profileNip">Loading...</span>
+                  </div>
+                  <button onclick="logout()" class="w-full px-8 py-4 rounded-2xl bg-red-50 dark:bg-red-500/10 text-red-600 font-bold hover:bg-red-600 hover:text-white transition-colors flex items-center justify-center gap-2">
+                      <i class="fas fa-power-off"></i> Keluar Aplikasi
+                  </button>
+              </div>
+          </div>
+      </main>
+
+      <main id="view-rekap-result" class="hidden fade-in">
+         <div id="printAreaRekap" class="font-print text-black">
+            <div class="sheet-outer">
+                <div class="border-b-4 border-double border-black pb-2 mb-6 flex items-center justify-between">
+                    <div class="w-[2.2cm] h-[2.2cm] flex items-center justify-center shrink-0"><img id="logoKiriRekap" src="" class="max-h-full max-w-full object-contain"></div>
+                    <div class="text-center flex-1 px-2">
+                        <h2 class="font-bold text-[12pt] uppercase tracking-wider leading-tight" id="kopPemerintahRekap">PEMERINTAH</h2>
+                        <h2 class="font-bold text-[12pt] uppercase tracking-wider leading-tight" id="kopInstansiRekap">DINAS PENDIDIKAN</h2>
+                        <h2 class="font-bold text-[12pt] uppercase tracking-wider leading-tight hidden" id="kopHeader3Rekap"></h2>
+                        <h2 class="font-bold text-[13pt] uppercase leading-tight" id="kopSekolahRekap">NAMA SEKOLAH</h2>
+                        <h2 class="font-bold text-[12pt] uppercase leading-tight" id="kopJudulBkRekap">BIMBINGAN DAN KONSELING</h2>
+                        <p class="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line" id="kopAlamatRekap">Alamat Sekolah...</p>
+                    </div>
+                    <div class="w-[2.2cm] h-[2.2cm] flex items-center justify-center shrink-0"><img id="logoKananRekap" src="" class="max-h-full max-w-full object-contain"></div>
+                </div>
+                <h2 class="text-[14pt] font-bold text-center underline uppercase mb-6">LAPORAN REKAPITULASI LAYANAN BK</h2>
+                <div class="mb-4 text-[11pt]"><p><strong>Periode:</strong> <span id="rekapPeriode">Semua Data</span></p><p><strong>Total Layanan:</strong> <span id="rekapTotal">0</span></p></div>
+                <table class="w-full border-collapse border border-black text-[10pt]">
+                    <thead><tr class="bg-gray-200 text-center font-bold"><th class="border border-black p-2 w-10">No</th><th class="border border-black p-2 w-32">Tanggal</th><th class="border border-black p-2">Topik Layanan</th><th class="border border-black p-2 w-20">Kelas</th><th class="border border-black p-2 w-24">Durasi</th><th class="border border-black p-2 w-48">Guru BK</th></tr></thead>
+                    <tbody id="rekapTableBody"></tbody>
+                </table>
+                <div class="flex justify-between items-end mt-12 mb-8 text-[11pt] break-inside-avoid">
+                    <div class="text-center w-[35%]"><p>Mengetahui,<br>Kepala Sekolah</p><br><br><br><br><p class="font-bold underline whitespace-nowrap" id="ttdKepsekRekap">Nama Kepala Sekolah</p><p>NIP. <span id="ttdNipKepsekRekap"></span></p></div>
+                    <div class="text-center w-[35%]"><p><span data-identitas="kota"></span>, <span id="ttdTanggalRekap"></span><br>Koordinator BK</p><br><br><br><br><p class="font-bold underline whitespace-nowrap" id="ttdGuruRekap">Nama Guru Login</p><p>NIP. <span id="ttdNipGuruRekap"></span></p></div>
+                 </div>
+            </div>
+         </div>
+      </main>
+
+      <main id="view-result" class="hidden fade-in">
+        <div id="printArea" class="font-print text-black">
+          <div class="sheet-outer sheet-auto-height">
+             <div class="border-b-4 border-double border-black pb-2 mb-6 flex items-center justify-between">
+                    <div class="w-[2.2cm] h-[2.2cm] flex items-center justify-center shrink-0"><img id="logoKiri" src="" class="max-h-full max-w-full object-contain"></div>
+                    <div class="text-center flex-1 px-2">
+                        <h2 class="font-bold text-[12pt] uppercase tracking-wider leading-tight" id="kopPemerintah">PEMERINTAH</h2>
+                        <h2 class="font-bold text-[12pt] uppercase tracking-wider leading-tight" id="kopInstansi">DINAS PENDIDIKAN</h2>
+                        <h2 class="font-bold text-[12pt] uppercase tracking-wider leading-tight hidden" id="kopHeader3"></h2>
+                        <h2 class="font-bold text-[13pt] uppercase leading-tight" id="kopSekolah">NAMA SEKOLAH</h2>
+                        <h2 class="font-bold text-[12pt] uppercase leading-tight" id="kopJudulBk">BIMBINGAN DAN KONSELING</h2>
+                        <p class="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line" id="kopAlamat">Alamat Sekolah...</p>
+                    </div>
+                    <div class="w-[2.2cm] h-[2.2cm] flex items-center justify-center shrink-0"><img id="logoKanan" src="" class="max-h-full max-w-full object-contain"></div>
+                </div>
+             <div class="text-center mb-6"><h3 class="text-[12pt] font-bold underline uppercase">RENCANA PELAKSANAAN LAYANAN BIMBINGAN KONSELING (RPL-BK)</h3><h3 class="text-[12pt] font-bold uppercase">SEMESTER <span id="rplSemesterDisplay"></span> TAHUN AJARAN <span id="rplTahunDisplay"></span></h3></div>
+             <div class="border border-black mb-6 text-[11pt]">
+                <div class="flex border-b border-black"><div class="col-label">Topik Layanan</div><div class="col-value font-bold" id="rplTopik"></div></div>
+                <div class="flex border-b border-black"><div class="col-label">Komponen</div><div class="col-value" id="rplKomponen"></div></div>
+                <div class="flex border-b border-black"><div class="col-label">Bidang</div><div class="col-value" id="rplBidang"></div></div>
+                <div class="flex border-b border-black"><div class="col-label">Jenis/Strategi</div><div class="col-value" id="rplJenis"></div></div>
+                <div class="flex border-b border-black"><div class="col-label">Kelas (Fase) / Durasi</div><div class="col-value"><span id="rplKelas"></span> (<span class="font-bold" id="rplFase"></span>) / <span id="rplDurasi"></span></div></div>
+                <div class="flex border-b border-black"><div class="col-label">Tempat</div><div class="col-value" id="rplTempat"></div></div>
+                <div class="flex border-b border-black"><div class="col-label">Waktu</div><div class="col-value"><span id="rplTanggal"></span> (<span id="rplJam"></span>)</div></div>
+                <div class="flex border-b border-black"><div class="col-label">Dimensi Profil</div><div class="col-value" id="rplDimensi"></div></div>
+                <div class="flex border-b border-black"><div class="col-label">Rasional</div><div class="col-value text-[10pt] text-justify" id="rplRasional"></div></div>
+                <div class="flex"><div class="col-label" style="border-bottom:none;">Diferensiasi</div><div class="col-value text-[10pt]" style="border-bottom:none;" id="rplDiferensiasi"></div></div>
+             </div>
+             <div class="mb-6" style="page-break-inside: avoid;">
+                <h3 class="font-bold text-[12pt] mb-2 border-b border-black inline-block" style="page-break-after: avoid;">A. Capaian dan Aspek Perkembangan</h3>
+                <div class="border border-black p-4 text-[11pt] text-justify" id="rplCapaian"></div>
+             </div>
+             <div class="mb-6" style="page-break-inside: avoid;">
+                <h3 class="font-bold text-[12pt] mb-2 border-b border-black inline-block" style="page-break-after: avoid;">B. Metode & Media</h3>
+                <div class="border border-black text-[11pt]">
+                   <div class="flex border-b border-black"><div class="w-[25%] p-2 font-bold bg-gray-100 border-r border-black">Metode</div><div class="w-[75%] p-2" id="rplMetode"></div></div>
+                   <div class="flex"><div class="w-[25%] p-2 font-bold bg-gray-100 border-r border-black">Alat & Media</div><div class="w-[75%] p-2" id="rplMedia"></div></div>
+                </div>
+             </div>
+             <div class="mb-6" style="page-break-inside: avoid;">
+                <h3 class="font-bold text-[12pt] mb-2 border-b border-black inline-block" style="page-break-after: avoid;">C. Penguatan 7 Jurus BK Hebat</h3>
+                <div id="rpl7Jurus" class="border border-black text-[11pt] box-repeat"></div>
+             </div>
+             <div class="mb-6">
+                <h3 class="font-bold text-[12pt] mb-4 text-center border-b-2 border-black pb-2" style="page-break-after: avoid;">D. Langkah Kegiatan</h3>
+                <div class="border border-black text-[11pt] box-repeat">
+                   <div class="grid grid-cols-[15%_85%] bg-gray-200 border-b border-black font-bold text-center"><div class="p-2 border-r border-black">TAHAP</div><div class="p-2">KEGIATAN</div></div>
+                   <div class="grid grid-cols-[15%_85%] border-b border-black"><div class="p-3 border-r border-black font-bold text-center flex items-center justify-center">I. Pendahuluan<br>(Aktifitas)</div><div class="p-3 text-justify" id="rplArkaA"></div></div>
+                   <div class="grid grid-cols-[15%_85%] border-b border-black"><div class="p-3 border-r border-black font-bold text-center flex items-center justify-center">II. Inti<br>(Refleksi & Konsep)</div><div class="p-3 text-justify"><div class="mb-3" id="rplArkaR"></div><div id="rplArkaK"></div></div></div>
+                   <div class="grid grid-cols-[15%_85%]"><div class="p-3 border-r border-black font-bold text-center flex items-center justify-center">III. Penutup<br>(Aplikasi)</div><div class="p-3 text-justify" id="rplArkaAct"></div></div>
+                </div>
+             </div>
+          </div>
+          
+          <div class="sheet-outer sheet-auto-height">
+              <h3 class="font-bold text-[12pt] mb-6 text-center border-b-2 border-black pb-2">E. Materi Layanan</h3>
+              <div id="rplMateriContainer" class="min-h-[500px]"></div>
+          </div>
+
+          <div class="sheet-outer page-break-after">
+              <h3 class="font-bold text-[12pt] mb-4 text-center border-b-2 border-black pb-2">F. Evaluasi dan Tindak Lanjut</h3>
+              <div class="flex flex-col md:flex-row print-flex-row gap-4 mb-6 text-[11pt]">
+                  <div class="border border-black w-full md:w-1/2 print-w-half allow-break">
+                      <div class="bg-gray-200 font-bold text-center p-2 border-b border-black">Evaluasi Proses</div>
+                      <ul id="rplEvalProses" class="p-4 list-decimal ml-4 text-justify"></ul>
+                  </div>
+                  <div class="border border-black w-full md:w-1/2 print-w-half allow-break">
+                      <div class="bg-gray-200 font-bold text-center p-2 border-b border-black">Evaluasi Hasil</div>
+                      <ul id="rplEvalHasil" class="p-4 list-decimal ml-4 text-justify"></ul>
+                  </div>
+              </div>
+              <div class="border border-black mb-8 text-[11pt] allow-break">
+                  <div class="bg-gray-200 font-bold p-2 border-b border-black">Rencana Tindak Lanjut (Follow Up)</div>
+                  <div class="p-4"><p class="italic mb-2">Berdasarkan hasil evaluasi, langkah selanjutnya adalah:</p><ul id="rplTindakLanjut" class="list-disc ml-6 mt-1 text-justify"></ul></div>
+              </div>
+              <div class="flex justify-between items-end mt-12 mb-8 text-[11pt] break-inside-avoid">
+				  <div class="text-center w-[35%]">
+				    <p>Mengetahui,<br>Kepala Sekolah</p>
+				    <br><br><br><br>
+				    <p class="font-bold underline whitespace-nowrap" id="ttdKepsek">Nama Kepala Sekolah</p>
+				    <p>NIP. <span id="ttdNipKepsek"></span></p>
+				  </div>
+				
+				  <div class="text-center w-[30%]">
+				    <img id="qrValidation" src="" class="w-24 h-24 mx-auto border p-1">
+				    <p class="text-[8pt] mt-1 italic"></p>
+				  </div>
+				
+				  <div class="text-center w-[35%] mr-8">
+				    <p><span data-identitas="kota"></span>, <span id="ttdTanggal"></span><br>Guru Bimbingan Konseling</p>
+				    <br><br><br><br>
+				    <p class="font-bold underline whitespace-nowrap" id="ttdGuru">Nama Guru BK</p>
+				    <p>NIP. <span id="ttdNipGuru"></span></p>
+				  </div>
+				</div>
+          </div>
+          
+          <div class="sheet-outer" id="pageLKPD"><div class="border-b-2 border-black pb-2 mb-6 text-center"><h2 class="text-[14pt] font-bold">LEMBAR KERJA PESERTA DIDIK (LKPD)</h2><h3 class="text-[12pt] font-bold uppercase text-gray-600">LAYANAN BIMBINGAN DAN KONSELING</h3></div><div class="border border-black p-4 mb-6 text-[11pt]"><div class="grid grid-cols-2 gap-x-8 gap-y-4"><div class="flex items-center"><span class="w-24">Nama</span>: <div class="border-b border-black flex-1 ml-2"></div></div><div class="flex items-center"><span class="w-24">Kelas</span>: <div class="border-b border-black flex-1 ml-2"></div></div><div class="flex items-center"><span class="w-24">Hari/Tgl</span>: <div class="border-b border-black flex-1 ml-2"></div></div><div class="flex items-center"><span class="w-24">Materi</span>: <span class="font-bold ml-2" id="lkpdTopik"></span></div></div></div><div class="text-[11pt]"><div class="mb-4"><h4 class="font-bold bg-gray-200 p-2 mb-2 border border-black">A. PETUNJUK PENGERJAAN</h4><ul class="list-disc ml-6 italic text-gray-700"><li id="lkpdPetunjuk">Bacalah materi layanan dengan seksama.</li><li>Jawablah pertanyaan dengan jujur.</li></ul></div><div><h4 class="font-bold bg-gray-200 p-2 mb-4 border border-black">B. LEMBAR REFLEKSI DIRI</h4><div id="lkpdSoalContainer" class="space-y-6"></div></div></div><div class="mt-12 text-center italic text-sm text-gray-500 border-t pt-4">"Setiap langkah kecil perubahan adalah awal dari kesuksesan besar."</div></div>
+        
+          <div class="sheet-outer page-break-after">
+              <div class="border-b-2 border-black pb-2 mb-6 text-center"><h2 class="text-[14pt] font-bold">INSTRUMEN EVALUASI PROSES</h2><h3 class="text-[12pt] font-bold uppercase text-gray-600">LAYANAN BIMBINGAN DAN KONSELING</h3></div>
+              <div class="mb-4 text-[11pt]">
+                  <table class="w-full mb-4"><tr><td class="w-32">Topik Layanan</td><td class="w-4">:</td><td class="font-bold" id="epTopik"></td></tr><tr><td>Kelas/Semester</td><td>:</td><td><span id="epKelas"></span> / <span id="epSemester"></span></td></tr><tr><td>Tanggal Layanan</td><td>:</td><td id="epTanggal"></td></tr><tr><td>Nama Observer</td><td>:</td><td id="epObserver"></td></tr></table>
+                  <p class="mb-2 italic text-gray-700"><strong>Petunjuk:</strong> Berilah tanda centang (✓) pada kolom skala penilaian di bawah ini sesuai dengan hasil observasi selama proses layanan berlangsung. Adapun pernyataanya adalah SB:Sangat Baik, B:Baik, C:Cukup, K:Kurang.</p>
+                  <table class="w-full border-collapse border border-black mt-2 text-[10pt]"><thead><tr class="bg-gray-200 text-center font-bold"><th class="border border-black p-2 w-10">No</th><th class="border border-black p-2">Pernyataan Observasi</th><th class="border border-black p-2 w-12">SB</th><th class="border border-black p-2 w-12">B</th><th class="border border-black p-2 w-12">C</th><th class="border border-black p-2 w-12">K</th></tr></thead><tbody id="epTableBody"></tbody></table>
+                  <div class="flex justify-between items-start mt-6 text-[10pt]"><div class="w-[50%]"><p class="font-bold underline mb-1">Kriteria Penilaian:</p><p class="font-bold">81% - 100% : Sangat Baik (SB)</p><p class="font-bold">61% - 80% : Baik (B)</p><p class="font-bold">41% - 60% : Cukup (C)</p><p class="font-bold">< 40% : Kurang (K)</p><p class="mt-2 italic text-[9pt]">Rumus: (Total Skor / 40) x 100%</p></div><div class="w-[45%] text-center"><p><span data-identitas="kota"></span>, <span id="epTtdTanggal"></span><br>Guru Bimbingan Konseling,</p><br><br><br><p class="font-bold underline" id="epTtdGuru"></p><p>NIP. <span id="epTtdNip"></span></p></div></div>
+              </div>
+          </div>
+
+          <div class="sheet-outer">
+              <div class="border-b-2 border-black pb-2 mb-6 text-center"><h2 class="text-[14pt] font-bold">INSTRUMEN EVALUASI HASIL</h2><h3 class="text-[12pt] font-bold uppercase text-gray-600">LAYANAN BIMBINGAN DAN KONSELING</h3></div>
+              <div class="mb-4 text-[11pt]">
+                  <table class="w-full mb-4"><tr><td class="w-32">Nama Siswa</td><td class="w-4">:</td><td><div class="border-b border-dotted border-black w-64 h-5"></div></td></tr><tr><td>Kelas</td><td>:</td><td id="ehKelas" class="font-bold"></td></tr><tr><td>Topik Layanan</td><td>:</td><td id="ehTopik"></td></tr><tr><td>Hari, Tanggal</td><td>:</td><td><div class="border-b border-dotted border-black w-64 h-5"></div></td></tr></table>
+                  <p class="mb-2 italic text-gray-700"><strong>Petunjuk:</strong> Berilah tanda centang (✓) pada kolom skala penilaian di bawah ini sesuai dengan apa yang kamu pahami dan rasakan setelah mengikuti layanan. Adapun pernyataanya adalah SS:Sangat Setuju, S:Setuju, KS:Kurang Setuju, TS:Tidak Setuju.</p>
+                  <table class="w-full border-collapse border border-black mt-2 text-[10pt]"><thead><tr class="bg-gray-200 text-center font-bold"><th class="border border-black p-2 w-10">No</th><th class="border border-black p-2">Pernyataan Refleksi</th><th class="border border-black p-2 w-12">SS</th><th class="border border-black p-2 w-12">S</th><th class="border border-black p-2 w-12">KS</th><th class="border border-black p-2 w-12">TS</th></tr></thead><tbody id="ehTableBody"></tbody></table>
+                  <div class="flex justify-between items-start mt-6 text-[10pt]"><div class="w-[50%]"><p class="font-bold underline mb-1">Kriteria Penilaian:</p><p class="font-bold">81% - 100% : Sangat Setuju (SS)</p><p class="font-bold">61% - 80% : Setuju (S)</p><p class="font-bold">41% - 60% : Kurang Setuju (KS)</p><p class="font-bold">< 40% : Tidak Setuju (TS)</p><p class="mt-2 italic text-[9pt]">Rumus: (Total Skor / 40) x 100%</p></div><div class="w-[45%] text-center"><p><span data-identitas="kota"></span>, <span id="ehTtdTanggal"></span><br>Peserta Didik,</p><br><br><br><p class="font-bold underline">......................................</p></div></div>
+              </div>
+          </div>
+          
+          <div class="sheet-outer">
+              <div class="border-b-2 border-black pb-2 mb-6 text-center"><h2 class="text-[14pt] font-bold uppercase">LEMBAR ANALISIS DAN KESIMPULAN EVALUASI</h2><h3 class="text-[12pt] font-bold uppercase text-gray-600">LAYANAN BIMBINGAN DAN KONSELING</h3></div>
+              <div class="mb-6 text-[11pt]">
+                  <table class="w-full mb-6"><tr><td class="w-40">Topik Layanan</td><td class="w-4">:</td><td class="font-bold" id="ansTopik"></td></tr><tr><td>Kelas/Semester</td><td>:</td><td><span id="ansKelas"></span> / <span id="ansSemester"></span></td></tr><tr><td>Tanggal Layanan</td><td>:</td><td id="ansTanggal"></td></tr></table>
+                  <div class="mb-6"><h4 class="font-bold border-b border-black mb-2">A. KRITERIA INTERPRETASI HASIL</h4><div class="grid grid-cols-2 gap-8 text-[10pt]"><div><p class="font-bold mb-1">1. Evaluasi Proses (Keaktifan):</p><ul class="space-y-1"><li>• 81% - 100% : SANGAT BAIK (SB)</li><li>• 61% - 80% : BAIK (B)</li><li>• 41% - 60% : CUKUP (C)</li><li>• < 40% : KURANG (K)</li></ul></div><div><p class="font-bold mb-1">2. Evaluasi Hasil (Dampak):</p><ul class="space-y-1"><li>• 81% - 100% : SANGAT SETUJU (SS)</li><li>• 61% - 80% : SETUJU (S)</li><li>• 41% - 60% : KURANG SETUJU (KS)</li><li>• < 40% : TIDAK SETUJU (TS)</li></ul></div></div></div>
+                  <div class="mb-6"><h4 class="font-bold border-b border-black mb-2">B. HASIL ANALISIS & KESIMPULAN</h4><div class="border border-black p-4 space-y-4"><div class="flex items-center gap-4"><span>Skor Evaluasi Proses: ......... %</span><span>Kategori: ( ........................................ )</span></div><div class="flex items-center gap-4"><span>Skor Evaluasi Hasil: ......... %</span><span>Kategori: ( ........................................ )</span></div><div><p class="mb-1">Catatan Analisis & Kesimpulan Guru BK:</p><div class="border-b border-dotted border-black h-8"></div><div class="border-b border-dotted border-black h-8"></div><div class="border-b border-dotted border-black h-8"></div></div></div></div>
+                  <div class="mb-6"><h4 class="font-bold border-b border-black mb-2">C. RENCANA TINDAK LANJUT</h4><div class="border border-black p-4"><div class="border-b border-dotted border-black h-8"></div><div class="border-b border-dotted border-black h-8"></div></div></div>
+              </div>
+              <div class="flex justify-between items-end mt-12 text-[11pt]">
+                  <div class="text-center w-[40%]"><p>Mengetahui,<br>Kepala Sekolah</p><br><br><br><br><p class="font-bold underline" id="ansKepsek"></p><p>NIP. <span id="ansNipKepsek"></span></p></div>
+                  <div class="text-center w-[40%]"><p><span data-identitas="kota"></span>, <span id="ansTtdTanggal"></span><br>Guru Bimbingan Konseling</p><br><br><br><br><p class="font-bold underline" id="ansGuru"></p><p>NIP. <span id="ansNipGuru"></span></p></div>
+              </div>
+          </div>
+        </div>
+      </main>
+
+    <div id="bottom-nav" class="fixed bottom-8 right-6 md:right-10 z-50">
+        <div class="bg-white/80 dark:bg-slate-900/90 backdrop-blur-xl p-4 rounded-full shadow-2xl flex flex-col items-center gap-6 border border-white/50 dark:border-slate-700/50">
+            
+            <button onclick="switchView('view-dashboard')" class="text-xl text-slate-400 hover:text-indigo-500 hover:scale-110 transition-all mt-2" title="Dashboard Utama"><i class="fas fa-house"></i></button>
+            <button onclick="loadHistory()" class="text-xl text-slate-400 hover:text-amber-500 hover:scale-110 transition-all" title="Riwayat Layanan"><i class="fas fa-clock-rotate-left"></i></button>
+            
+            <button onclick="switchView('view-generator')" class="relative group my-1" title="Buat RPLBK Baru">
+                <div class="absolute inset-0 bg-indigo-500 rounded-full blur-md opacity-50 group-hover:opacity-100 transition-opacity"></div>
+                <div class="relative w-14 h-14 bg-gradient-to-tr from-indigo-600 to-purple-600 rounded-full text-white text-xl shadow-xl flex items-center justify-center group-hover:scale-110 transition-transform"><i class="fas fa-plus"></i></div>
+            </button>
+            
+            <button onclick="exportToWord()" class="text-xl text-slate-400 hover:text-blue-500 hover:scale-110 transition-all" title="Export ke Word"><i class="fas fa-file-word"></i></button>
+            <button onclick="window.print()" id="nav-print" class="hidden text-xl text-slate-400 hover:text-emerald-500 hover:scale-110 transition-all mb-2" title="Cetak PDF"><i class="fas fa-print"></i></button>
+            
+        </div>
+    </div>
+  </div>
+
+  <div id="helpModal" class="fixed inset-0 z-[200] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm fade-in">
+    <div class="bg-white dark:bg-slate-900 rounded-[2rem] p-8 max-w-md w-full shadow-2xl relative border border-slate-100 dark:border-slate-800">
+        <button onclick="document.getElementById('helpModal').classList.add('hidden')" class="absolute top-6 right-6 text-slate-400 hover:text-red-500 bg-slate-100 dark:bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fas fa-times"></i></button>
+        <div class="text-center mb-6"><div class="w-16 h-16 bg-indigo-100 dark:bg-indigo-900/50 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl text-indigo-600 rotate-3"><i class="fas fa-book-open"></i></div><h3 class="text-2xl font-bold text-slate-800 dark:text-white">Panduan Aplikasi</h3><p class="text-xs text-indigo-500 font-bold uppercase tracking-wider">PINTAR-BK Pro</p></div>
+        <div class="space-y-4 text-sm text-slate-600 dark:text-slate-400 max-h-[50vh] overflow-y-auto pr-2">
+            <div class="flex gap-4 items-start"><span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">1</span><p>Login akun Guru BK menggunakan kode yang diberikan.</p></div>
+            <div class="flex gap-4 items-start"><span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">2</span><p>Klik tombol <strong>+ (Plus)</strong> di tengah dock untuk membuat RPLBK AI.</p></div>
+            <div class="flex gap-4 items-start"><span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">3</span><p>Menu <strong>Riwayat</strong> menyimpan seluruh data untuk digunakan (reuse) kembali.</p></div>
+            <div class="flex gap-4 items-start"><span class="w-6 h-6 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold text-xs shrink-0 mt-0.5">4</span><p>Menu <strong>Rekap Laporan</strong> untuk mencetak rekap bulanan.</p></div>
+        </div>
+    </div>
+  </div>
+
+  <div id="topicModal" class="fixed inset-0 z-[200] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm fade-in">
+    <div class="bg-white dark:bg-slate-900 rounded-[2rem] p-8 max-w-md w-full shadow-2xl relative">
+        <button onclick="document.getElementById('topicModal').classList.add('hidden')" class="absolute top-6 right-6 text-slate-400 hover:text-red-500 bg-slate-100 dark:bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fas fa-times"></i></button>
+        <h3 class="text-xl font-bold text-indigo-600 dark:text-indigo-400 mb-6 flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center"><i class="fas fa-lightbulb"></i></div> Rekomendasi Topik AI</h3>
+        <div id="topicList" class="space-y-3"><div class="text-center py-8"><i class="fas fa-circle-notch fa-spin text-3xl text-indigo-300 mb-4 block"></i> <span class="text-slate-500">AI Sedang berpikir...</span></div></div>
+    </div>
+  </div>
+
+  <div id="reuseModal" class="fixed inset-0 z-[200] hidden flex items-center justify-center bg-slate-900/60 backdrop-blur-sm fade-in">
+    <div class="bg-white dark:bg-slate-900 rounded-[2rem] p-8 max-w-2xl w-full shadow-2xl relative max-h-[90vh] overflow-y-auto custom-scrollbar border border-slate-100 dark:border-slate-800">
+        <button onclick="closeReuseModal()" class="absolute top-6 right-6 text-slate-400 hover:text-red-500 bg-slate-100 dark:bg-slate-800 w-8 h-8 rounded-full flex items-center justify-center"><i class="fas fa-times"></i></button>
+        <h3 class="text-2xl font-bold text-slate-800 dark:text-white mb-2 flex items-center gap-2"><i class="fas fa-box-open text-amber-500"></i> Gunakan Arsip</h3>
+        <p class="text-slate-500 text-sm mb-8 border-b border-slate-100 dark:border-slate-800 pb-4">Data telah dimuat otomatis. Silakan sesuaikan jika perlu.</p>
+		
+		<div class="relative p-[2px] rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-500 to-orange-500 shadow-[0_0_15px_rgba(245,158,11,0.3)] mb-6 mt-4 no-print">
+		  <div class="bg-white dark:bg-slate-900 rounded-[14px] p-4 flex items-start gap-4">
+			<div class="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center text-amber-600 text-xl shrink-0">
+			  <i class="fas fa-file-word"></i>
+			</div>
+			<div>
+			  <h4 class="font-bold text-slate-800 dark:text-white text-sm mb-1">Penyuntingan Dokumen Lanjutan</h4>
+			  <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+				Untuk penambahan materi spesifik atau penyesuaian desain isi RPLBK, silakan konversi hasil unduhan PDF ke format Word melalui tautan berikut: 
+				<a href="https://www.ilovepdf.com/id/pdf-ke-word" target="_blank" class="text-blue-600 dark:text-blue-400 font-bold hover:underline">iLovePDF (PDF ke Word)</a>.
+			  </p>
+			</div>
+		  </div>
+		</div>
+		
+        <form id="formReuse" onsubmit="submitReuse(event)" class="space-y-5">
+            <input type="hidden" id="reuseIndex">
+            <div class="grid grid-cols-2 gap-5">
+                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Tahun Ajaran</label><select id="reuseTahun" data-periode="tahun" class="w-full mt-1 p-3 rounded-xl input-premium font-medium"></select></div>
+                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Semester</label><select id="reuseSemester" class="w-full mt-1 p-3 rounded-xl input-premium font-medium"><option>Ganjil</option><option>Genap</option></select></div>
+            </div>
+            <div class="grid grid-cols-2 gap-5">
+                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Jenis Layanan</label><select id="reuseJenis" class="w-full mt-1 p-3 rounded-xl input-premium font-medium"><option>Layanan Klasikal</option><option>Layanan Orientasi</option><option>Layanan Informasi</option><option>Layanan Kelas Besar</option><option>Bimbingan Kelompok</option></select></div>
+                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Bidang Layanan</label><select id="reuseBidang" class="w-full mt-1 p-3 rounded-xl input-premium font-medium"><option>Pribadi</option><option>Sosial</option><option>Belajar</option><option>Karir</option></select></div>
+            </div>
+            <div class="grid grid-cols-2 gap-5">
+               <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Komponen Layanan</label><select id="reuseKomponen" class="w-full mt-1 p-3 rounded-xl input-premium font-medium"><option>Layanan Dasar</option><option>Layanan Responsif</option><option>Peminatan & Perencanaan</option><option>Dukungan Sistem</option></select></div>
+               <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Tanggal</label><input type="date" id="reuseTanggal" class="w-full mt-1 p-3 rounded-xl input-premium font-medium"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-5">
+                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Jam Pelaksanaan</label><input type="text" id="reuseJam" class="w-full mt-1 p-3 rounded-xl input-premium font-medium" placeholder="Cth: 08.00 - 09.20"></div>
+                <div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Kelas Sasaran</label><input type="text" id="reuseKelas" class="w-full mt-1 p-3 rounded-xl input-premium font-medium" required></div>
+            </div>
+            <div class="grid grid-cols-2 gap-5">
+				<div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Durasi</label><input type="text" id="reuseDurasi" class="w-full mt-1 p-3 rounded-xl input-premium font-medium" required></div>
+				<div><label class="text-xs font-bold text-slate-500 uppercase ml-1">Tempat</label><input type="text" id="reuseTempat" class="w-full mt-1 p-3 rounded-xl input-premium font-medium" required></div>
+			</div>
+			<div>
+                <label class="text-xs font-bold text-slate-500 uppercase ml-1">Rasional</label>
+                <textarea id="reuseRasional" rows="3" class="w-full mt-1 p-3 rounded-xl input-premium font-medium leading-relaxed" required></textarea>
+            </div>
+            
+            <div class="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-xl border border-slate-100 dark:border-slate-700 mt-2">
+                <label class="text-xs font-bold text-slate-500 uppercase mb-3 block">Dimensi Profil (Wajib Checklist)</label>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm text-slate-700 dark:text-slate-300">
+                    <label class="flex items-center gap-2"><input type="checkbox" name="reuseDimensi" value="Keimanan & Ketakwaan" class="rounded text-indigo-600"> Keimanan</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="reuseDimensi" value="Kewargaan" class="rounded text-indigo-600"> Kewargaan</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="reuseDimensi" value="Penalaran Kritis" class="rounded text-indigo-600"> Nalar Kritis</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="reuseDimensi" value="Kreativitas" class="rounded text-indigo-600"> Kreativitas</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="reuseDimensi" value="Kolaborasi" class="rounded text-indigo-600"> Kolaborasi</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="reuseDimensi" value="Kemandirian" class="rounded text-indigo-600"> Kemandirian</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="reuseDimensi" value="Kesehatan" class="rounded text-indigo-600"> Kesehatan</label>
+                    <label class="flex items-center gap-2"><input type="checkbox" name="reuseDimensi" value="Komunikasi" class="rounded text-indigo-600"> Komunikasi</label>
+                </div>
+            </div>
+            <div class="flex gap-4 mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" onclick="closeReuseModal()" class="w-1/3 py-4 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold hover:bg-slate-200 transition">Batal</button>
+                <button type="submit" class="w-2/3 py-4 rounded-xl bg-amber-500 text-white font-bold hover:bg-amber-600 shadow-lg transition">Simpan & Tampilkan</button>
+            </div>
+        </form>
+    </div>
+  </div>
+
+  <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-[200] hidden flex flex-col items-center justify-center text-white">
+      <div class="w-24 h-24 relative mb-8">
+          <div class="absolute inset-0 border-4 border-indigo-500/20 rounded-full"></div>
+          <div class="absolute inset-0 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>
+          <div class="absolute inset-0 flex items-center justify-center text-3xl text-indigo-400"><i class="fas fa-brain"></i></div>
+      </div>
+      <h2 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400 animate-pulse">Mappaguru AI Sedang Bekerja...</h2>
+      <p class="text-slate-400 mt-2 text-sm">Menyusun RPLBK, modul, dan instrumen secara otomatis.</p>
+  </div>
+
+  <script src="../../shared/config.js"></script>
+    <script src="../../shared/identitas.js"></script>
+  <script src="script.js"></script>
+  
+  <footer class="mt-16 border-t border-slate-200 dark:border-slate-800/80 no-print relative z-30 py-8 text-xs text-slate-400 dark:text-slate-500 bg-slate-50/50 dark:bg-slate-900/30">
+        <div class="max-w-[1400px] mx-auto px-4 md:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            
+            <div class="text-center sm:text-left">
+                <p class="font-extrabold uppercase tracking-widest text-slate-600 dark:text-slate-300 text-sm">RPLBK Generator Project</p>
+                <p class="mt-1 opacity-80 font-medium">Pusat Instrumen & Materi Terpadu Guru BK</p>
+            </div>
+            
+            <div class="text-center sm:text-right">
+                <p class="font-bold text-slate-700 dark:text-slate-300 flex items-center justify-center sm:justify-end gap-1.5">
+                    <i class="fas fa-code text-indigo-500"></i> Muhammad Hasratul — Mappaguru Online
+                </p>
+                <p class="mt-1 opacity-75 font-medium">Hak cipta dilindungi undang-undang &copy; <span id="currentYear"></span></p>
+            </div>
+            
+        </div>
+    </footer>
+
+<script src="../../shared/sso.js" data-app="pintar-bk"></script>
+</body>
+</html>

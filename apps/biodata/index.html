@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RUANG DATA SOBAT BK</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <div id="loading" class="loading-overlay">
+        <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+        <div class="mt-3 fw-bold text-dark" style="letter-spacing: 1px;">Memuat Data...</div>
+    </div>
+
+    <!-- 1. HALAMAN LOGIN (2 sisi di layar besar, 1 sisi saja di HP) -->
+	<div id="loginPage" class="d-flex flex-wrap" style="min-height: 100vh;">
+
+		<!-- SISI KIRI: Branding (disembunyikan otomatis di layar HP) -->
+		<div class="d-none d-lg-flex flex-column justify-content-center align-items-center text-white p-5 position-relative overflow-hidden"
+			 style="width: 50%; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);">
+			<div class="position-absolute" style="width:420px; height:420px; border-radius:50%; background:rgba(255,255,255,0.04); top:-140px; left:-140px;"></div>
+			<div class="position-absolute" style="width:320px; height:320px; border-radius:50%; background:rgba(249,115,22,0.08); bottom:-100px; right:-80px;"></div>
+
+			<div class="text-center position-relative" style="z-index:1; max-width: 430px;">
+				<img data-identitas-src="logo" src=""
+					 alt="Logo Sekolah"
+					 style="width: 110px; height: 110px; object-fit: contain; margin-bottom: 25px;">
+				<h2 class="fw-bold mb-2" style="letter-spacing: 0.5px;">RUANG DATA<br>SOBAT BK</h2>
+				<p class="opacity-75 mb-4" style="text-transform:uppercase" data-identitas="nama"></p>
+				<hr style="border-color: rgba(255,255,255,0.15); width: 60px; margin: 0 auto 25px;">
+				<p class="small opacity-50 mb-0">Satu ruang terpadu untuk data siswa, layanan, dan administrasi Bimbingan &amp; Konseling.</p>
+			</div>
+		</div>
+
+		<!-- SISI KANAN: Form Login (tampil di semua ukuran layar, jadi satu-satunya sisi di HP) -->
+		<div class="d-flex flex-column justify-content-center align-items-center flex-grow-1 p-4" style="background: var(--bg-body); min-width: 300px;">
+			<div class="w-100" style="max-width: 400px;">
+
+				<!-- Logo & nama versi ringkas, cuma muncul di HP (di desktop sudah ada di sisi kiri) -->
+				<div class="text-center mb-4 d-lg-none">
+					<img data-identitas-src="logo" src=""
+						 alt="Logo Sekolah"
+						 style="width: 90px; height: 90px; object-fit: contain; margin-bottom: 15px;">
+					<h4 class="fw-bold text-dark mb-1">RUANG DATA SOBAT BK</h4>
+					<p class="text-muted small" style="text-transform:uppercase" data-identitas="nama"></p>
+				</div>
+
+				<div class="d-none d-lg-block mb-4">
+					<h4 class="fw-bold text-dark mb-1">Selamat Datang 👋</h4>
+					<p class="text-muted small mb-0">Masuk untuk melanjutkan ke Ruang Data Sobat BK.</p>
+				</div>
+
+				<hr class="my-4 opacity-25 d-lg-none">
+
+				<form id="loginForm">
+					<div class="mb-3">
+						<label class="form-label small fw-bold text-secondary">USERNAME / NISN</label>
+						<input type="text" class="form-control form-control-lg bg-light border-0" id="username" required placeholder="Masukkan ID">
+					</div>
+					<div class="mb-4">
+						<label class="form-label small fw-bold text-secondary">PASSWORD</label>
+						<div class="input-group">
+							<input type="password" class="form-control form-control-lg bg-light border-0" id="password" required placeholder="••••••••">
+							<span class="input-group-text bg-light border-0 text-secondary" style="cursor: pointer;" onclick="togglePassword()">
+								<i class="fas fa-eye" id="toggleIcon"></i>
+							</span>
+						</div>
+					</div>
+					<button type="submit" class="btn btn-primary-custom w-100 py-3 fw-bold shadow-sm" style="border-radius: 10px;">MASUK SISTEM</button>
+				</form>
+
+				<div class="text-center mt-4">
+					<button class="btn btn-link btn-sm text-decoration-none text-muted" onclick="showAppInfo()">Informasi Sistem</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+    <div id="guruPage" class="d-none">
+        <div class="dashboard-wrapper">
+            
+            <nav class="sidebar" id="sidebarMenu">
+                <div class="sidebar-header">
+                    <div class="sidebar-logo">
+                        <img data-identitas-src="logo" src="" alt="Logo" style="max-width: 100%; max-height: 100%;">
+                    </div>
+                    <h6 class="fw-bold mb-0">ADMINISTRATOR</h6>
+                    <small style="color: var(--color-orange); font-size: 0.75rem;">RUANG DATA SOBAT BK</small>
+                </div>
+                
+                <div class="p-3 d-flex align-items-center justify-content-between d-md-none" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+					<span class="fw-bold text-white small text-uppercase tracking-wider">Navigasi</span>
+					<button type="button" class="btn-close btn-close-white" id="closeSidebarBtn" aria-label="Close"></button>
+				</div>
+
+				<div class="pt-3 flex-grow-1">
+					<p class="text-uppercase small fw-bold px-4 mb-2" style="color: rgba(255,255,255,0.4); font-size: 0.75rem;">Menu Utama</p>
+					<div class="nav flex-column nav-pills" id="v-pills-tab" role="tablist" aria-orientation="vertical">
+						<button class="nav-link active" id="pills-beranda-tab" data-bs-toggle="pill" data-bs-target="#pills-beranda" type="button" role="tab">
+							<i class="fas fa-home me-2"></i> Beranda
+						</button>
+						<button class="nav-link" id="pills-data-tab" data-bs-toggle="pill" data-bs-target="#pills-data" type="button" role="tab">
+							<i class="fas fa-users me-2"></i> Biodata Siswa <span class="badge bg-danger ms-1 badge-inline" id="badgeBelumLengkap" style="display:none;">0</span>
+						</button>
+						<button class="nav-link admin-only" id="pills-req-tab" data-bs-toggle="pill" data-bs-target="#pills-req" type="button" role="tab" onclick="loadRequests()">
+							<i class="fas fa-clipboard-check me-2"></i> Validasi Data <span class="badge bg-danger ms-2" id="badgeReq" style="display:none;">0</span>
+						</button>
+						<button class="nav-link" id="pills-guru-tab" data-bs-toggle="pill" data-bs-target="#pills-guru" type="button" role="tab" onclick="loadTeachers()">
+							<i class="fas fa-chalkboard-teacher me-2"></i> Data Guru
+						</button>
+						<button class="nav-link admin-only" id="pills-kode-tab" data-bs-toggle="pill" data-bs-target="#pills-kode" type="button" role="tab" onclick="bukaKodeLogin()"><i class="fas fa-key me-2"></i> Kode Login</button>
+						<button class="nav-link" id="pills-bk-tab" data-bs-toggle="pill" data-bs-target="#pills-bk" type="button" role="tab" onclick="loadBkAccounts()">
+							<i class="fas fa-user-shield me-2"></i> Data Guru BK
+						</button>
+						<button class="nav-link" id="pills-pengaturan-tab" data-bs-toggle="pill" data-bs-target="#pills-pengaturan" type="button" role="tab" onclick="loadPengaturanForm()">
+							<i class="fas fa-gear me-2"></i> Pengaturan
+						</button>
+					</div>
+				</div>
+                
+                <div class="p-3 border-top" style="border-color: rgba(255,255,255,0.1) !important;">
+                    <div class="text-center small" style="color: rgba(255,255,255,0.5);">
+                        &copy; <span id="year-modern"></span> Mappaguru Online
+                    </div>
+                </div>
+            </nav>
+
+            <div class="main-content">
+                <header class="topbar">
+                    <div class="d-flex align-items-center">
+                        <button class="btn btn-light d-md-none me-3 border" onclick="document.getElementById('sidebarMenu').classList.toggle('show')">
+                            <i class="fas fa-bars"></i>
+                        </button>
+                        <div>
+                            <h5 class="mb-0 fw-bold text-dark">Dashboard Data</h5>
+                            <small class="text-muted d-none d-sm-block">Pengelolaan Informasi Kesiswaan</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <button class="btn btn-light border theme-toggle-btn me-3" onclick="toggleDarkMode()" id="themeToggleBtn" title="Ganti Tema Gelap/Terang">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                        <div class="text-end me-3 d-none d-md-block">
+                            <div class="fw-bold text-dark" id="guruNameDisplay" style="font-size: 0.9rem;">Guru BK</div>
+                            <div class="text-muted" style="font-size: 0.75rem;" id="guruNipDisplay">NIP: -</div>
+                        </div>
+                        <button class="btn btn-outline-danger btn-sm px-3 fw-bold" style="border-radius: 6px;" onclick="logout()">
+                            <i class="fas fa-sign-out-alt me-1"></i> Keluar
+                        </button>
+                    </div>
+                </header>
+
+                <div class="p-3 p-md-4 flex-grow-1">
+
+                    <div class="tab-content" id="v-pills-tabContent">
+
+                        <div class="tab-pane fade show active" id="pills-beranda" role="tabpanel">
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-6 col-md-2">
+                                    <div class="card card-custom stat-card p-3 h-100">
+                                        <i class="fas fa-users stat-icon"></i>
+                                        <p class="text-muted small fw-bold mb-1">Total Siswa</p>
+                                        <h3 class="fw-bold mb-0 text-dark" id="statTotal">0</h3>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <div class="card card-custom stat-card p-3 h-100">
+                                        <i class="fas fa-male stat-icon"></i>
+                                        <p class="text-muted small fw-bold mb-1">Laki-laki</p>
+                                        <h3 class="fw-bold mb-0" style="color: var(--bg-sidebar);" id="statL">0</h3>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <div class="card card-custom stat-card orange p-3 h-100">
+                                        <i class="fas fa-female stat-icon" style="color: var(--color-orange);"></i>
+                                        <p class="text-muted small fw-bold mb-1">Perempuan</p>
+                                        <h3 class="fw-bold mb-0" style="color: var(--color-orange);" id="statP">0</h3>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <div class="card card-custom stat-card green p-3 h-100">
+                                        <i class="fas fa-layer-group stat-icon" style="color: var(--color-green);"></i>
+                                        <p class="text-muted small fw-bold mb-1">Kelas Aktif</p>
+                                        <h3 class="fw-bold mb-0" style="color: var(--color-green);" id="statKelas">0</h3>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <div class="card card-custom stat-card p-3 h-100" style="border-left-color:#dc3545;">
+                                        <i class="fas fa-exclamation-circle stat-icon" style="color:#dc3545;"></i>
+                                        <p class="text-muted small fw-bold mb-1">Belum Lengkap</p>
+                                        <h3 class="fw-bold mb-0" style="color:#dc3545;" id="statBelumLengkap">0</h3>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <div class="card card-custom stat-card p-3 h-100" style="border-left-color:#f97316;">
+                                        <i class="fas fa-clipboard-check stat-icon" style="color:#f97316;"></i>
+                                        <p class="text-muted small fw-bold mb-1">Menunggu Validasi</p>
+                                        <h3 class="fw-bold mb-0" style="color:#f97316;" id="statMenunggu">0</h3>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-8">
+                                    <div class="card card-custom p-3 h-100">
+                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-chart-bar me-2 text-muted"></i>Statistik Siswa per Kelas</h6>
+                                        <div style="height: 250px;"><canvas id="chartKelas"></canvas></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card card-custom p-3 h-100">
+                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-chart-pie me-2 text-muted"></i>Komposisi Gender</h6>
+                                        <div style="height: 250px; display: flex; justify-content: center;"><canvas id="chartGender"></canvas></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-4">
+                                    <div class="card card-custom p-3 h-100">
+                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-chart-pie me-2 text-muted"></i>Komposisi Status Sekolah</h6>
+                                        <div style="height: 220px; display: flex; justify-content: center;"><canvas id="chartStatus"></canvas></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card card-custom p-3 h-100">
+                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-school me-2 text-muted"></i>Informasi Sekolah</h6>
+                                        <p class="fw-bold text-dark mb-1" id="berandaSekolahNama">-</p>
+                                        <p class="text-muted small mb-2" id="berandaSekolahAlamat" style="white-space: pre-line;">-</p>
+                                        <hr class="opacity-25">
+                                        <p class="small text-muted mb-1"><i class="fas fa-user-tie me-2"></i>Login sebagai: <span class="fw-bold text-dark" id="berandaGuruNama">-</span></p>
+                                        <p class="small text-muted mb-0"><i class="fas fa-clock me-2"></i>Terakhir diperbarui: <span class="fw-bold text-dark" id="berandaWaktuUpdate">-</span></p>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card card-custom p-3 h-100">
+                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-bell me-2 text-muted"></i>Perlu Perhatian</h6>
+                                        <div id="berandaPerluPerhatian" style="max-height: 210px; overflow-y: auto;">
+                                            <p class="text-muted small text-center py-3 mb-0">Memuat data...</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="tab-pane fade" id="pills-data" role="tabpanel">
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6 col-md-3">
+                                    <div class="card card-custom stat-card p-3 h-100 mb-0">
+                                        <i class="fas fa-users stat-icon"></i>
+                                        <p class="text-muted small fw-bold mb-1">Total Siswa</p>
+                                        <h4 class="fw-bold mb-0 text-dark" id="dataStatTotal">0</h4>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="card card-custom stat-card p-3 h-100 mb-0">
+                                        <i class="fas fa-male stat-icon"></i>
+                                        <p class="text-muted small fw-bold mb-1">Laki-laki</p>
+                                        <h4 class="fw-bold mb-0" style="color: var(--bg-sidebar);" id="dataStatL">0</h4>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="card card-custom stat-card orange p-3 h-100 mb-0">
+                                        <i class="fas fa-female stat-icon" style="color: var(--color-orange);"></i>
+                                        <p class="text-muted small fw-bold mb-1">Perempuan</p>
+                                        <h4 class="fw-bold mb-0" style="color: var(--color-orange);" id="dataStatP">0</h4>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-md-3">
+                                    <div class="card card-custom stat-card p-3 h-100 mb-0" style="border-left-color:#dc3545;">
+                                        <i class="fas fa-exclamation-circle stat-icon" style="color:#dc3545;"></i>
+                                        <p class="text-muted small fw-bold mb-1">Tidak Lengkap</p>
+                                        <h4 class="fw-bold mb-0" style="color:#dc3545;" id="dataStatBelumLengkap">0</h4>
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <small class="text-muted fst-italic" id="dataStatFilterInfo"><i class="fas fa-info-circle me-1"></i>Statistik mengikuti filter yang sedang aktif.</small>
+                                </div>
+                            </div>
+
+                            <div class="alert alert-warning d-flex align-items-start small border-warning bg-white mb-3">
+                                <i class="fas fa-triangle-exclamation me-2 mt-1 text-warning"></i>
+                                <div>Perubahan data siswa di sini (termasuk edit kelas) akan langsung mengubah data siswa tersebut dan bisa memengaruhi penempatan kelas siswa lain, jadi pastikan data yang diubah sudah benar sebelum disimpan.</div>
+                            </div>
+
+                            <div class="card card-custom p-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+                                    <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-table me-2"></i>Tabel Master Data</h6>
+                                    <button class="btn btn-success-custom fw-bold shadow-sm admin-only" onclick="openAddModal()">
+                                        <i class="fas fa-plus me-2"></i> Tambah Siswa
+                                    </button>
+                                </div>
+
+                                <div class="d-flex align-items-center gap-2 mb-3 bg-light p-2 rounded border flex-wrap">
+                                    <select id="filterKelasInput" class="form-select border-0 bg-white shadow-sm" style="width: 150px;" onchange="applyFilters()">
+                                        <option value="">Semua Kelas</option>
+                                    </select>
+                                    <select id="filterGenderInput" class="form-select border-0 bg-white shadow-sm" style="width: 140px;" onchange="applyFilters()">
+                                        <option value="">Semua Gender</option>
+                                        <option value="Laki-laki">Laki-laki</option>
+                                        <option value="Perempuan">Perempuan</option>
+                                    </select>
+                                    <select id="filterStatusInput" class="form-select border-0 bg-white shadow-sm" style="width: 140px;" onchange="applyFilters()">
+                                        <option value="">Semua Status</option>
+                                        <option value="Aktif">Aktif</option>
+                                        <option value="Lulus">Lulus</option>
+                                        <option value="Keluar">Keluar</option>
+                                        <option value="Pindah">Pindah</option>
+                                    </select>
+                                    <div class="input-group shadow-sm border-0 bg-white rounded" style="max-width: 260px;">
+                                        <span class="input-group-text bg-white border-0"><i class="fas fa-search text-muted"></i></span>
+                                        <input type="text" id="searchNameInput" class="form-control border-0" placeholder="Cari nama..." onkeyup="applyFilters()">
+                                    </div>
+                                    <button class="btn btn-light border text-muted shadow-sm" onclick="loadAllStudents()" title="Refresh"><i class="fas fa-sync-alt"></i></button>
+                                    <button class="btn btn-outline-success border shadow-sm ms-auto" onclick="exportToExcel()" title="Unduh data sesuai filter yang tampil">
+                                        <i class="fas fa-file-excel me-2"></i>Unduh Excel
+                                    </button>
+
+                                    <div class="form-check form-switch d-none me-3 mt-2 mt-md-0" id="fotoToggleContainer">
+                                        <input class="form-check-input" type="checkbox" id="skipFotoCheck">
+                                        <label class="form-check-label small text-muted fw-bold" for="skipFotoCheck">Tanpa Foto (Cepat)</label>
+                                    </div>
+                                    <button id="btnBulkDelete" class="btn btn-outline-danger fw-bold d-none shadow-sm bg-white" onclick="bulkDeleteSiswa()">
+                                        <i class="fas fa-trash me-2"></i>Hapus <span id="countSelectedDelete">0</span>
+                                    </button>
+                                    <button id="btnBulkEditKelas" class="btn btn-warning-custom fw-bold d-none shadow-sm" onclick="openBulkEditKelasModal()">
+                                        <i class="fas fa-level-up-alt me-2"></i>Edit Kelas <span id="countSelectedKelas">0</span>
+                                    </button>
+                                    <button id="btnBulkPrint" class="btn btn-warning-custom fw-bold d-none shadow-sm" onclick="printBulkPDF()">
+                                        <i class="fas fa-print me-2"></i>Cetak <span id="countSelectedStudent">0</span>
+                                    </button>
+                                </div>
+
+                                <div class="table-container-scroll d-none d-md-block">
+                                    <table class="table table-custom table-hover align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th width="40" class="text-center">
+                                                    <input class="form-check-input border-secondary" type="checkbox" id="selectAllStudent" onchange="toggleSelectAllStudents()" title="Pilih Semua">
+                                                </th>
+                                                <th width="40" class="text-center">No</th>
+                                                <th width="60" class="text-center">Foto</th>
+                                                <th style="cursor:pointer; user-select:none;" onclick="sortTable('Nama_Lengkap')">Nama & NISN <i class="fas fa-sort text-muted small" id="sortIcon_Nama_Lengkap"></i></th>
+                                                <th style="cursor:pointer; user-select:none;" onclick="sortTable('Kelas')">Kelas <i class="fas fa-sort text-muted small" id="sortIcon_Kelas"></i></th>
+                                                <th style="cursor:pointer; user-select:none;" onclick="sortTable('Jenis_Kelamin')">Gender <i class="fas fa-sort text-muted small" id="sortIcon_Jenis_Kelamin"></i></th>
+                                                <th style="cursor:pointer; user-select:none;" onclick="sortTable('Status_Sekolah')">Status <i class="fas fa-sort text-muted small" id="sortIcon_Status_Sekolah"></i></th>
+                                                <th class="text-center">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tabelSiswaBody"></tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Kartu Mobile (tampil hanya di layar kecil) -->
+                                <div class="d-md-none" id="dataCardsMobile"></div>
+                                <div class="d-flex align-items-center justify-content-center gap-2 d-md-none mb-2 bg-light p-2 rounded border">
+                                    <input class="form-check-input" type="checkbox" id="selectAllStudentMobile" onchange="toggleSelectAllStudents(true)">
+                                    <label class="small fw-bold text-muted mb-0" for="selectAllStudentMobile">Pilih Semua di Halaman Ini</label>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center mt-3 pt-3 border-top" id="dataPaginationControls">
+                                    <div class="d-flex align-items-center">
+                                        <small class="text-muted me-2 d-none d-sm-block">Tampilkan:</small>
+                                        <select class="form-select form-select-sm" style="width: 80px;" onchange="changeDataRows(this.value)">
+                                            <option value="5">5</option>
+                                            <option value="10" selected>10</option>
+                                            <option value="20">20</option>
+                                            <option value="50">50</option>
+                                            <option value="1000">Semua</option>
+                                        </select>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <small class="text-muted me-3 fw-bold" id="dataPageInfo">0-0 dari 0</small>
+                                        <div class="btn-group btn-group-sm shadow-sm">
+                                            <button class="btn btn-light border" onclick="moveDataPage(-1)" id="btnDataPrev" disabled><i class="fas fa-chevron-left"></i></button>
+                                            <button class="btn btn-light border" onclick="moveDataPage(1)" id="btnDataNext" disabled><i class="fas fa-chevron-right"></i></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="pills-req" role="tabpanel">
+                            <div class="card card-custom p-4">
+                                <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+                                    <h5 class="fw-bold mb-0 text-dark"><i class="fas fa-check-circle text-warning me-2"></i>Antrean Validasi Data</h5>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <button class="btn btn-light border shadow-sm" onclick="loadRequests()" title="Refresh Data"><i class="fas fa-sync-alt text-muted"></i></button>
+                                        <div id="bulkActions" class="d-none bg-light p-1 rounded border d-flex align-items-center">
+                                            <span class="ms-2 me-3 small fw-bold text-primary"><span id="selectedCount">0</span> dipilih</span>
+                                            <button class="btn btn-sm btn-outline-danger me-1" onclick="bulkProcess('DITOLAK')">Tolak</button>
+                                            <button class="btn btn-sm btn-success-custom fw-bold" onclick="bulkProcess('DISETUJUI')">Setujui Semua</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-check mb-3 bg-light p-2 rounded border d-none" id="selectAllContainer">
+                                    <input class="form-check-input ms-1" type="checkbox" id="selectAllReq" onchange="toggleSelectAll()">
+                                    <label class="form-check-label fw-bold ms-2 small" for="selectAllReq">Pilih Semua di Halaman Ini</label>
+                                </div>
+
+                                <div id="reqListContainer" class="row g-3" style="max-height: 600px; overflow-y: auto; overflow-x: hidden;">
+                                    <div class="col-12"><p class="text-center py-5 text-muted">Tidak ada permintaan pending.</p></div>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top d-none" id="paginationControls">
+                                    <div class="d-flex align-items-center">
+                                        <small class="text-muted me-2">Per Halaman:</small>
+                                        <select class="form-select form-select-sm" style="width: 80px;" onchange="changeRowsPerPage(this.value)">
+                                            <option value="5">5</option>
+                                            <option value="10">10</option>
+                                            <option value="20">20</option>
+                                        </select>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <small class="text-muted me-3 fw-bold" id="pageInfo">0-0 dari 0</small>
+                                        <div class="btn-group btn-group-sm shadow-sm">
+                                            <button class="btn btn-light border" onclick="changePage(-1)" id="btnPrev" disabled><i class="fas fa-chevron-left"></i></button>
+                                            <button class="btn btn-light border" onclick="changePage(1)" id="btnNext" disabled><i class="fas fa-chevron-right"></i></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="pills-guru" role="tabpanel">
+
+                            <div class="row g-3 mb-3">
+                                <div class="col-lg-8">
+                                    <div class="card card-custom p-4 h-100">
+                                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                                            <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-table me-2"></i>Daftar Guru</h6>
+                                            <button class="btn btn-success-custom fw-bold shadow-sm admin-only" onclick="openAddTeacherModal()">
+                                                <i class="fas fa-user-plus me-2"></i>Tambah Guru
+                                            </button>
+                                        </div>
+                                        <div class="table-container-scroll">
+                                            <table class="table table-custom table-hover align-middle mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th width="40" class="text-center">No</th>
+                                                        <th>Nama</th>
+                                                        <th>Identitas</th>
+                                                        <th>Jabatan</th>
+                                                        <th>Pangkat/Gol</th>
+                                                        <th>Kelamin</th>
+                                                        <th>Wali Kelas</th>
+                                                        <th class="text-center">Aksi</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="tabelGuruBody">
+                                                    <tr><td colspan="8" class="text-center py-4 text-muted">Memuat data...</td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-4 admin-only">
+                                    <div class="card card-custom p-4 h-100">
+                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-file-excel me-2 text-muted"></i>Import Guru Massal (Excel)</h6>
+                                        <p class="small text-muted mb-3">Unduh template, isi data guru, lalu unggah kembali. Kolom <b>Nama</b> wajib diisi. Kolom <b>Kelas</b> diisi hanya jika guru tersebut wali kelas.</p>
+                                        <button class="btn btn-outline-success fw-bold mb-3 align-self-start" onclick="downloadTeacherTemplateExcel()">
+                                            <i class="fas fa-download me-2"></i>Unduh Template Excel
+                                        </button>
+                                        <label class="form-label small fw-bold text-muted">Pilih File Excel (.xlsx)</label>
+                                        <input type="file" class="form-control bg-light mb-2" id="importTeacherFileInput" accept=".xlsx,.xls" onchange="handleTeacherImportFileChange(event)">
+                                        <div id="importTeacherPreviewInfo" class="small mb-3"></div>
+                                        <button class="btn btn-success-custom fw-bold align-self-start px-4" id="btnProcessTeacherImport" onclick="processTeacherImportExcel()" disabled>
+                                            <i class="fas fa-upload me-2"></i>Proses Import
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="tab-pane fade" id="pills-kode" role="tabpanel"></div>
+
+                        <div class="tab-pane fade" id="pills-bk" role="tabpanel">
+                            <div class="card card-custom p-4">
+                                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-3">
+                                    <h6 class="fw-bold mb-0 text-dark"><i class="fas fa-user-shield me-2"></i>Akun Login Guru BK</h6>
+                                    <button class="btn btn-success-custom fw-bold shadow-sm admin-only" onclick="openAddBkModal()">
+                                        <i class="fas fa-plus me-2"></i> Tambah Akun
+                                    </button>
+                                </div>
+                                <div class="alert alert-info small border-info bg-white mb-3 py-2">
+                                    <i class="fas fa-circle-info me-1"></i> <b>Mohon jangan ubah Nama Guru BK dan Username</b> diaplikasi ini. Sengaja mengubah akan berdampak pada Aplikasi lainnya</b>.
+                                </div>
+                                <div class="table-container-scroll">
+                                    <table class="table table-custom table-hover align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th width="40" class="text-center">No</th>
+                                                <th>Nama</th>
+                                                <th>Username</th>
+                                                <th>Identitas</th>
+                                                <th>Mapel</th>
+                                                <th>Role</th>
+                                                <th class="text-center admin-only">Aksi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tabelBkBody">
+                                            <tr><td colspan="7" class="text-center py-4 text-muted">Memuat data...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tab-pane fade" id="pills-pengaturan" role="tabpanel">
+
+                            <div class="row g-3">
+                                <div class="col-lg-6 admin-only">
+                                    <div class="card card-custom p-4 h-100">
+                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-school me-2 text-muted"></i>Identitas Sekolah &amp; Kop Cetakan</h6>
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Header Baris 1</label>
+                                                <input type="text" class="form-control bg-light" id="cfgHeader1" placeholder="PEMERINTAH PROVINSI ...">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Header Baris 2</label>
+                                                <input type="text" class="form-control bg-light" id="cfgHeader2" placeholder="DINAS PENDIDIKAN">
+                                            </div>
+                                    <div class="col-12">
+                                        <label class="form-label small fw-bold text-muted">Header Baris 3</label>
+                                        <input type="text" class="form-control bg-light" id="cfgHeader3" placeholder="Kosongkan jika tidak dipakai">
+                                    </div>
+                                            <div class="col-12">
+                                                <label class="form-label small fw-bold text-muted">Nama Sekolah</label>
+                                                <input type="text" class="form-control bg-light" id="cfgNamaSekolah">
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label small fw-bold text-muted">Alamat Sekolah <span class="fw-normal text-muted">(tekan Enter jika perlu 2 baris)</span></label>
+                                                <textarea class="form-control bg-light" id="cfgAlamat" rows="2" placeholder="Jl. Pendidikan No. 1, Kota Pelajar"></textarea>
+                                        <label class="form-label small fw-bold text-muted mt-2">Alamat Baris 2</label>
+                                        <input type="text" class="form-control bg-light" id="cfgAlamat2" placeholder="Telepon, email, website (boleh kosong)">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Kota</label>
+                                                <input type="text" class="form-control bg-light" id="cfgKota" placeholder="mis. Makassar">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Zona Waktu</label>
+                                                <select class="form-select bg-light" id="cfgZonaWaktu">
+                                                    <option value="WIB">WIB</option>
+                                                    <option value="WITA">WITA</option>
+                                                    <option value="WIT">WIT</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Logo Kiri (untuk kop cetakan)</label>
+                                                <input type="hidden" id="cfgLogoKiri">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="border rounded d-flex align-items-center justify-content-center bg-white" style="width:64px;height:64px;flex:none;background-image:linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%),linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%);background-size:12px 12px;background-position:0 0,6px 6px;">
+                                                        <img id="prevLogoKiri" alt="" style="max-width:100%;max-height:100%;display:none">
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <input type="file" class="form-control form-control-sm" id="fileLogoKiri" accept="image/*" onchange="pilihLogo('Kiri', this)">
+                                                        <div class="small text-muted mt-1" id="infoLogoKiri">Belum ada logo.</div>
+                                                    </div>
+                                                    <button type="button" class="btn btn-outline-danger btn-sm" title="Hapus logo kiri" onclick="hapusLogo('Kiri')"><i class="fas fa-trash"></i></button>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Logo Kanan (untuk kop cetakan)</label>
+                                                <input type="hidden" id="cfgLogoKanan">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <div class="border rounded d-flex align-items-center justify-content-center bg-white" style="width:64px;height:64px;flex:none;background-image:linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%),linear-gradient(45deg,#eee 25%,transparent 25%,transparent 75%,#eee 75%);background-size:12px 12px;background-position:0 0,6px 6px;">
+                                                        <img id="prevLogoKanan" alt="" style="max-width:100%;max-height:100%;display:none">
+                                                    </div>
+                                                    <div class="flex-grow-1">
+                                                        <input type="file" class="form-control form-control-sm" id="fileLogoKanan" accept="image/*" onchange="pilihLogo('Kanan', this)">
+                                                        <div class="small text-muted mt-1" id="infoLogoKanan">Belum ada logo.</div>
+                                                    </div>
+                                                    <button type="button" class="btn btn-outline-danger btn-sm" title="Hapus logo kanan" onclick="hapusLogo('Kanan')"><i class="fas fa-trash"></i></button>
+                                                </div>
+                                            </div>
+                                            <div class="col-12">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="cfgLogoTransparan" checked>
+                                                    <label class="form-check-label small" for="cfgLogoTransparan">Jadikan latar logo transparan (latar putih/polos di tepi gambar dihapus)</label>
+                                                </div>
+                                                <div class="small text-muted">Logo otomatis dikompres hingga di bawah 100 KB. Logo kiri dan kanan baru tampil di cetakan bila <b>keduanya</b> terisi.</div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Tahun Pelajaran</label>
+                                                <div class="input-group">
+                                                    <select class="form-select bg-light" id="cfgTahunPelajaran"></select>
+                                                    <button type="button" class="btn btn-outline-danger" onclick="hapusTahunAjaran()" title="Hapus tahun terpilih"><i class="fas fa-trash"></i></button>
+                                                </div>
+                                                <div class="input-group mt-2">
+                                                    <input type="text" class="form-control bg-light" id="cfgTahunBaru" placeholder="Tahun baru, mis. 2027/2028">
+                                                    <button type="button" class="btn btn-outline-secondary" onclick="tambahTahunAjaran()">Tambah</button>
+                                                </div>
+                                                <ul class="list-group mt-2" id="listTahunAjaran"></ul>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Semester</label>
+                                                <select class="form-select bg-light" id="cfgSemester">
+                                                    <option value="Ganjil">Ganjil</option>
+                                                    <option value="Genap">Genap</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-primary-custom fw-bold mt-3 align-self-start px-4" onclick="submitPengaturanSekolah()">
+                                            <i class="fas fa-save me-2"></i>Simpan Identitas Sekolah
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-6 admin-only">
+                                    <div class="card card-custom p-4 h-100">
+                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-user-tie me-2 text-muted"></i>Data Kepala Sekolah / Kepala Madrasah</h6>
+                                        <div class="alert alert-info small border-info bg-white mb-3 py-2">
+                                            <i class="fas fa-circle-info me-1"></i> Jabatan &amp; jenis identitas di sini otomatis menyesuaikan pada semua cetakan PDF (dinamis).
+                                        </div>
+                                        <div class="row g-3">
+                                            <div class="col-md-7">
+                                                <label class="form-label small fw-bold text-muted">Jabatan (Sekolah/Madrasah)</label>
+                                                <select class="form-select bg-light" id="cfgJenisKepala">
+                                                    <option value="Kepala Sekolah">Kepala Sekolah</option>
+                                                    <option value="Kepala Madrasah">Kepala Madrasah</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-5">
+                                                <label class="form-label small fw-bold text-muted">Jenis Kelamin</label>
+                                                <select class="form-select bg-light" id="cfgKepsekKelamin">
+                                                    <option value="Laki-laki">Laki-laki</option>
+                                                    <option value="Perempuan">Perempuan</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label small fw-bold text-muted">Nama Lengkap</label>
+                                                <input type="text" class="form-control bg-light" id="cfgKepsekNama" placeholder="Nama Kepala Sekolah/Madrasah">
+                                            </div>
+                                            <div class="col-md-5">
+                                                <label class="form-label small fw-bold text-muted">Status Identitas</label>
+                                                <select class="form-select bg-light" id="cfgKepsekStatusId">
+                                                    <option value="NIP">NIP</option>
+                                                    <option value="NUPTK">NUPTK</option>
+                                                    <option value="NIY">NIY</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-7">
+                                                <label class="form-label small fw-bold text-muted">Nomor Identitas</label>
+                                                <input type="text" class="form-control bg-light" id="cfgKepsekIdNumber" placeholder="Nomor sesuai status di atas">
+                                            </div>
+                                            <div class="col-12">
+                                                <label class="form-label small fw-bold text-muted">Jabatan Tercetak (opsional, boleh beda redaksi)</label>
+                                                <input type="text" class="form-control bg-light" id="cfgKepsekJabatan" placeholder="mis. Kepala Sekolah / Plt. Kepala Sekolah">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Pangkat</label>
+                                                <input type="text" class="form-control bg-light" id="cfgKepsekPangkat">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Golongan</label>
+                                                <input type="text" class="form-control bg-light" id="cfgKepsekGolongan">
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-primary-custom fw-bold mt-3 align-self-start px-4" onclick="submitPengaturanKepsek()">
+                                            <i class="fas fa-save me-2"></i>Simpan Data Kepala Sekolah/Madrasah
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-6">
+                                    <div class="card card-custom p-4 h-100">
+                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-id-badge me-2 text-muted"></i>Identitas Guru BK (Akun Saya)</h6>
+                                        <div class="row g-3">
+                                            <div class="col-12">
+                                                <label class="form-label small fw-bold text-muted">Nama Lengkap (Jangan ubah nama)</label>
+                                                <input type="text" class="form-control bg-light" id="cfgBkNama">
+                                            </div>
+                                            <div class="col-md-5">
+                                                <label class="form-label small fw-bold text-muted">Status Identitas</label>
+                                                <select class="form-select bg-light" id="cfgBkStatusId">
+                                                    <option value="NIP">NIP</option>
+                                                    <option value="NUPTK">NUPTK</option>
+                                                    <option value="NIY">NIY</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-7">
+                                                <label class="form-label small fw-bold text-muted">Nomor Identitas</label>
+                                                <input type="text" class="form-control bg-light" id="cfgBkNip" placeholder="Nomor sesuai status di atas">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Jenis Kelamin</label>
+                                                <select class="form-select bg-light" id="cfgBkKelamin">
+                                                    <option value="Laki-laki">Laki-laki</option>
+                                                    <option value="Perempuan">Perempuan</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small fw-bold text-muted">Mata Pelajaran / Bidang</label>
+                                                <input type="text" class="form-control bg-light" id="cfgBkMapel">
+                                            </div>
+                                            <div class="col-12"><hr class="my-1"></div>
+                                            <div class="col-12">
+                                                <label class="form-label small fw-bold text-muted">
+                                                    <i class="fas fa-key me-1 text-muted"></i>Ganti Password
+                                                    <span class="fw-normal text-muted">(kosongkan kalau tidak mau diubah)</span>
+                                                </label>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <input type="password" class="form-control bg-light" id="cfgBkPasswordBaru" placeholder="Password baru" autocomplete="new-password">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <input type="password" class="form-control bg-light" id="cfgBkPasswordKonfirmasi" placeholder="Konfirmasi password baru" autocomplete="new-password">
+                                            </div>
+                                        </div>
+                                        <button class="btn btn-primary-custom fw-bold mt-3 align-self-start px-4" onclick="submitPengaturanBK()">
+                                            <i class="fas fa-save me-2"></i>Simpan Identitas Guru BK
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-6 admin-only">
+                                    <div class="card card-custom p-4 h-100">
+                                        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2 border-bottom pb-2">
+                                            <h6 class="fw-bold text-dark mb-0"><i class="fas fa-door-open me-2 text-muted"></i>Manajemen Kelas</h6>
+                                            <button class="btn btn-success-custom btn-sm fw-bold shadow-sm" onclick="openAddKelasModal()">
+                                                <i class="fas fa-plus me-1"></i>Tambah Kelas
+                                            </button>
+                                        </div>
+                                        <p class="small text-muted mb-3">Daftar kelas di sini yang muncul sebagai pilihan Kelas di seluruh aplikasi (form siswa, filter, wali kelas, dsb). Urutan menentukan urutan tampil di dropdown.</p>
+                                        <div class="table-container-scroll" style="max-height: 320px;">
+                                            <table class="table table-custom table-hover align-middle mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th width="70" class="text-center">Urutan</th>
+                                                        <th>Nama Kelas</th>
+                                                        <th class="text-center">Jml Siswa</th>
+                                                        <th class="text-center">Aksi</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="tabelKelasBody">
+                                                    <tr><td colspan="4" class="text-center py-4 text-muted">Memuat data...</td></tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-6 admin-only">
+                                    <div class="card card-custom p-4 h-100">
+                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-file-excel me-2 text-muted"></i>Import Siswa Massal (Excel)</h6>
+                                        <p class="small text-muted mb-3">Unduh template, isi data siswa, lalu unggah kembali. Kolom <b>NISN</b> wajib diisi dan harus unik; baris dengan NISN yang sudah terdaftar otomatis dilewati.</p>
+                                        <button class="btn btn-outline-success fw-bold mb-3 align-self-start" onclick="downloadTemplateExcel()">
+                                            <i class="fas fa-download me-2"></i>Unduh Template Excel
+                                        </button>
+                                        <label class="form-label small fw-bold text-muted">Pilih File Excel (.xlsx)</label>
+                                        <input type="file" class="form-control bg-light mb-2" id="importFileInput" accept=".xlsx,.xls" onchange="handleImportFileChange(event)">
+                                        <div id="importPreviewInfo" class="small mb-3"></div>
+                                        <button class="btn btn-success-custom fw-bold align-self-start px-4" id="btnProcessImport" onclick="processImportExcel()" disabled>
+                                            <i class="fas fa-upload me-2"></i>Proses Import
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="siswaPage" class="d-none flex-grow-1">
+        <nav class="navbar navbar-dark shadow-sm" style="background: var(--bg-sidebar);">
+            <div class="container">
+                <span class="navbar-brand fw-bold mb-0"><i class="fas fa-user-graduate me-2"></i> Portal Siswa</span>
+                <button class="btn btn-outline-light btn-sm fw-bold" onclick="logout()"><i class="fas fa-sign-out-alt me-1"></i> Keluar</button>
+            </div>
+        </nav>
+        <div class="container mt-4 pb-5">
+            <div class="row">
+                <div class="col-lg-3 mb-4">
+                    <div class="card card-custom p-4 text-center border-top border-4" style="border-top-color: var(--color-orange) !important;">
+                        <div class="profile-img-container mb-3 mx-auto" style="width: 100px; height: 100px;">
+                            <img src="" id="profilFoto" class="profile-img bg-light" alt="Foto">
+                            <button class="btn btn-warning-custom btn-sm position-absolute bottom-0 end-0 rounded-circle" style="width:30px; height:30px; padding:0;" onclick="openEditModal(false)" title="Ganti Foto"><i class="fas fa-camera"></i></button>
+                        </div>
+                        <h5 id="profilNama" class="fw-bold mb-1 text-dark">Nama Siswa</h5>
+                        <p id="profilKelas" class="mb-3 badge bg-light text-dark border">Kelas</p>
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary-custom fw-bold" onclick="openEditModal(false)"><i class="fas fa-edit me-2"></i> Ajukan Perubahan</button>
+                            <button class="btn btn-outline-secondary fw-bold" onclick="printPDF()"><i class="fas fa-print me-2"></i> Cetak Bukti Data</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-9">
+                    <div class="card card-custom p-4">
+                        <h5 class="mb-4 fw-bold border-bottom pb-3" style="color: var(--bg-sidebar);"><i class="fas fa-file-alt me-2"></i>Detail Biodata Anda</h5>
+                        <div id="siswaDetailContainer" class="row g-4 text-dark"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="infoModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-light">
+                    <h6 class="modal-title fw-bold text-dark"><i class="fas fa-info-circle me-2 text-primary"></i>Informasi Sistem</h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center p-4">
+                    <p class="fw-bold text-dark mb-1">RUANG DATA SOBAT BK</p>
+                    <p class="text-muted small border-bottom pb-3">Sistem Terpadu Manajemen Data Kesiswaan</p>
+                    <div class="text-start small text-dark mt-3">
+                        <p><b>Petunjuk Akses:</b></p>
+                        <ul class="ps-3 mb-3 text-muted">
+                            <li>Admin/Guru login menggunakan Username.</li>
+                            <li>Siswa login menggunakan NISN.</li>
+                        </ul>
+                        <p class="mb-1"><b>Pengembang:</b></p>
+                        <p class="fw-bold text-primary mb-0">Muhammad Hasratul</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold text-dark" id="editModalTitle">Edit Data</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 bg-light">
+                    <div class="alert alert-warning d-flex align-items-center small border-warning bg-white" id="editAlertSiswa">
+                        <i class="fas fa-exclamation-triangle me-2 text-warning"></i> Perubahan data memerlukan persetujuan di menu Validasi.
+                    </div>
+                    <form id="editForm" class="bg-white p-3 rounded border">
+                        <div id="formEditContainer" class="row g-3"></div>
+                    </form>
+                </div>
+                <div class="modal-footer bg-white border-top">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary-custom px-4 fw-bold" onclick="submitEdit()">Simpan Perubahan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="addModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="background: var(--color-green); color: white;">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-user-plus me-2"></i>Registrasi Siswa</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="addForm">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">NISN (Wajib Unik)</label>
+                            <input type="text" class="form-control bg-light" id="addNISN" required placeholder="Ketik NISN Siswa">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Nama Lengkap</label>
+                            <input type="text" class="form-control bg-light" id="addNama" required placeholder="Nama Sesuai Ijazah">
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Kelas</label>
+                                <select class="form-select bg-light" id="addKelas" required>
+                                    <option value="">- Pilih -</option>
+                                </select>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Gender</label>
+                                <select class="form-select bg-light" id="addJK" required>
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light border-top">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-success-custom fw-bold px-4" onclick="submitAddStudent()">Simpan Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="promoteModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header" style="background: var(--color-orange); color: white;">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-level-up-alt me-2"></i>Edit Kelas Siswa Terpilih</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="alert alert-info d-flex align-items-start small border-info bg-white mb-3">
+                        <i class="fas fa-circle-info me-2 mt-1 text-info"></i>
+                        <div><b>Panduan Kenaikan Kelas:</b> luluskan/hapus dulu data siswa di kelas akhir (kelas 9 atau 12), baru mulai naikkan dari kelas di bawahnya (kelas 8 atau 11, dan seterusnya) satu per satu secara berurutan dari kelas tertinggi ke terendah, supaya data siswa tidak tertimpa atau tercampur.</div>
+                    </div>
+                    <p class="small text-muted mb-3"><span id="promoteJumlahSiswa" class="fw-bold text-dark">0</span> siswa akan dipindahkan ke kelas berikut:</p>
+                    <div id="promoteDaftarSiswa" class="border rounded p-2 bg-light mb-3 small" style="max-height: 180px; overflow-y: auto;"></div>
+
+                    <label class="form-label small fw-bold text-muted">Kelas Tujuan</label>
+                    <select class="form-select bg-light" id="promoteKelasTujuan" onchange="togglePromoteKelasCustom(); updatePromotePreview();">
+                        <option value="">- Pilih Kelas Tujuan -</option>
+                        <option value="__custom__">+ Kelas Baru...</option>
+                    </select>
+                    <input type="text" class="form-control bg-light mt-2 d-none" id="promoteKelasTujuanCustom" placeholder="Ketik nama kelas baru" oninput="updatePromotePreview()">
+                </div>
+                <div class="modal-footer bg-light border-top">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-warning-custom fw-bold px-4" onclick="submitBulkEditKelas()"><i class="fas fa-check me-2"></i>Simpan Perubahan Kelas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="detailModalGuru" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header" style="background: var(--bg-sidebar); color: white;">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-id-card me-2"></i>Arsip Data Siswa</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 bg-light">
+                    <div class="card card-custom p-3 mb-4 border-0 shadow-sm d-flex flex-row align-items-center">
+                        <img id="detailGuruFoto" src="" class="rounded-circle border me-3" style="width: 70px; height: 70px; object-fit: cover;">
+                        <div>
+                            <h5 id="detailGuruNama" class="fw-bold mb-1 text-dark">Nama</h5>
+                            <span id="detailGuruKelas" class="badge bg-primary">Kelas</span>
+                        </div>
+                        <div class="ms-auto">
+                            <button class="btn btn-warning-custom fw-bold shadow-sm" onclick="printPDF()">
+                                <i class="fas fa-print me-2"></i> CETAK PDF
+                            </button>
+                        </div>
+                    </div>
+                    <div id="detailGuruContent" class="row g-3 bg-white p-3 border rounded shadow-sm"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="teacherModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="background: var(--bg-sidebar); color: white;">
+                    <h5 class="modal-title fw-bold" id="teacherModalTitle"><i class="fas fa-chalkboard-teacher me-2"></i>Tambah Guru</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="teacherForm">
+                        <input type="hidden" id="teacherId">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Nama Lengkap</label>
+                            <input type="text" class="form-control bg-light" id="teacherNama" required placeholder="Nama Guru">
+                        </div>
+                        <div class="row">
+                            <div class="col-5 mb-3">
+                                <label class="form-label small fw-bold text-muted">Status Identitas</label>
+                                <select class="form-select bg-light" id="teacherStatusId">
+                                    <option value="NIP">NIP</option>
+                                    <option value="NUPTK">NUPTK</option>
+                                    <option value="NIY">NIY</option>
+                                </select>
+                            </div>
+                            <div class="col-7 mb-3">
+                                <label class="form-label small fw-bold text-muted">Nomor Identitas</label>
+                                <input type="text" class="form-control bg-light" id="teacherIdNumber" placeholder="Nomor sesuai status di atas">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Jabatan (opsional)</label>
+                            <input type="text" class="form-control bg-light" id="teacherJabatan" placeholder="mis. Guru Mapel / Wakil Kepala Sekolah">
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Pangkat (opsional)</label>
+                                <input type="text" class="form-control bg-light" id="teacherPangkat" placeholder="mis. Pembina">
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Golongan (opsional)</label>
+                                <input type="text" class="form-control bg-light" id="teacherGolongan" placeholder="mis. IV/a">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Jenis Kelamin</label>
+                                <select class="form-select bg-light" id="teacherKelamin">
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                </select>
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Wali Kelas (opsional)</label>
+                                <select class="form-select bg-light" id="teacherKelas">
+                                    <option value="">- Bukan Wali Kelas -</option>
+                                </select>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light border-top">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-success-custom fw-bold px-4" onclick="submitTeacherForm()">Simpan Data</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="kelasModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="background: var(--bg-sidebar); color: white;">
+                    <h5 class="modal-title fw-bold" id="kelasModalTitle"><i class="fas fa-door-open me-2"></i>Tambah Kelas</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="kelasForm">
+                        <input type="hidden" id="kelasId">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Nama Kelas</label>
+                            <input type="text" class="form-control bg-light" id="kelasNama" required placeholder="mis. X IPA 1">
+                        </div>
+                        <div class="mb-1">
+                            <label class="form-label small fw-bold text-muted">Urutan Tampil</label>
+                            <input type="number" class="form-control bg-light" id="kelasUrutan" placeholder="mis. 1">
+                            <small class="text-muted">Menentukan urutan kelas di semua dropdown. Boleh dikosongkan saat menambah kelas baru (otomatis ditaruh paling akhir).</small>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light border-top">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-success-custom fw-bold px-4" onclick="submitKelasForm()">Simpan Kelas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="bkModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header" style="background: var(--bg-sidebar); color: white;">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-user-shield me-2"></i>Tambah Akun Guru BK</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="bkForm">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-muted">Nama Lengkap</label>
+                            <input type="text" class="form-control bg-light" id="bkNama" required placeholder="Nama Guru BK">
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Username</label>
+                                <input type="text" class="form-control bg-light" id="bkUsername" placeholder="untuk login">
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Password</label>
+                                <input type="text" class="form-control bg-light" id="bkPassword" placeholder="untuk login">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-5 mb-3">
+                                <label class="form-label small fw-bold text-muted">Status Identitas</label>
+                                <select class="form-select bg-light" id="bkStatusId">
+                                    <option value="NIP">NIP</option>
+                                    <option value="NUPTK">NUPTK</option>
+                                    <option value="NIY">NIY</option>
+                                </select>
+                            </div>
+                            <div class="col-7 mb-3">
+                                <label class="form-label small fw-bold text-muted">Nomor Identitas</label>
+                                <input type="text" class="form-control bg-light" id="bkNip" placeholder="Nomor sesuai status di atas">
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Mata Pelajaran/Bidang</label>
+                                <input type="text" class="form-control bg-light" id="bkMapel" value="BK">
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label class="form-label small fw-bold text-muted">Jenis Kelamin</label>
+                                <select class="form-select bg-light" id="bkKelamin">
+                                    <option value="Laki-laki">Laki-laki</option>
+                                    <option value="Perempuan">Perempuan</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-1">
+                            <label class="form-label small fw-bold text-muted">Hak Akses</label>
+                            <select class="form-select bg-light" id="bkRole">
+                                <option value="GURU">Guru BK Biasa (lihat data siswa saja)</option>
+                                <option value="ADMIN">Admin (akses penuh)</option>
+                            </select>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light border-top">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+                    <button type="button" class="btn btn-success-custom fw-bold px-4" onclick="submitBkForm()">Simpan Akun</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script> 
+    <script src="../../shared/config.js"></script>
+    <script src="../../shared/identitas.js"></script>
+    <script src="script.js"></script>
+    <script src="kode.js"></script>
+    
+
+<script src="../../shared/sso.js" data-app="biodata"></script>
+</body>
+</html>

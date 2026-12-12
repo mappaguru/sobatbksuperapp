@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <script src="../../shared/sesi.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PersonaEdu-Pro</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css">
+  
+    <link rel="stylesheet" href="../../shared/cetak.css">
+</head>
+<body>
+
+  <header id="app-header" style="display: none;">
+	  <div class="logo-area" style="display: flex; align-items: center; gap: 12px;">
+		<!-- LOGO ANDA -->
+		<img data-identitas-src="logo" src="" 
+			 style="width: 45px; height: 45px; object-fit: contain;" 
+			 onerror="this.style.display='none'">
+		<div style="display: flex; flex-direction: column; text-align: left;">
+		  <h1 style="font-size: 1.3rem; line-height: 1.2;">PersonaEdu</h1>
+		  <span id="header-school-name" style="font-size: 0.75rem; color: #e0e7ff;">Nama Sekolah</span>
+		</div>
+	  </div>
+	  
+	  <div class="user-info">
+		<span id="user-name-display">Nama | Kelas | JK</span>
+		<span id="user-role-badge" style="background: var(--accent); padding: 3px 10px; border-radius: 20px;">Siswa</span>
+		<button class="btn btn-danger" style="padding: 5px 12px;" onclick="appLogout()"><i class="fa-solid fa-power-off"></i></button>
+	  </div>
+	</header>
+
+  <main id="page-login" class="view-page login-startup-grid">
+	  <!-- Kolom Kiri: Visual Startup -->
+	  <div class="login-visual">
+		<i class="fa-solid fa-brain" style="font-size: 5rem; color: var(--accent); margin-bottom: 20px;"></i>
+		<h1 style="font-size: 2.5rem; margin-bottom: 10px;">PersonaEdu</h1>
+		<p style="font-size: 1.1rem; opacity: 0.9;">Platform Asesmen Psikologi & Akademik Terpadu untuk Sekolah Modern.</p>
+	  </div>
+
+	  <!-- Kolom Kanan: Form Login -->
+	  <div class="login-form-side">
+		<div class="login-box card-panel" style="max-width: 400px; width: 100%;">
+		  <i class="fa-solid fa-circle-info" style="position: absolute; top: 15px; right: 20px; font-size: 1.4rem; color: var(--accent); cursor: pointer;" onclick="showAppInfo()"></i>
+		  
+		  <!-- LOGO -->
+		  <img data-identitas-src="logo" src="" style="width: 80px; margin-bottom: 15px;">
+
+		  <!-- JUDUL & NAMA SEKOLAH -->
+		  <h2 style="color: var(--primary); margin-bottom: 5px;">Login</h2>
+		  <div style="margin-bottom: 25px;">
+		    <p style="color: #666; font-size: 0.9rem; font-weight: 600;" id="login-school-name">Memuat Nama Sekolah...</p>
+		    <p style="color: #888; font-size: 0.8rem; margin-top: 5px;">Silakan masukkan akun Anda untuk memulai asesmen psikologi.</p>
+		  </div>
+		  
+		  <div class="input-group">
+			<input type="text" id="login-user" class="input-control" placeholder="Username / NISN" autocomplete="off">
+		  </div>
+		  <div class="input-group">
+			<input type="password" id="login-pass" class="input-control" placeholder="Password">
+			<i class="fa-solid fa-eye toggle-pwd" id="eye-icon" onclick="togglePwd()"></i>
+		  </div>
+		  
+		  <button class="btn btn-primary" style="width: 100%;" onclick="appLogin()">Masuk Aplikasi</button>
+		  <!-- TOMBOL LOGIN SISWA BARU -->
+          <hr style="margin: 25px 0; border: 0; border-top: 1px dashed #ccc;">
+          <button class="btn btn-accent" style="width: 100%; font-size: 1.05rem; padding: 12px; border-radius: 50px;" onclick="mulaiSesiSiswa()">
+            <i class="fa-solid fa-graduation-cap"></i> Tes Untuk Siswa
+          </button>
+		</div>
+	  </div>
+	</main>
+
+  <main id="page-siswa" class="view-page">
+    <div class="card-panel" style="padding: 30px; margin-bottom: 25px; text-align: center; border-top: 5px solid var(--accent);">
+      <h2 id="siswa-welcome-text">Halo, Siswa!</h2>
+      <p style="color: #555; font-size: 0.9rem; margin-top: 10px;">Pilih menu di bawah ini untuk memulai.</p>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-outline active" onclick="showSubMenu('siswa-tes', this)"><i class="fa-solid fa-pen-to-square"></i> Mulai Tes</button>
+      <button class="btn btn-outline" onclick="showSubMenu('siswa-hasil', this)"><i class="fa-solid fa-chart-pie"></i> Hasil & Cetak</button>
+      <button class="btn btn-outline" onclick="showSubMenu('siswa-teori', this)"><i class="fa-solid fa-book-open"></i> Informasi</button>
+    </div>
+
+    <div id="siswa-tes" class="sub-menu">
+      <div class="menu-grid" id="grid-tes-siswa"></div>
+    </div>
+
+    <div id="siswa-hasil" class="sub-menu" style="display: none;">
+      <div class="card-panel" style="padding: 30px; text-align: center;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap;">
+          <h3 style="color: var(--primary);"><i class="fa-solid fa-chart-radar"></i> Dashboard Analisis Diri</h3>
+          <button class="btn btn-success" style="font-size: 0.85rem; padding: 6px 12px;" onclick="syncDataHasil()">
+            <i class="fa-solid fa-arrows-rotate"></i> Sinkron Data
+          </button>
+        </div>
+        <p style="color:#666; font-size:0.9rem; margin-bottom: 20px; text-align:left;">Grafik akan terbentuk dari tes yang sudah Anda selesaikan.</p>
+        
+        <div id="chart-wrapper" style="width: 100%; margin: 0 auto 30px auto; position: relative;">
+          <canvas id="radarChart"></canvas>
+        </div>
+
+        <hr style="margin: 20px 0; border: 0; border-top: 1px dashed #ccc;">
+        
+        <h3 style="margin-bottom: 15px;"><i class="fa-solid fa-file-pdf" style="color: #dc2626;"></i> Cetak Dokumen Resmi</h3>
+        <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+          <button class="btn btn-accent" onclick="triggerPrint('siswa', 'all')"><i class="fa-solid fa-print"></i> Cetak Rapor Lengkap</button>
+          <select id="select-tes-siswa" class="input-control" style="width: 180px;">
+            <option value="T01">T01: RIASEC</option><option value="T02">T02: Kecerdasan Majemuk</option>
+            <option value="T03">T03: Gaya Belajar</option><option value="T04">T04: Kepribadian</option>
+            <option value="T05">T05: Kebiasaan Belajar</option>
+          </select>
+          <button class="btn btn-primary" onclick="triggerPrint('siswa', 'single')"><i class="fa-solid fa-file-lines"></i> Cetak Per Tes</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="siswa-teori" class="sub-menu" style="display: none;">
+      <div class="card-panel" style="padding: 40px 30px; line-height: 1.8; border-radius: 16px; border-top: 5px solid var(--primary); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.05), 0 8px 10px -6px rgba(0,0,0,0.05); background: #ffffff;">
+        
+        <div style="text-align: center; margin-bottom: 25px;">
+          <div style="display: inline-flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: rgba(30, 58, 138, 0.1); color: var(--primary); border-radius: 50%; font-size: 1.6rem; margin-bottom: 12px;">
+            <i class="fa-solid fa-circle-info"></i>
+          </div>
+          <h2 style="color: var(--primary); font-size: 1.6rem; font-weight: 700; letter-spacing: -0.02em; margin: 0;">Deskripsi Instrumen</h2>
+          <p style="color: #64748b; font-size: 0.88rem; margin-top: 6px;">Pelajari landasan teori dan aspek yang diukur dalam asesmen ini</p>
+        </div>
+        
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 25px; text-align: left;">
+          <ul id="list-teori-dinamis" style="color: #334155; list-style: none; display: flex; flex-direction: column; gap: 16px; font-size: 0.95rem;">
+          </ul>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <main id="page-ujian" class="view-page">
+    <div class="card-panel" style="padding: 20px; margin-bottom: 20px; text-align: center; border-top: 5px solid var(--primary);">
+      <h2 id="judul-ujian" style="color: var(--primary);">Nama Tes</h2>
+      <p id="info-ujian" style="color: #555; font-size: 0.9rem;">Kerjakan dengan jujur sesuai keadaan diri Anda.</p>
+    </div>
+    <div class="card-panel" style="padding: 30px;">
+      
+      <!-- Panel Progress & Navigasi CAT -->
+      <div id="cat-panel" style="margin-bottom: 25px; text-align: left; padding-bottom: 15px; border-bottom: 1px dashed #ccc;">
+        <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: 600; margin-bottom: 5px;">
+          <span id="teks-progress">Progress: 0 dari 0 Terjawab</span>
+          <span id="persen-progress" style="color: var(--primary);">0%</span>
+        </div>
+        <div class="progress-container"><div id="bar-progress" class="progress-bar"></div></div>
+        <p style="font-size: 0.8rem; color: #666; margin-top: 15px; margin-bottom: 10px;"><i class="fa-solid fa-grid-2"></i> Navigasi Cepat (Klik nomor untuk lompat):</p>
+        <div id="cat-grid-container" class="cat-grid"></div>
+      </div>
+
+      <form id="form-ujian"></form>
+      <div id="nav-ujian" style="text-align: center; margin-top: 30px;"></div>
+    </div>
+  </main>
+
+  <main id="page-guru" class="view-page">
+    <div class="card-panel" style="padding: 25px; margin-bottom: 25px; text-align: center; border-top: 5px solid var(--primary); position: relative;">
+      <h2 style="color: var(--primary);"><i class="fa-solid fa-user-tie"></i> Pusat Analitik Guru BK</h2>
+      <button class="btn btn-success" style="position: absolute; top: 20px; right: 20px; padding: 6px 15px; font-size: 0.85rem;" onclick="syncDataGuru()">
+        <i class="fa-solid fa-arrows-rotate"></i> Sinkron Data
+      </button>
+    </div>
+
+    <div class="nav-buttons">
+      <button class="btn btn-outline active" onclick="showSubMenuGuru('guru-dash', this)"><i class="fa-solid fa-chart-line"></i> Dashboard</button>
+      <button class="btn btn-outline" onclick="showSubMenuGuru('guru-data', this)"><i class="fa-solid fa-users-rectangle"></i> Data Siswa</button>
+      <button class="btn btn-outline" onclick="showSubMenuGuru('guru-cetak', this)"><i class="fa-solid fa-print"></i> Mode Cetak</button>
+      <button class="btn btn-outline" onclick="showSubMenuGuru('guru-info', this)"><i class="fa-solid fa-circle-info"></i> Info Instrumen</button>
+	  <button class="btn btn-outline" onclick="showSubMenuGuru('guru-token', this)"><i class="fa-solid fa-key"></i> Manajemen Token</button>
+    </div>
+
+    <div id="guru-dash" class="sub-menu-guru card-panel" style="padding: 30px;">
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; padding: 15px 20px; border-radius: 12px; margin-bottom: 25px; display: flex; gap: 15px; flex-wrap: wrap; align-items: center; justify-content: center; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);">
+        <label style="font-weight: 600; color: var(--primary);"><i class="fa-solid fa-filter"></i> Filter Analitik:</label>
+        <select id="dash-select-kelas" class="input-control" style="width: 180px;" onchange="updateDashDropdownSiswa()"></select>
+        <select id="dash-select-siswa" class="input-control" style="width: 250px;" onchange="renderDashChartGuru()"></select>
+      </div>
+      <div id="guru-chart-wrapper" style="display: flex; flex-wrap: wrap; gap: 25px; justify-content: center; width: 100%;">
+        <p style="color:#666; font-style:italic;">Silakan pilih filter untuk menampilkan metrik asesmen.</p>
+      </div>
+    </div>
+
+    <div id="guru-data" class="sub-menu-guru card-panel" style="padding: 30px; display: none;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;">
+        <h3 style="color: var(--primary);"><i class="fa-solid fa-table-list"></i> Database Hasil Asesmen</h3>
+        <select id="tabel-select-kelas" class="input-control" style="width: 200px;" onchange="filterDataTabel()"></select>
+      </div>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
+          <thead>
+            <tr style="background: var(--primary); color: white; text-align: center; font-size: 0.85rem;">
+              <th style="padding: 12px; border: 1px solid #e2e8f0; text-align: left;">No</th>
+              <th style="padding: 12px; border: 1px solid #e2e8f0; text-align: left;">Nama Siswa</th>
+              <th style="padding: 12px; border: 1px solid #e2e8f0;">Minat Karir</th>
+              <th style="padding: 12px; border: 1px solid #e2e8f0;">Kecerdasan Majemuk</th>
+              <th style="padding: 12px; border: 1px solid #e2e8f0;">Gaya Belajar</th>
+              <th style="padding: 12px; border: 1px solid #e2e8f0;">Kepribadian</th>
+              <th style="padding: 12px; border: 1px solid #e2e8f0;">Kebiasaan Belajar</th>
+              <th style="padding: 12px; border: 1px solid #e2e8f0;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-siswa"></tbody>
+        </table>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; background: #f8fafc; padding: 10px; border-radius: 8px;">
+        <button class="btn btn-outline" style="padding: 5px 15px;" onclick="ubahHalaman(-1)" id="btn-prev-page"><i class="fa-solid fa-chevron-left"></i></button>
+        <span id="page-info" style="font-weight: bold; color: var(--primary); font-size: 0.9rem;">Halaman 1</span>
+        <button class="btn btn-outline" style="padding: 5px 15px;" onclick="ubahHalaman(1)" id="btn-next-page"><i class="fa-solid fa-chevron-right"></i></button>
+      </div>
+    </div>
+
+    <div id="guru-cetak" class="sub-menu-guru card-panel" style="padding: 30px; text-align: center; display: none;">
+      <h3 style="margin-bottom: 20px; color: var(--primary);"><i class="fa-solid fa-print"></i> Cetak Massal Per Kelas</h3>
+      
+      <div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; align-items: center; background: #f8fafc; padding: 20px; border-radius: 10px; border: 1px solid #e2e8f0;">
+        <select id="guru-select-kelas" class="input-control" style="width: 160px;"></select>
+        <select id="guru-select-tes" class="input-control" style="width: 220px;">
+          <option value="all">Semua Tes (Rekap Total)</option>
+          <option value="T01">T01: Minat Karir (RIASEC)</option>
+          <option value="T02">T02: Kecerdasan Majemuk</option>
+          <option value="T03">T03: Gaya Belajar</option>
+          <option value="T04">T04: Kepribadian</option>
+          <option value="T05">T05: Kebiasaan Belajar</option>
+        </select>
+        
+        <div style="display: flex; gap: 10px; border-left: 2px solid #cbd5e1; padding-left: 15px;">
+          <button class="btn btn-primary" onclick="triggerPrint('guru', 'massal')" title="Cetak rapor individu berlembar-lembar">
+            <i class="fa-solid fa-file-lines"></i> Rapor Siswa
+          </button>
+          <button class="btn btn-success" onclick="triggerPrintTabelRekap()" title="Cetak tabel rekap kelas (1 lembar)">
+            <i class="fa-solid fa-table"></i> Tabel Rekap
+          </button>
+        </div>
+      </div>
+      <hr style="margin: 30px 0; border: 0; border-top: 1px dashed #ccc;">
+      <h3 style="margin-bottom: 15px; color: var(--primary);"><i class="fa-solid fa-user"></i> Cetak Per Siswa Spesifik</h3>
+      <div style="display: flex; gap: 10px; flex-wrap: wrap; justify-content: center;">
+        <input type="text" id="guru-input-nisn" class="input-control" placeholder="Ketik Nama atau NISN..." list="list-siswa" style="width: 280px;" onfocus="siapkanDataSiswa()">
+        <datalist id="list-siswa"></datalist>
+        <button class="btn btn-accent" onclick="prosesCetakIndividu()"><i class="fa-solid fa-magnifying-glass"></i> Cari & Cetak</button>
+      </div>
+    </div>
+
+    <div id="guru-info" class="sub-menu-guru card-panel" style="padding: 30px; display: none;">
+      <h3 style="color: var(--primary); margin-bottom: 20px; text-align: center;"><i class="fa-solid fa-book-open"></i> Landasan Teori Instrumen Asesmen</h3>
+      <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 25px;">
+        <ul id="list-teori-guru" style="list-style: none; display: flex; flex-direction: column; gap: 16px; margin:0; padding:0;"></ul>
+      </div>
+    </div>
+	<!-- WADAH MANAJEMEN TOKEN -->
+    <div id="guru-token" class="sub-menu-guru card-panel" style="padding: 30px; display: none;">
+      <h3 style="color: var(--primary); margin-bottom: 10px;"><i class="fa-solid fa-key"></i> Pusat Kendali Token</h3>
+      <p style="color: #666; font-size: 0.9rem; margin-bottom: 20px;">Berikan token kelas kepada siswa agar bisa login, dan berikan Token Tes Umum saat mereka siap mengerjakan soal.</p>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.95rem;">
+          <thead>
+            <tr style="background: var(--primary); color: white; text-align: center;">
+              <th style="padding: 12px; border: 1px solid #e2e8f0;">Akses / Kelas</th>
+              <th style="padding: 12px; border: 1px solid #e2e8f0;">Token Saat Ini</th>
+              <th style="padding: 12px; border: 1px solid #e2e8f0;">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-token"></tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <footer id="app-footer">
+    <p>&copy; 2026 PersonaEdu - <span>Muhammad Hasratul</span> | Mappaguru Online</p>
+  </footer>
+
+  <div id="print-container"></div>
+  <script src="../../shared/config.js"></script>
+    <script src="../../shared/identitas.js"></script>
+  <script src="script.js"></script>
+
+
+<script src="../../shared/sso.js" data-app="persona"></script>
+</body>
+</html>

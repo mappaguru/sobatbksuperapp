@@ -1,0 +1,193 @@
+:root {
+            /* SKEMA WARNA KONTROL PANEL (Biru, Putih, Oranye, Hijau) */
+            --bg-body: #f4f7f6; /* Abu-abu sangat terang untuk body */
+            --bg-sidebar: #1e3a8a; /* Biru Dongker / Navy */
+            --bg-sidebar-hover: #1e40af;
+            
+            --color-white: #ffffff;
+            --color-orange: #f97316; /* Oranye menawan */
+            --color-orange-hover: #ea580c;
+            --color-green: #10b981; /* Hijau segar */
+            --color-green-hover: #059669;
+            
+            --text-dark: #334155;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1);
+            --radius-md: 8px;
+        }
+
+        body { 
+            background-color: var(--bg-body); 
+            font-family: 'Inter', sans-serif; 
+            color: var(--text-dark);
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        /* --- GLOBAL COMPONENTS --- */
+        .card-custom { 
+            background: var(--color-white);
+            border-radius: var(--radius-md); 
+            border: 1px solid var(--border-color); 
+            box-shadow: var(--shadow-sm);
+        }
+        
+        .btn-primary-custom { background-color: var(--bg-sidebar); border: none; color: white; border-radius: 6px; transition: 0.3s; }
+        .btn-primary-custom:hover { background-color: var(--bg-sidebar-hover); color: white; }
+        
+        .btn-success-custom { background-color: var(--color-green); border: none; color: white; border-radius: 6px; transition: 0.3s; }
+        .btn-success-custom:hover { background-color: var(--color-green-hover); color: white;}
+        
+        .btn-warning-custom { background-color: var(--color-orange); border: none; color: white; border-radius: 6px; transition: 0.3s; }
+        .btn-warning-custom:hover { background-color: var(--color-orange-hover); color: white;}
+
+        .form-control, .form-select { border-radius: 6px; border-color: #cbd5e1; font-size: 0.9rem; }
+        .form-control:focus, .form-select:focus { border-color: var(--color-orange); box-shadow: 0 0 0 0.2rem rgba(249, 115, 22, 0.25); }
+
+        /* --- LAYOUT DASHBOARD --- */
+        .dashboard-wrapper { display: flex; min-height: 100vh; }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 260px;
+            background-color: var(--bg-sidebar);
+            color: white;
+            flex-shrink: 0;
+            transition: all 0.3s ease;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            z-index: 1040;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-header { padding: 25px 20px; border-bottom: 1px solid rgba(255,255,255,0.1); text-align: center; }
+        .sidebar-logo { width: 60px; height: 60px; background: white; border-radius: 50%; padding: 5px; margin: 0 auto 15px auto; display: flex; align-items: center; justify-content: center; }
+        
+        /* Modifikasi Nav Pills Bootstrap untuk Sidebar */
+        .sidebar .nav-pills .nav-link {
+            color: rgba(255,255,255,0.7);
+            border-radius: 6px;
+            padding: 12px 20px;
+            margin: 5px 15px;
+            font-weight: 500;
+            transition: 0.3s;
+            text-align: left;
+        }
+        .sidebar .nav-pills .nav-link:hover { color: white; background-color: rgba(255,255,255,0.05); }
+        .sidebar .nav-pills .nav-link.active {
+            background-color: var(--color-orange); /* Highlight Oranye di Sidebar Biru */
+            color: white;
+            box-shadow: var(--shadow-md);
+        }
+
+        /* MAIN CONTENT */
+        .main-content { flex-grow: 1; display: flex; flex-direction: column; min-width: 0; }
+        
+        .topbar {
+            background: var(--color-white);
+            padding: 15px 30px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        /* --- DATA TABLE & STATS --- */
+        .stat-card { position: relative; overflow: hidden; border-left: 5px solid var(--bg-sidebar); }
+        .stat-card.orange { border-left-color: var(--color-orange); }
+        .stat-card.green { border-left-color: var(--color-green); }
+        .stat-icon { position: absolute; right: -10px; bottom: -15px; font-size: 5rem; opacity: 0.05; color: var(--bg-sidebar); }
+        
+        .table-custom { font-size: 0.9rem; }
+        .table-custom th { background-color: #f8fafc; color: var(--text-dark); font-weight: 600; border-bottom: 2px solid var(--border-color); padding: 12px 15px;}
+        .table-custom td { padding: 12px 15px; vertical-align: middle; }
+        .table-container-scroll { max-height: 500px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: white; }
+        .table-container-scroll thead th { position: sticky; top: 0; z-index: 1; box-shadow: 0 1px 0 var(--border-color); }
+
+        .thumb-img { width: 45px; height: 45px; object-fit: cover; border-radius: 50%; border: 2px solid var(--border-color); }
+        
+        /* Modal */
+        .modal-content { border-radius: 12px; border: none; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .modal-header { border-bottom: 1px solid var(--border-color); background: #f8fafc; border-radius: 12px 12px 0 0; }
+
+        /* Loading */
+        .loading-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255, 255, 255, 0.9); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .sidebar { position: fixed; left: -260px; height: 100vh; }
+            .sidebar.show { left: 0; }
+            .main-content { width: 100%; }
+            .topbar { padding: 15px; }
+        }
+		/* Foto Profil Anti Bocor */
+        .profile-img-container {
+            position: relative; width: 110px; height: 110px; margin: 0 auto;
+            border-radius: 50%; /* Paksa container jadi bulat */
+            padding: 3px; background: var(--bg-sidebar); /* Memberi efek ring mewah */
+        }
+        .profile-img { 
+            width: 100%; height: 100%; object-fit: cover; 
+            border-radius: 50%; /* Paksa gambar jadi bulat */
+            border: 3px solid white; background-color: #fff;
+        }
+
+        /* ============================================= */
+        /* DARK MODE */
+        /* ============================================= */
+        body[data-theme="dark"] {
+            --bg-body: #0f172a;
+            --color-white: #1e293b;
+            --text-dark: #e2e8f0;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+        body[data-theme="dark"] .table-container-scroll { background: var(--color-white); }
+        body[data-theme="dark"] .table-custom th { background-color: #1a2436; color: var(--text-dark); }
+        body[data-theme="dark"] .topbar { background: var(--color-white); }
+        body[data-theme="dark"] .bg-light { background-color: #1a2436 !important; color: var(--text-dark); }
+        body[data-theme="dark"] .form-control, body[data-theme="dark"] .form-select { background-color: #1a2436; color: var(--text-dark); border-color: var(--border-color); }
+        body[data-theme="dark"] .modal-content { background-color: var(--color-white); }
+        body[data-theme="dark"] .modal-header { background: #1a2436; }
+        body[data-theme="dark"] .loading-overlay { background: rgba(15, 23, 42, 0.92); }
+        body[data-theme="dark"] .text-dark { color: var(--text-dark) !important; }
+        body[data-theme="dark"] .card.bg-white, body[data-theme="dark"] .bg-white { background-color: var(--color-white) !important; }
+        body[data-theme="dark"] mark { background-color: #854d0e; color: #fef3c7; }
+
+        .theme-toggle-btn { border-radius: 50%; width: 38px; height: 38px; padding: 0; display: flex; align-items: center; justify-content: center; }
+
+        /* ============================================= */
+        /* SKELETON LOADING */
+        /* ============================================= */
+        .skeleton-line {
+            display: inline-block; height: 0.9em; border-radius: 4px; width: 100%;
+            background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 37%, #e2e8f0 63%);
+            background-size: 400% 100%; animation: skeleton-loading 1.4s ease infinite;
+        }
+        body[data-theme="dark"] .skeleton-line {
+            background: linear-gradient(90deg, #1e293b 25%, #334155 37%, #1e293b 63%);
+            background-size: 400% 100%;
+        }
+        @keyframes skeleton-loading { 0% { background-position: 100% 50%; } 100% { background-position: 0 50%; } }
+        .skeleton-circle { border-radius: 50%; width: 45px; height: 45px; }
+
+        /* ============================================= */
+        /* KARTU DATA SISWA (MOBILE) */
+        /* ============================================= */
+        .student-mobile-card { border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--color-white); padding: 12px; margin-bottom: 10px; box-shadow: var(--shadow-sm); }
+        .student-mobile-card .sm-top { display: flex; align-items: center; gap: 10px; }
+        .student-mobile-card .sm-actions { display: flex; gap: 6px; margin-top: 10px; }
+
+        /* Highlight hasil pencarian */
+        mark.search-hit { background-color: #fde047; color: #1e293b; padding: 0 2px; border-radius: 3px; }
+
+        /* Tombol salin NISN */
+        .copy-nisn-btn { border: none; background: transparent; color: var(--text-muted); cursor: pointer; padding: 0 4px; }
+        .copy-nisn-btn:hover { color: var(--color-orange); }
+
+        /* Badge kecil di sidebar untuk menu Biodata Siswa */
+        .sidebar .nav-link .badge-inline { font-size: 0.65rem; vertical-align: middle; }

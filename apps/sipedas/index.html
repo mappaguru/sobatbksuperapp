@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIPEDAS Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+	<link rel="stylesheet" href="style.css">
+    
+    <link rel="stylesheet" href="../../shared/cetak.css">
+</head>
+
+	<body>
+
+	<!-- AREA CETAK PDF — Tersembunyi, hanya muncul saat print -->
+	<div id="area-cetak">
+		<div id="konten-cetak" class="doc-cetak"></div>
+	</div>
+
+	<!-- BOTTOM NAVIGATION — Mobile Only -->
+	<div class="bottom-nav" id="bottom-nav" style="display:none !important;">
+		<div class="bnav-item active" id="bnav-dashboard" onclick="switchMenuMobile('menu-dashboard', 'bnav-dashboard')">
+			<i class="fas fa-home"></i>
+			<span>Dashboard</span>
+		</div>
+		<div class="bnav-item" id="bnav-absen" onclick="switchMenuMobile('menu-absen', 'bnav-absen')">
+			<i class="fas fa-clipboard-check"></i>
+			<span>Absen</span>
+		</div>
+		<div class="bnav-item" id="bnav-rekap" onclick="switchMenuMobile('menu-rekap', 'bnav-rekap')">
+			<i class="fas fa-chart-line"></i>
+			<span>Rekap</span>
+		</div>
+		<div class="bnav-item" id="bnav-data" onclick="switchMenuMobile('menu-data', 'bnav-data')">
+			<i class="fas fa-users"></i>
+			<span>Data</span>
+		</div>
+		<div class="bnav-item" id="bnav-tentang" onclick="switchMenuMobile('menu-tentang', 'bnav-tentang')">
+			<i class="fas fa-info-circle"></i>
+			<span>Tentang</span>
+		</div>
+	</div>
+
+    <div class="loader" id="global-loader">
+        <div class="spinner"></div>
+        <h3 style="margin-top: 15px; color: var(--primary);">Menghubungkan ke Database...</h3>
+    </div>
+
+    <div id="login-screen">
+        <div class="login-grid"></div>
+        <div class="login-box">
+            <i class="fas fa-info-circle" id="info-icon"
+               onclick="showAppInfo()"
+               style="position:absolute; top:18px; right:18px; font-size:20px; cursor:pointer;"
+               title="Tentang Aplikasi"></i>
+
+            <!-- Logo dengan ring berputar -->
+            <div class="login-logo-ring">
+                <img id="logo-sekolah"
+					 data-identitas-src="logo" src=""
+					 alt="Logo Sekolah">
+            </div>
+
+            <h2>SIPEDAS</h2>
+			<div id="login-nama-sekolah" style="color:#f39c12; font-size:13px; font-weight:700; margin-bottom:4px; text-transform:uppercase;" data-identitas="nama"></div>
+			<div class="login-subtitle">Sistem Pencatatan Kehadiran Siswa</div>
+			<div class="login-divider"></div>
+
+            <div class="input-group">
+                <i class="fas fa-user input-icon"></i>
+                <input type="text" id="username" placeholder="Username / NIP / NISN">
+            </div>
+
+            <div class="input-group">
+                <i class="fas fa-lock input-icon"></i>
+                <input type="password" id="password"
+                       placeholder="Password"
+                       style="padding-right: 44px;">
+                <i class="fas fa-eye" id="togglePassword"
+                   onclick="togglePass()"
+                   style="position:absolute; right:14px; top:50%;
+                          transform:translateY(-50%); cursor:pointer;
+                          color:rgba(255,255,255,0.38); font-size:13px; z-index:2;"></i>
+            </div>
+
+            <button class="btn btn-primary" onclick="login()">
+                <i class="fas fa-sign-in-alt"></i> Masuk
+            </button>
+            <button class="btn btn-guest" onclick="loginGuest()">
+                <i class="fas fa-user-clock"></i> Masuk Sebagai Tamu
+            </button>
+        </div>
+    </div>
+
+    <div id="dashboard-screen" style="display: none;">
+        <div class="sidebar">
+            <div class="sidebar-header" style="padding: 20px 15px 15px 15px;">
+                <!-- Logo Sekolah di Sidebar -->
+                <div style="width:65px; height:65px; margin: 0 auto 10px auto; border-radius:50%; overflow:hidden; border: 3px solid rgba(30,60,114,0.15); box-shadow: 0 4px 15px rgba(30,60,114,0.15);">
+                    <img id="sidebar-logo"
+						 data-identitas-src="logo" src=""
+                         onerror="this.style.display='none'; document.getElementById('sidebar-avatar-fallback').style.display='flex';"
+                         style="width:100%; height:100%; object-fit:cover;">
+                    <!-- Fallback inisial jika logo gagal load -->
+                    <div id="sidebar-avatar-fallback"
+                         style="display:none; width:100%; height:100%; background:linear-gradient(135deg,var(--primary),var(--accent)); align-items:center; justify-content:center; font-size:22px; font-weight:700; color:white;"
+                         id="sidebar-avatar">?</div>
+                </div>
+                <div class="sidebar-nama" id="sidebar-nama">Memuat...</div>
+                <div style="margin-top: 5px;">
+                    <span class="sidebar-role-badge" id="sidebar-role">-</span>
+                </div>
+                <!-- Nama Aplikasi kecil -->
+                <div style="margin-top: 10px; font-size: 11px; color: #aaa; letter-spacing: 0.5px;">
+                    ⚡ S I P E D A S
+                </div>
+            </div>
+
+            <ul class="sidebar-menu">
+                <li class="active" onclick="switchMenu('menu-dashboard', this)">
+                    <i class="fas fa-home"></i> Dashboard
+                </li>
+                <li id="nav-absen" onclick="switchMenu('menu-absen', this)">
+                    <i class="fas fa-clipboard-check"></i> Menu Absen
+                    <span class="nav-badge" id="badge-absen">0</span>
+                </li>
+                <li onclick="switchMenu('menu-rekap', this)">
+                    <i class="fas fa-chart-line"></i> Rekap Absen
+                </li>
+                <li id="nav-data" onclick="switchMenu('menu-data', this)">
+                    <i class="fas fa-users"></i> Data Siswa & Kelas
+                </li>
+                <li onclick="switchMenu('menu-tentang', this)">
+                    <i class="fas fa-info-circle"></i> Tentang Aplikasi
+                </li>
+            </ul>
+
+            <div class="sidebar-version">v1.0.0 · Mappaguru Online</div>
+
+            <div class="logout-btn" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Keluar
+            </div>
+        </div>
+
+        <div class="main-content">
+            
+            <div id="menu-dashboard" class="panel active">
+				<!-- HEADER -->
+				<div style="display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:5px;">
+					<h2 style="margin-bottom:0;"><i class="fas fa-home"></i> Dashboard Utama</h2>
+					<button id="btn-refresh-dash" onclick="klikRefreshDashboard()"
+						style="background:linear-gradient(135deg,var(--primary),var(--secondary));
+							   color:white; border:none; padding:8px 16px; border-radius:10px;
+							   font-size:12px; font-weight:600; cursor:pointer;
+							   display:flex; align-items:center; gap:6px;
+							   box-shadow:0 3px 10px rgba(30,60,114,0.3);
+							   transition:all 0.3s; flex-shrink:0;">
+						<i class="fas fa-sync-alt" id="icon-refresh"></i> Refresh
+					</button>
+				</div>
+				<p id="dash-greeting" style="color:#888; margin-bottom:5px; font-size:13px;"></p>
+				<p id="dash-last-update" style="color:#bbb; margin-bottom:20px; font-size:11px;">
+					<i class="fas fa-clock"></i> Belum diperbarui
+				</p>
+
+				<!-- KARTU STATISTIK UTAMA -->
+				<div class="dash-cards">
+					<div class="dash-card dc-blue">
+						<div class="dc-icon"><i class="fas fa-users"></i></div>
+						<div class="dc-angka" id="dc-total-siswa">0</div>
+						<div class="dc-label">Total Siswa</div>
+					</div>
+					<div class="dash-card dc-green">
+						<div class="dc-icon"><i class="fas fa-door-open"></i></div>
+						<div class="dc-angka" id="dc-total-kelas">0</div>
+						<div class="dc-label">Total Kelas</div>
+					</div>
+					<div class="dash-card dc-orange">
+						<div class="dc-icon"><i class="fas fa-user-check"></i></div>
+						<div class="dc-angka" id="dc-hadir-hari">0</div>
+						<div class="dc-label">Hadir Hari Ini</div>
+					</div>
+					<div class="dash-card dc-red">
+						<div class="dc-icon"><i class="fas fa-exclamation-triangle"></i></div>
+						<div class="dc-angka" id="dc-belum-absen">0</div>
+						<div class="dc-label">Kelas Belum Absen</div>
+					</div>
+				</div>
+
+				<!-- FILTER CHART -->
+				<div class="dash-filter-box">
+					<div class="dash-filter-wrap">
+						<div class="dash-filter-group">
+							<label><i class="fas fa-door-open"></i> Pilih Kelas</label>
+							<select id="dash-filter-kelas">
+								<option value="ALL">— Semua Kelas —</option>
+							</select>
+						</div>
+						<div class="dash-filter-group">
+							<label><i class="fas fa-calendar-alt"></i> Dari Tanggal</label>
+							<input type="date" id="dash-filter-mulai">
+						</div>
+						<div class="dash-filter-group">
+							<label><i class="fas fa-calendar-alt"></i> Sampai Tanggal</label>
+							<input type="date" id="dash-filter-akhir">
+						</div>
+						<div class="dash-filter-group" style="align-self:flex-end;">
+							<button onclick="terapkanFilterDashboard()"
+								style="width:100%; padding:10px 20px;
+								       background:linear-gradient(135deg,var(--primary),var(--secondary));
+								       color:white; border:none; border-radius:10px;
+								       font-weight:700; font-size:13px; cursor:pointer;
+								       box-shadow:0 4px 12px rgba(30,60,114,0.3);
+								       transition:all 0.3s; display:flex;
+								       align-items:center; justify-content:center; gap:8px;">
+								<i class="fas fa-filter"></i> Terapkan Filter
+							</button>
+						</div>
+					</div>
+					<div id="dash-filter-label"
+					     style="margin-top:10px; font-size:11px; color:#aaa; text-align:right;">
+					</div>
+				</div>
+
+				<!-- KARTU STATISTIK DETAIL (muncul saat filter diterapkan) -->
+				<div class="dash-cards-detail" id="dash-cards-detail" style="display:none;">
+					<div class="dash-card" style="background:linear-gradient(135deg,#27ae60,#2ecc71);">
+						<div class="dc-icon"><i class="fas fa-percentage"></i></div>
+						<div class="dc-angka" id="dc-pct-hadir">0%</div>
+						<div class="dc-label">Rata-rata Kehadiran</div>
+					</div>
+					<div class="dash-card" style="background:linear-gradient(135deg,#f39c12,#f1c40f);">
+						<div class="dc-icon"><i class="fas fa-user-minus"></i></div>
+						<div class="dc-angka" id="dc-total-izin">0</div>
+						<div class="dc-label">Total Izin Periode</div>
+					</div>
+					<div class="dash-card" style="background:linear-gradient(135deg,#2980b9,#3498db);">
+						<div class="dc-icon"><i class="fas fa-notes-medical"></i></div>
+						<div class="dc-angka" id="dc-total-sakit">0</div>
+						<div class="dc-label">Total Sakit Periode</div>
+					</div>
+					<div class="dash-card" style="background:linear-gradient(135deg,#c0392b,#e74c3c);">
+						<div class="dc-icon"><i class="fas fa-user-times"></i></div>
+						<div class="dc-angka" id="dc-total-alpa">0</div>
+						<div class="dc-label">Total Alpa Periode</div>
+					</div>
+				</div>
+
+				<!-- CHART AREA -->
+				<div class="dash-charts">
+					<div class="chart-box">
+						<h4><i class="fas fa-chart-bar"></i> Kehadiran per Periode
+							<span id="chart-bar-label"
+							      style="font-size:10px; color:#aaa; font-weight:400; margin-left:4px;">
+							      (7 hari terakhir)
+							</span>
+						</h4>
+						<canvas id="chart-bar" height="120"></canvas>
+					</div>
+					<div class="chart-box">
+						<h4><i class="fas fa-chart-pie"></i> Proporsi Kehadiran
+							<span id="chart-donut-label"
+							      style="font-size:10px; color:#aaa; font-weight:400; margin-left:4px;">
+							      (bulan ini)
+							</span>
+						</h4>
+						<canvas id="chart-donut" height="120"></canvas>
+					</div>
+				</div>
+				
+				<!-- PERINGATAN ALPA DASHBOARD -->
+				<div class="alpa-warning-box" id="dash-alpa-box" style="display:none;">
+					<h4><i class="fas fa-exclamation-triangle"></i>
+						Peringatan Alpa ≥ 3 Hari
+						<span id="dash-alpa-periode"
+							  style="font-size:10px; color:#aaa; font-weight:400; margin-left:4px;"></span>
+					</h4>
+					<div id="dash-alpa-list" style="max-height:300px; overflow-y:auto; padding-right:4px;"></div>
+				</div>
+
+				<!-- KLASEMEN SISWA HADIR TERBANYAK -->
+				<div class="dash-alert-table" id="dash-hadir-box" style="display:none; margin-bottom:20px;">
+					<h4><i class="fas fa-trophy" style="color:#f39c12;"></i>
+						Klasemen Siswa Kehadiran Terbaik
+						<span id="hadir-periode-label"
+							  style="font-size:10px; color:#aaa; font-weight:400; margin-left:4px;"></span>
+					</h4>
+					<div id="dash-hadir-list" style="max-height:300px; overflow-y:auto; padding-right:4px;"></div>
+				</div>
+
+				<!-- RANKING SISWA SERING TIDAK HADIR -->
+				<div class="dash-alert-table" id="dash-ranking-box" style="display:none; margin-bottom:20px;">
+					<h4><i class="fas fa-exclamation-triangle" style="color:#e74c3c;"></i>
+						Ranking Siswa Paling Sering Tidak Hadir
+						<span id="ranking-periode-label"
+							  style="font-size:10px; color:#aaa; font-weight:400; margin-left:4px;"></span>
+					</h4>
+					<div id="dash-ranking-list" style="max-height:300px; overflow-y:auto; padding-right:4px;"></div>
+				</div>
+
+				<!-- TABEL KELAS BELUM ABSEN -->
+				<div class="dash-alert-table">
+					<h4><i class="fas fa-bell"></i> Kelas Belum Absen Hari Ini</h4>
+					<div id="dash-belum-absen-list" style="max-height:300px; overflow-y:auto; padding-right:4px;">
+						<div class="skeleton"></div>
+						<div class="skeleton" style="width:70%"></div>
+						<div class="skeleton" style="width:85%"></div>
+					</div>
+				</div>
+			</div>
+
+            <div id="menu-absen" class="panel">
+                <h2><i class="fas fa-clipboard-check"></i> Input Absensi Harian</h2>
+                
+                <div class="filter-container">
+                    <div class="filter-group">
+                        <label>Tahun Ajar & Semester</label>
+                        <select id="sel-tahun-ajar">
+                            <option value="">-- Pilih Tahun Ajar --</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Tanggal Absensi</label>
+                        <input type="date" id="inp-tanggal" onchange="renderSiswa()">
+                    </div>
+                    <div class="filter-group">
+                        <label>Pilih Kelas</label>
+                        <select id="sel-kelas" onchange="renderSiswa()">
+                            <option value="">-- Pilih Kelas --</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Wali Kelas</label>
+                        <input type="text" id="inp-wali" readonly placeholder="-">
+                    </div>
+                </div>
+
+                <div class="summary-container" id="summary-absen" style="display: none;">
+                    <div class="summary-box box-total">Total Siswa <span id="count-total">0</span></div>
+                    <div class="summary-box box-hadir">Hadir <span id="count-hadir">0</span></div>
+                    <div class="summary-box box-izin">Izin <span id="count-izin">0</span></div>
+                    <div class="summary-box box-sakit">Sakit <span id="count-sakit">0</span></div>
+                    <div class="summary-box box-alpa">Alpa <span id="count-alpa">0</span></div>
+                </div>
+				
+				<!-- SEARCH BOX ABSEN -->
+				<div id="search-absen-wrap" style="display:none; margin-bottom:15px;">
+					<div style="position:relative;">
+						<i class="fas fa-search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#aaa; font-size:14px;"></i>
+						<input type="text" id="inp-cari-siswa"
+							placeholder="Cari nama atau NISN siswa..."
+							oninput="cariSiswa()"
+							style="width:100%; padding:10px 10px 10px 38px;
+								   border:1px solid #ddd; border-radius:10px;
+								   font-family:'Poppins',sans-serif; font-size:13px;
+								   outline:none; box-sizing:border-box;
+								   transition: border-color 0.3s;">
+					</div>
+					<div id="info-hasil-cari" style="font-size:11px; color:#aaa; margin-top:5px; text-align:right;"></div>
+				</div>
+				
+				<!-- KARTU ABSEN — Mobile Only -->
+                <div class="kartu-siswa">
+                    <div class="kartu-absen-wrap" id="kartu-absen-wrap"></div>
+                </div>
+
+                <div style="overflow-x: auto;">
+                    <table class="absen-table" id="tabel-siswa" style="display: none;">
+                        <thead>
+                            <tr>
+                                <th width="5%">No</th>
+                                <th width="15%">NISN</th>
+                                <th width="25%">Nama Siswa</th>
+                                <th width="30%">Status Kehadiran</th>
+                                <th width="15%">Keterangan</th>
+                                <th width="10%">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbody-siswa">
+                            </tbody>
+                    </table>
+                </div>
+
+                <div style="text-align: right; margin-top: 15px;">
+                    <button id="btn-simpan-absen" class="btn btn-primary" style="display:none; width:auto; padding: 12px 30px;" onclick="simpanAbsen()"><i class="fas fa-save"></i> Simpan Data Absen</button>
+                </div>
+            </div>
+
+           <!-- PANEL REKAP -->
+            <!-- PANEL REKAP -->
+            <div id="menu-rekap" class="panel">
+                <h2><i class="fas fa-chart-line"></i> Rekapitulasi Kehadiran</h2>
+                <div class="filter-container">
+                    <div class="filter-group">
+                        <label>Dari Tanggal</label>
+                        <input type="date" id="rekap-tgl-mulai">
+                    </div>
+                    <div class="filter-group">
+                        <label>Sampai Tanggal</label>
+                        <input type="date" id="rekap-tgl-akhir">
+                    </div>
+                    <div class="filter-group">
+                        <label>Pilih Kelas</label>
+                        <select id="rekap-kelas"><option value="ALL">-- Semua Kelas --</option></select>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px;">
+					<button class="btn btn-primary" onclick="loadRekap()" style="width: auto; padding: 10px 20px;">
+						<i class="fas fa-search"></i> Tampilkan Rekap
+					</button>
+					<button class="btn" onclick="cetakBulanan()" style="width:auto; padding: 10px 20px; background:#27ae60; color:white;">
+						<i class="fas fa-print"></i> Cetak Absen Bulanan
+					</button>
+					<button class="btn" onclick="cetakRekapKelas()" style="width:auto; padding: 10px 20px; background:#8e44ad; color:white;">
+						<i class="fas fa-print"></i> Cetak Rekap Kelas
+					</button>
+					<button class="btn" onclick="cetakRekapSiswa()" style="width:auto; padding: 10px 20px; background:#e67e22; color:white;">
+						<i class="fas fa-print"></i> Cetak Rekap Siswa
+					</button>
+				</div>
+                <div id="rekap-container" style="margin-top:20px; display:none;">
+					<table class="absen-table">
+						<thead><tr><th>NISN</th><th>Nama Siswa</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th></tr></thead>
+						<tbody id="tbody-rekap"></tbody>
+					</table>
+				</div>
+
+				<!-- PERINGATAN ALPA REKAP -->
+				<div class="alpa-warning-box" id="rekap-alpa-box" style="display:none; margin-top:20px;">
+					<h4><i class="fas fa-exclamation-triangle"></i>
+						Peringatan Alpa ≥ 3 Hari
+						<span id="rekap-alpa-periode"
+							  style="font-size:10px; color:#aaa; font-weight:400; margin-left:4px;"></span>
+					</h4>
+					<div id="rekap-alpa-list" style="max-height:300px; overflow-y:auto; padding-right:4px;"></div>
+				</div>
+            </div>
+			
+			<!-- AREA PREVIEW CETAK -->
+			<div id="area-preview-cetak">
+				<div class="preview-header">
+					<h4><i class="fas fa-eye"></i> Preview Laporan: <span id="judul-preview"></span></h4>
+					<div>
+						<button class="btn-cetak-pdf" onclick="eksekusiCetakDariPreview()">
+							<i class="fas fa-print"></i> Cetak PDF
+						</button>
+						<button class="btn-tutup-preview" onclick="tutupPreview()">
+							<i class="fas fa-times"></i> Tutup
+						</button>
+					</div>
+				</div>
+				<div class="scroll-hint">
+				<i class="fas fa-arrows-left-right"></i> Geser ke kanan untuk melihat semua kolom
+			</div>
+			<div id="isi-preview"></div>
+			</div>
+
+           <!-- PANEL DATA SISWA -->
+			<div id="menu-data" class="panel">
+				<h2><i class="fas fa-users"></i> Data Induk & Riwayat Siswa</h2>
+				<div class="filter-container" style="grid-template-columns: 1fr 1fr;">
+					<div class="filter-group">
+						<label>Pilih Kelas</label>
+						<select id="data-kelas">
+							<option value="">-- Pilih Kelas --</option>
+						</select>
+					</div>
+					<div class="filter-group">
+						<label>Tahun Ajar & Semester</label>
+						<select id="data-ta">
+							<option value="ALL">-- Semua Tahun Ajar & Semester --</option>
+						</select>
+					</div>
+				</div>
+				<div style="margin-bottom:20px;">
+					<button onclick="renderDataSiswa()"
+						style="background:linear-gradient(135deg,var(--primary),var(--secondary));
+							   color:white; border:none; padding:10px 28px; border-radius:10px;
+							   font-weight:700; font-size:13px; cursor:pointer;
+							   box-shadow:0 4px 12px rgba(30,60,114,0.3);
+							   display:inline-flex; align-items:center; gap:8px;
+							   transition:all 0.3s;">
+						<i class="fas fa-search"></i> Tampilkan Data
+					</button>
+				</div>
+				<div id="data-siswa-container" style="margin-top:20px; display:none;">
+					<!-- SEARCH BOX -->
+					<div style="position:relative; margin-bottom:15px;">
+						<i class="fas fa-search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:#aaa; font-size:14px;"></i>
+						<input type="text" id="inp-cari-data-siswa"
+							placeholder="Cari nama atau NISN siswa..."
+							oninput="cariDataSiswa()"
+							style="width:100%; padding:10px 10px 10px 38px;
+								   border:1px solid #ddd; border-radius:10px;
+								   font-family:'Poppins',sans-serif; font-size:13px;
+								   outline:none; box-sizing:border-box;
+								   transition:border-color 0.3s;">
+						<div id="info-cari-data" style="font-size:11px; color:#aaa; margin-top:5px; text-align:right;"></div>
+					</div>
+					<table class="absen-table">
+						<thead><tr><th>NISN</th><th>Nama Siswa</th><th>Kelas</th><th>Aksi Guru BK</th></tr></thead>
+						<tbody id="tbody-data-siswa"></tbody>
+					</table>
+					<!-- PAGINATION -->
+					<div id="pagination-data" style="display:flex; justify-content:center; align-items:center; gap:6px; margin-top:15px; flex-wrap:wrap;"></div>
+				</div>
+			</div>
+
+            <!-- PANEL TENTANG -->
+            <div id="menu-tentang" class="panel" style="padding: 0; overflow: hidden;">
+
+                <!-- HERO SECTION -->
+                <div style="background: linear-gradient(135deg, #1e3c72 0%, #2a5298 60%, #f39c12 100%); padding: 40px 30px; text-align: center; position: relative; overflow: hidden;">
+                    <!-- Lingkaran dekorasi belakang -->
+                    <div style="position:absolute; top:-40px; left:-40px; width:180px; height:180px; border-radius:50%; background:rgba(255,255,255,0.05);"></div>
+                    <div style="position:absolute; bottom:-60px; right:-30px; width:220px; height:220px; border-radius:50%; background:rgba(255,255,255,0.05);"></div>
+
+                    <!-- Logo Aplikasi -->
+                    <div style="width:80px; height:80px; background:rgba(255,255,255,0.15); border-radius:50%; margin: 0 auto 15px auto; display:flex; align-items:center; justify-content:center; border: 3px solid rgba(255,255,255,0.4); backdrop-filter:blur(5px);">
+                        <i class="fas fa-clipboard-check" style="font-size:36px; color:white;"></i>
+                    </div>
+
+                    <h2 style="color:white; font-size:22px; margin-bottom:6px; text-shadow: 0 2px 8px rgba(0,0,0,0.2);">S I P E D A S</h2>
+                    <div style="display:inline-block; background:rgba(255,255,255,0.2); color:white; padding:3px 14px; border-radius:20px; font-size:11px; font-weight:600; letter-spacing:1px; margin-bottom:12px;">VERSI 1.0.0</div>
+                    <p style="color:rgba(255,255,255,0.85); font-size:13px; max-width:400px; margin:0 auto; line-height:1.7;">
+                        Sistem Pencatatan Kehadiran Siswa.
+                    </p>
+                </div>
+
+                <!-- PERAWATAN DATA (khusus petugas, bukan tamu) -->
+                <div id="kartu-perawatan-data" style="padding: 20px 25px 0 25px; display:none;">
+                    <div style="background:#fff8e1; border:1px solid #ffe082; border-radius:12px; padding:15px;">
+                        <div style="font-weight:700; font-size:13px; color:#8a6d00; margin-bottom:4px;"><i class="fas fa-broom"></i> Perawatan Data</div>
+                        <div style="font-size:11px; color:#8a6d00; margin-bottom:10px; line-height:1.6;">
+                            Jika ada data absen yang tercatat dobel (dua kali) untuk kelas & tanggal yang sama, gunakan tombol ini untuk memeriksa dan membersihkannya. Sistem akan menampilkan pratinjau dulu sebelum menghapus apa pun.
+                        </div>
+                        <button class="btn" style="background:#f39c12; color:white; width:auto; padding:8px 16px; font-size:12px;" onclick="jalankanBersihkanDuplikatAbsen()">
+                            <i class="fas fa-broom"></i> Periksa & Bersihkan Absen Dobel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- FITUR UNGGULAN -->
+                <div style="padding: 25px 25px 10px 25px;">
+                    <h4 style="color:var(--primary); margin-bottom:15px; font-size:14px;"><i class="fas fa-star"></i> Fitur Unggulan</h4>
+                    <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:12px;">
+
+                        <div style="background:#f4f7fb; border-radius:12px; padding:15px; display:flex; align-items:flex-start; gap:12px;">
+                            <div style="width:38px; height:38px; background:linear-gradient(135deg,#1e3c72,#2a5298); border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                <i class="fas fa-sync-alt" style="color:white; font-size:15px;"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight:700; font-size:13px; color:#333;">Real-time Sync</div>
+                                <div style="font-size:11px; color:#888; margin-top:2px;">Data tersimpan langsung ke Google Sheets</div>
+                            </div>
+                        </div>
+
+                        <div style="background:#f4f7fb; border-radius:12px; padding:15px; display:flex; align-items:flex-start; gap:12px;">
+                            <div style="width:38px; height:38px; background:linear-gradient(135deg,#25D366,#128C7E); border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                <i class="fab fa-whatsapp" style="color:white; font-size:15px;"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight:700; font-size:13px; color:#333;">WhatsApp Notif</div>
+                                <div style="font-size:11px; color:#888; margin-top:2px;">Kirim info ketidakhadiran ke orang tua</div>
+                            </div>
+                        </div>
+
+                        <div style="background:#f4f7fb; border-radius:12px; padding:15px; display:flex; align-items:flex-start; gap:12px;">
+                            <div style="width:38px; height:38px; background:linear-gradient(135deg,#27ae60,#2ecc71); border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                <i class="fas fa-file-pdf" style="color:white; font-size:15px;"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight:700; font-size:13px; color:#333;">Export PDF</div>
+                                <div style="font-size:11px; color:#888; margin-top:2px;">Cetak laporan bulanan & rekap kelas</div>
+                            </div>
+                        </div>
+
+                        <div style="background:#f4f7fb; border-radius:12px; padding:15px; display:flex; align-items:flex-start; gap:12px;">
+                            <div style="width:38px; height:38px; background:linear-gradient(135deg,#8e44ad,#9b59b6); border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                <i class="fas fa-users-cog" style="color:white; font-size:15px;"></i>
+                            </div>
+                            <div>
+                                <div style="font-weight:700; font-size:13px; color:#333;">Multi-Role</div>
+                                <div style="font-size:11px; color:#888; margin-top:2px;">Admin, Guru, Petugas & Tamu</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- DEVELOPER CARD -->
+                <div style="margin: 20px 25px 25px 25px; background: linear-gradient(135deg, #1e3c72, #2a5298); border-radius:16px; padding:20px; display:flex; align-items:center; gap:18px; position:relative; overflow:hidden;">
+                    <div style="position:absolute; top:-20px; right:-20px; width:100px; height:100px; border-radius:50%; background:rgba(255,255,255,0.07);"></div>
+
+                    <!-- Avatar Inisial -->
+                    <div style="width:60px; height:60px; border-radius:50%; background-image: url('https://drive.google.com/thumbnail?id=1ZFIfyZeLeNJQ-kHG6VSrpKSA_e_GgYYg'); background-size: cover; background-position: center; box-shadow: 0 4px 12px rgba(0,0,0,0.3); flex-shrink:0;">
+					</div>
+
+                    <div style="flex:1;">
+                        <div style="color:rgba(255,255,255,0.7); font-size:10px; letter-spacing:1px; text-transform:uppercase; margin-bottom:2px;">Developer & Owner</div>
+                        <div style="color:white; font-size:16px; font-weight:700; margin-bottom:2px;">Muhammad Hasratul</div>
+                        <div style="color:#f39c12; font-size:12px; font-weight:600;"><i class="fas fa-graduation-cap"></i> Mappaguru Online</div>
+                    </div>
+
+                    <!-- Tombol WA Kontak -->
+                    <a href="https://wa.me/6285259259767" target="_blank"
+                       style="background:#25D366; color:white; padding:8px 14px; border-radius:10px; font-size:12px; font-weight:600; text-decoration:none; white-space:nowrap; flex-shrink:0;">
+                        <i class="fab fa-whatsapp"></i> Kontak
+                    </a>
+                </div>
+
+                <!-- TOMBOL KELUAR — Tampil hanya di HP -->
+                <div style="margin: 0 25px 25px 25px; display: none;" id="btn-keluar-mobile">
+                    <button onclick="logout()"
+                        style="width:100%; padding:14px; background:linear-gradient(135deg,#c0392b,#e74c3c);
+                               color:white; border:none; border-radius:12px; font-size:14px;
+                               font-weight:700; cursor:pointer; display:flex; align-items:center;
+                               justify-content:center; gap:10px; box-shadow: 0 4px 15px rgba(231,76,60,0.4);">
+                        <i class="fas fa-sign-out-alt"></i> Keluar dari Aplikasi
+                    </button>
+                </div>
+
+            </div>
+
+        <!-- FOOTER -->
+        <div class="app-footer">
+            <div class="footer-brand">Mappaguru Online</div>
+            <div>Dikembangkan dengan <span class="footer-heart">♥</span> oleh <strong>Muhammad Hasratul</strong></div>
+            <div>© <span id="footer-tahun"></span> · Aplikasi SIPEDAS</div>
+        </div>
+
+        </div>
+    </div>
+
+	<script src="../../shared/config.js"></script>
+    <script src="../../shared/identitas.js"></script>
+	<script src="script.js"></script>
+
+
+<script src="../../shared/sso.js" data-app="sipedas"></script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+/* FONT CETAK TERPUSAT. Ganti font semua cetakan HTML cukup dengan mengubah satu baris ini.
+   Liberation Sans = pengganti Arial di Linux/Chromebook (ukurannya sama). */
+:root { --font-cetak: Arial, "Liberation Sans", Helvetica, sans-serif; }

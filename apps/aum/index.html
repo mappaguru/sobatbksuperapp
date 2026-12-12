@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <script src="../../shared/sesi.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AUM Online | Pro</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+
+    <!-- LOADING OVERLAY -->
+    <div id="loading-overlay">
+        <div class="loader-ring"></div>
+        <div id="loading-text">Menyinkronkan Server...</div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav class="navbar-premium">
+        <div class="container d-flex align-items-center justify-content-between">
+            <a class="navbar-brand" href="#">
+                <img data-identitas-src="logo" src="" alt="Logo" style="width:40px; height:40px; border-radius:10px; object-fit:cover; box-shadow:0 0 12px rgba(201,168,76,0.4);">
+                AUM <span class="brand-accent">Online</span>
+            </a>
+            <button class="btn-logout" id="btnLogout" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Keluar
+            </button>
+        </div>
+    </nav>
+
+    <div class="container flex-grow-1">
+
+        <!-- ============================================================
+             VIEW: LOGIN GATEWAY
+        ============================================================ -->
+        <div id="view-login" class="view-section active">
+            <div class="login-wrapper">
+                <div class="w-100">
+                    <div class="login-grid">
+
+                        <!-- BANNER -->
+                        <div class="login-banner d-none d-lg-flex">
+                            <div class="banner-grid-lines"></div>
+                            <div class="banner-orb banner-orb-1"></div>
+                            <div class="banner-orb banner-orb-2"></div>
+
+                            <div style="position:relative;z-index:1;">
+                                <div class="banner-eyebrow">AUM Mappaguru Project</div>
+                            </div>
+
+                            <div style="position:relative;z-index:1;">
+                                <h1 class="banner-headline">
+                                    Alat Ungkap<br>
+                                    <em>Masalah (AUM).</em>
+                                </h1>
+                                <p class="banner-desc">
+                                    Platform Alat Ungkap Masalah Berbasis Online untuk SMP/MTS, SMA/SMK dan Madrasah.
+                                </p>
+                            </div>
+
+                            <div style="position:relative;z-index:1;">
+                                <div class="banner-stats">
+                                    <div class="banner-stat-item">
+                                        <div class="banner-stat-num">AUM</div>
+                                        <div class="banner-stat-label">Standar Instrumen Umum</div>
+                                    </div>
+                                    <div class="banner-stat-item">
+                                        <div class="banner-stat-num">Online</div>
+                                        <div class="banner-stat-label">Berbasis dalam Jaringan</div>
+                                    </div>
+                                </div>
+                                <div class="banner-badge mt-3">
+                                    <i class="fas fa-shield-halved"></i>
+                                    <span style="text-transform:uppercase" data-identitas="nama"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- FORM PANEL -->
+                        <div class="login-form-panel">
+                            <div class="form-section-title d-flex align-items-center justify-content-between">
+                                AUM Online
+                                <button type="button" onclick="bukaModalInfo()" title="Informasi Aplikasi" style="background:rgba(201,168,76,0.1); border:1px solid rgba(201,168,76,0.3); color:var(--gold-400); width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all 0.2s;">
+                                    <i class="fas fa-info"></i>
+                                </button>
+                            </div>
+                            <div class="form-section-sub">Pilih jalur masuk sesuai hak akses Anda.</div>
+
+                            <div class="login-tabs">
+                                <button class="login-tab-btn active" id="tabBtnSiswa" onclick="gantiTabLogin('siswa')">
+                                    <i class="fas fa-user-graduate"></i> Isi Aum (Siswa)
+                                </button>
+                                <button class="login-tab-btn" id="tabBtnGuru" onclick="gantiTabLogin('guru')">
+                                    <i class="fas fa-user-shield"></i> Admin BK
+                                </button>
+                            </div>
+
+                            <!-- TAB SISWA -->
+                            <div id="tab-siswa" class="tab-pane active">
+                                <div class="field-group">
+                                    <label class="field-label">Pilih Kelas</label>
+                                    <select class="field-input" id="loginKelasSiswa" onchange="resetSiswaForm()">
+                                        <option value="">— Menghubungkan ke Server... —</option>
+                                    </select>
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label">Token Kelas</label>
+                                    <div class="input-addon-group">
+                                        <input type="text" class="field-input" id="loginTokenSiswa" placeholder="Masukkan Token dari Guru BK" style="text-transform:uppercase;">
+                                        <button class="addon-btn" onclick="verifikasiTokenReal()"><i class="fas fa-check me-1"></i>Cek</button>
+                                    </div>
+                                </div>
+                                <div class="field-group" id="containerNamaSiswa" style="display:none;">
+                                    <label class="field-label">Pilih Nama Anda</label>
+                                    <select class="field-input" id="loginNamaSiswa"></select>
+                                </div>
+                                <button class="btn-primary-gold" id="btnMasukUjian" disabled onclick="prosesLoginSiswa()">
+                                    Masuk <i class="fas fa-fingerprint"></i>
+                                </button>
+                            </div>
+
+                            <!-- TAB GURU -->
+                            <div id="tab-guru" class="tab-pane">
+                                <div class="field-group">
+                                    <label class="field-label">Username</label>
+                                    <input type="text" class="field-input" id="loginUserGuru" placeholder="Masukkan ID">
+                                </div>
+                                <div class="field-group">
+                                    <label class="field-label">Kata Sandi</label>
+                                    <div class="pass-wrapper">
+                                        <input type="password" class="field-input" id="loginPassGuru" placeholder="Masukkan Sandi">
+                                        <i class="fas fa-eye pass-toggle" onclick="togglePass('loginPassGuru',this)"></i>
+                                    </div>
+                                </div>
+                                <button class="btn-primary-gold" onclick="prosesLoginGuru()">
+                                    Masuk <i class="fas fa-fingerprint"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             VIEW: DASHBOARD SISWA
+        ============================================================ -->
+        <div id="view-dashboard-siswa" class="view-section">
+            <div class="siswa-dash-wrap">
+                <div class="siswa-hero-card">
+                    <img src="" id="siswaAvatar" class="siswa-avatar" alt="Avatar">
+                    <h2 class="siswa-name" id="dashNamaSiswa">Memuat...</h2>
+                    <p class="siswa-meta" id="dashMetaSiswa">Kelas: —</p>
+
+                    <div class="instruksi-box">
+                        <div class="instruksi-title">
+                            <i class="fas fa-circle-info"></i>
+                            Panduan Asesmen Profesional BK
+                        </div>
+                        <ul class="ps-0 mb-0">
+                            <li><span><strong>Instrumen Profesional:</strong> Asesmen ini dirancang khusus untuk memahami kondisi Anda secara profesional, bukan untuk menilai prestasi akademik.</span></li>
+                            <li><span><strong>Cara Menjawab:</strong> Jawablah secara spontan. Pilih <strong style="color:#047857;">YA</strong> jika sesuai dengan apa yang Anda rasakan, dan pilih <strong style="color:#B91C1C;">TIDAK</strong> jika tidak sesuai.</span></li>
+                            <li><span><strong>Asas Kerahasiaan:</strong> Kejujuran Anda adalah kunci. Privasi dan kerahasiaan jawaban Anda dilindungi penuh oleh sistem dan <strong>Kode Etik Guru BK</strong>.</span></li>
+                        </ul>
+                    </div>
+
+                    <div id="cbtButtonArea">
+                        <button class="btn-primary-gold" style="max-width:280px;margin:0 auto;" onclick="mulaiUjianCBT()">
+                            <i class="fas fa-play-circle"></i> Buka Lembar Soal
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================================
+             VIEW: CBT ENGINE
+        ============================================================ -->
+        <div id="view-cbt" class="view-section">
+            <div class="cbt-layout">
+
+                <!-- KIRI: SOAL -->
+                <div class="cbt-main">
+
+                    <!-- Biodata strip -->
+                    <div class="cbt-user-strip">
+                        <div class="cbt-user-icon"><i class="fas fa-user"></i></div>
+                        <div>
+                            <div class="cbt-user-name" id="cbtHeaderNama">Nama Siswa</div>
+                            <div class="cbt-user-meta" id="cbtHeaderMeta">Kelas: —</div>
+                        </div>
+                    </div>
+
+                    <!-- Progress bar -->
+                    <div class="cbt-progress-bar-track">
+                        <div class="cbt-progress-bar-fill" id="cbtProgressFill" style="width:0%"></div>
+                    </div>
+
+                    <!-- Meta row -->
+                    <div class="cbt-meta-row">
+                        <div class="cbt-soal-badge">SOAL NO. <span id="cbtNoLabel">—</span></div>
+                        <div class="cbt-progress-label" id="cbtProgressLabel">Progres: — / —</div>
+                    </div>
+
+                    <!-- Pertanyaan -->
+                    <div class="cbt-question" id="cbtQuestionText">Memuat pertanyaan...</div>
+
+                    <!-- Opsi -->
+                    <div>
+                        <input type="radio" name="jawaban" value="Ya" id="opsiYa" class="option-radio" onclick="simpanJawaban()">
+                        <label class="cbt-option option-ya" for="opsiYa">
+                            <div class="option-marker"><i class="fas fa-circle-check"></i></div>
+                            <div>
+                                <div class="option-text">YA, Sesuai Kondisi Saya</div>
+                                <div class="option-sub">Pilih jika pernyataan ini menggambarkan situasi Anda</div>
+                            </div>
+                        </label>
+
+                        <input type="radio" name="jawaban" value="Tidak" id="opsiTidak" class="option-radio" onclick="simpanJawaban()">
+                        <label class="cbt-option option-tidak" for="opsiTidak">
+                            <div class="option-marker"><i class="fas fa-circle-xmark"></i></div>
+                            <div>
+                                <div class="option-text">TIDAK Sesuai</div>
+                                <div class="option-sub">Pilih jika pernyataan ini tidak relevan dengan Anda</div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Navigasi -->
+                    <div class="cbt-nav">
+                        <button class="btn-nav-ghost" id="btnPrev" onclick="navigasiSoal(-1)">
+                            <i class="fas fa-arrow-left"></i> Sebelumnya
+                        </button>
+                        <button class="btn-nav-next" id="btnNext" onclick="navigasiSoal(1)">
+                            Selanjutnya <i class="fas fa-arrow-right"></i>
+                        </button>
+                        <button class="btn-submit" id="btnSubmitUjian" onclick="kunciDanKirim()">
+                            <i class="fas fa-paper-plane"></i> Akhiri &amp; Kirim
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KANAN: PALET -->
+                <div class="palette-panel">
+                    <div class="palette-panel-title">
+                        <i class="fas fa-th" style="color:var(--gold-400);"></i>
+                        Palet Navigasi
+                    </div>
+                    <p style="font-size:12px;color:var(--ink-400);">Klik nomor untuk melompat ke soal tertentu.</p>
+                    <div class="palette-grid" id="paletteContainer"></div>
+                    <div class="palette-legend">
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:var(--green-500);"></div> Dijawab
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:var(--ink-600);border:1px solid var(--ink-500);"></div> Kosong
+                        </div>
+                        <div class="legend-item">
+                            <div class="legend-dot" style="background:var(--gold-400);"></div> Aktif
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ============================================================
+             VIEW: DASHBOARD GURU
+        ============================================================ -->
+        <div id="view-dashboard-guru" class="view-section">
+            <div class="guru-layout">
+
+                <!-- SIDEBAR -->
+                <div class="sidebar-panel">
+                    <div class="guru-profile-block">
+                        <img src="https://cdn-icons-png.flaticon.com/512/3135/3135810.png" class="guru-avatar" id="guruAvatarImg" alt="Admin BK">
+                        <div class="guru-name" id="guruProfileName">Admin BK</div>
+                        <div class="guru-nip" id="guruProfileNIP"><i class="fas fa-id-badge"></i> NIP: —</div>
+                    </div>
+                    <div class="sidebar-nav">
+						<a class="sidebar-link active" onclick="switchGuruMenu('panel-analytics',this)">
+							<div class="link-icon"><i class="fas fa-house"></i></div>
+							Beranda
+						</a>
+						<a class="sidebar-link" onclick="switchGuruMenu('panel-token',this)">
+							<div class="link-icon"><i class="fas fa-key"></i></div>
+							Token
+						</a>
+						<a class="sidebar-link" onclick="switchGuruMenu('panel-hasil',this)">
+							<div class="link-icon"><i class="fas fa-user-graduate"></i></div>
+							Cetak Siswa
+						</a>
+						<a class="sidebar-link" onclick="switchGuruMenu('panel-cetak-kelas',this)">
+							<div class="link-icon"><i class="fas fa-users"></i></div>
+							Cetak Kelas
+						</a>
+						<a class="sidebar-link" onclick="switchGuruMenu('panel-cetak-tingkatan',this)">
+							<div class="link-icon"><i class="fas fa-school"></i></div>
+							Cetak Tingkatan
+						</a>
+						<a class="sidebar-link" onclick="switchGuruMenu('panel-program-tahunan',this)">
+							<div class="link-icon"><i class="fas fa-calendar-alt"></i></div>
+							Program Tahunan
+						</a>
+					</div>
+                </div>
+
+                <!-- KONTEN -->
+                <div>
+
+                    <!-- PANEL: Analytics -->
+                    <div id="panel-analytics" class="guru-panel active">
+                        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:14px; margin-bottom:20px;">
+                            <h3 style="font-size:22px;font-weight:800;color:var(--ink-000);margin-bottom:0;">
+                                Ringkasan <span style="color:var(--gold-400);">Sistem Pusat</span>
+                            </h3>
+                            <button class="btn-action-blue" onclick="modalCetakBankSoal()">
+                                <i class="fas fa-print"></i> Cetak Analisis Bank Soal
+                            </button>
+                        </div>
+
+                        <div class="dash-filter-bar">
+                            <div class="dash-filter-item">
+                                <label class="field-label">Tingkatan</label>
+                                <select class="field-input" id="dashFilterTingkat" onchange="terapkanFilterDashboard()">
+                                    <option value="">— Semua Tingkatan —</option>
+                                </select>
+                            </div>
+                            <div class="dash-filter-item">
+                                <label class="field-label">Kelas</label>
+                                <select class="field-input" id="dashFilterKelas" onchange="terapkanFilterDashboard()">
+                                    <option value="">— Semua Kelas —</option>
+                                </select>
+                            </div>
+                            <div class="dash-filter-item">
+                                <label class="field-label">Jenjang</label>
+                                <select class="field-input" id="dashFilterJenjang" onchange="terapkanFilterDashboard()">
+                                    <option value="">— Semua Jenjang —</option>
+                                </select>
+                            </div>
+                            <button class="btn-reset-filter" onclick="resetFilterDashboard()" title="Reset Filter">
+                                <i class="fas fa-rotate-left"></i> Reset
+                            </button>
+                        </div>
+
+                        <div class="row g-3 mb-4">
+                            <div class="col-6 col-md-3">
+                                <div class="stat-card">
+                                    <div>
+                                        <div class="stat-label">Instrumen Masuk</div>
+                                        <div class="stat-value" id="statResponden">0</div>
+                                    </div>
+                                    <div class="stat-icon" style="background:rgba(37,99,235,0.12);color:var(--blue-500);">
+                                        <i class="fas fa-clipboard-list"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="stat-card">
+                                    <div>
+                                        <div class="stat-label">Kelas Ujian Aktif</div>
+                                        <div class="stat-value" id="statToken">0</div>
+                                    </div>
+                                    <div class="stat-icon" style="background:rgba(5,150,105,0.12);color:var(--green-500);">
+                                        <i class="fas fa-door-open"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="stat-card">
+                                    <div>
+                                        <div class="stat-label">Siswa Terdaftar</div>
+                                        <div class="stat-value" id="statSiswa">0</div>
+                                    </div>
+                                    <div class="stat-icon" style="background:rgba(156,122,36,0.14);color:var(--gold-500);">
+                                        <i class="fas fa-user-graduate"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="stat-card">
+                                    <div>
+                                        <div class="stat-label">Tingkat Partisipasi</div>
+                                        <div class="stat-value" id="statPartisipasi">0%</div>
+                                    </div>
+                                    <div class="stat-icon" style="background:rgba(180,83,9,0.12);color:var(--amber-500);">
+                                        <i class="fas fa-chart-pie"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="row g-3">
+                            <div class="col-lg-7">
+                                <div class="panel-content h-100">
+                                    <div class="panel-header">
+                                        <div class="panel-title">
+                                            <div class="panel-title-icon" style="background:rgba(201,168,76,0.12);color:var(--gold-400);">
+                                                <i class="fas fa-chart-pie"></i>
+                                            </div>
+                                            Tren Dominasi Masalah Siswa
+                                        </div>
+                                    </div>
+                                    <div class="chart-wrap-lux">
+                                        <canvas id="chartTrend"></canvas>
+                                        <div class="chart-center-label">
+                                            <div class="chart-center-value" id="chartCenterValue">0</div>
+                                            <div class="chart-center-caption">Total Data</div>
+                                        </div>
+                                    </div>
+                                    <div class="chart-legend-lux" id="chartLegendLux"></div>
+                                </div>
+                            </div>
+                            <div class="col-lg-5">
+                                <div class="panel-content h-100">
+                                    <div class="panel-header">
+                                        <div class="panel-title">
+                                            <div class="panel-title-icon" style="background:rgba(37,99,235,0.12);color:var(--blue-400);">
+                                                <i class="fas fa-chart-column"></i>
+                                            </div>
+                                            Partisipasi per Kelas
+                                        </div>
+                                    </div>
+                                    <div class="chart-wrap" id="wrapPartisipasiKelas"><canvas id="chartPartisipasiKelas"></canvas></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="panel-content mt-3">
+                            <div class="panel-header topik12-header">
+                                <div class="panel-title">
+                                    <div class="panel-title-icon" style="background:rgba(220,38,38,0.1);color:var(--red-500);">
+                                        <i class="fas fa-layer-group"></i>
+                                    </div>
+                                    Analisis 12 Topik Masalah
+                                </div>
+                                <div class="topik-highlight-badge" id="topikTertinggiBadge">
+                                    <i class="fas fa-fire"></i> <span>Memuat data...</span>
+                                </div>
+                            </div>
+                            <div class="topik12-grid" id="topik12List"></div>
+                        </div>
+
+                        <div class="row g-3 mt-1">
+                            <div class="col-lg-6">
+                                <div class="panel-content h-100">
+                                    <div class="panel-header">
+                                        <div class="panel-title">
+                                            <div class="panel-title-icon" style="background:rgba(37,99,235,0.12);color:var(--blue-400);">
+                                                <i class="fas fa-sitemap"></i>
+                                            </div>
+                                            Proporsi Kategori Layanan BK
+                                        </div>
+                                    </div>
+                                    <div class="svclay-list" id="listKategoriLayanan"></div>
+                                </div>
+                            </div>
+                            <div class="col-lg-6">
+                                <div class="panel-content h-100">
+                                    <div class="panel-header">
+                                        <div class="panel-title">
+                                            <div class="panel-title-icon" style="background:rgba(5,150,105,0.12);color:var(--green-500);">
+                                                <i class="fas fa-diagram-project"></i>
+                                            </div>
+                                            Proporsi Strategi Layanan BK
+                                        </div>
+                                    </div>
+                                    <div class="svclay-list" id="listStrategiLayanan"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANEL: Token -->
+                    <div id="panel-token" class="guru-panel">
+                        <div class="panel-content">
+                            <div class="panel-header">
+                                <div class="panel-title">
+                                    <div class="panel-title-icon" style="background:rgba(37,99,235,0.12);color:var(--blue-400);">
+                                        <i class="fas fa-ticket"></i>
+                                    </div>
+                                    Manajemen Token
+                                </div>
+                                <button class="btn-action-blue" onclick="bukaModalToken('Tambah')">
+                                    <i class="fas fa-plus"></i> Buat Token
+                                </button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table-dark-clean" id="tblToken">
+                                    <thead>
+										<tr>
+											<th>No.</th><th>Token</th><th>Kelas</th>
+											<th>Tingkat</th><th>Jenjang</th><th>Tahun Ajaran</th>
+											<th>Status</th><th style="text-align:right;">Aksi</th>
+										</tr>
+									</thead>
+                                    <tbody></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PANEL: Hasil -->
+                    <div id="panel-hasil" class="guru-panel">
+                        <div class="panel-content">
+                            <div class="panel-header">
+                                <div class="panel-title">
+                                    <div class="panel-title-icon" style="background:rgba(239,68,68,0.12);color:var(--red-500);">
+                                        <i class="fas fa-print"></i>
+                                    </div>
+                                    Rekapitulasi &amp; Cetak Profil
+                                </div>
+                            </div>
+							
+							<div class="row g-3 mb-4">
+							<div class="col-md-4">
+								<label class="field-label">Filter Kelas</label>
+								<select class="field-input" id="filterKelasHasil" onchange="filterCetakSiswa()">
+									<option value="">— Semua Kelas —</option>
+								</select>
+							</div>
+							<div class="col-md-4">
+								<label class="field-label">Filter Nama Siswa</label>
+								<select class="field-input" id="filterNamaHasil" onchange="filterCetakSiswa()">
+									<option value="">— Semua Siswa —</option>
+								</select>
+							</div>
+							<div class="col-md-4">
+								<label class="field-label">Cari Siswa</label>
+								<input type="text" class="field-input" id="cariSiswaHasil" 
+									placeholder="Ketik nama siswa..." oninput="filterCetakSiswa()">
+							</div>
+						</div>
+							
+                            <div class="table-responsive">
+								<table class="table-dark-clean" id="tblHasil">
+                                    <thead>
+                                        <tr>
+                                            <th>Tanggal</th><th>Nama Siswa</th><th>Kelas</th>
+                                            <th>Masalah Tertinggi</th><th style="text-align:right;">Cetak</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody></tbody>
+                                </table>
+								
+								<div class="pagination-wrap" id="paginasiHasil">
+									<div class="pagination-info" id="infoHasil"></div>
+									<div class="pagination-btns" id="btnHasil"></div>
+								</div>
+								
+                            </div>
+                        </div>
+                    </div>
+					
+					<!-- PANEL: Cetak Perkelas -->
+					<div id="panel-cetak-kelas" class="guru-panel">
+						<div class="panel-content">
+							<div class="panel-header">
+								<div class="panel-title">
+									<div class="panel-title-icon" style="background:rgba(201,168,76,0.12);color:var(--gold-400);">
+										<i class="fas fa-layer-group"></i>
+									</div>
+									Cetak Laporan Perkelas
+								</div>
+							</div>
+
+							<div class="row g-3 mb-4">
+								<div class="col-md-5">
+									<label class="field-label">Filter Tahun Ajaran</label>
+									<select class="field-input" id="filterTahunKelas">
+										<option value="">— Semua Tahun —</option>
+									</select>
+								</div>
+								<div class="col-md-5">
+									<label class="field-label">Filter Kelas</label>
+									<select class="field-input" id="filterNamaKelas">
+										<option value="">— Semua Kelas —</option>
+									</select>
+								</div>
+								<div class="col-md-2 d-flex align-items-end">
+									<button class="btn-action-blue w-100" onclick="filterTabelCetakKelas()">
+										<i class="fas fa-filter"></i> Tampilkan
+									</button>
+								</div>
+							</div>
+
+							<div class="table-responsive">
+								<table class="table-dark-clean" id="tblCetakKelas">
+									<thead>
+										<tr>
+											<th>Kelas</th>
+											<th>Tingkat</th>
+											<th>Tahun Ajaran</th>
+											<th>Peserta Mengisi</th>
+											<th>Terdaftar</th>
+											<th style="text-align:right;">Aksi</th>
+										</tr>
+									</thead>
+									<tbody></tbody>
+								</table>
+								
+								<div class="pagination-wrap" id="paginasiKelas">
+									<div class="pagination-info" id="infoKelas"></div>
+									<div class="pagination-btns" id="btnKelas"></div>
+								</div>
+								
+							</div>
+						</div>
+					</div>
+					
+					<!-- PANEL: Cetak Per Tingkatan -->
+					<div id="panel-cetak-tingkatan" class="guru-panel">
+						<div class="panel-content">
+							<div class="panel-header">
+								<div class="panel-title">
+									<div class="panel-title-icon" style="background:rgba(16,185,129,0.12);color:var(--green-500);">
+										<i class="fas fa-school"></i>
+									</div>
+									Cetak Laporan Per Tingkatan
+								</div>
+							</div>
+
+							<div class="row g-3 mb-4">
+								<div class="col-md-5">
+									<label class="field-label">Filter Tahun Ajaran</label>
+									<select class="field-input" id="filterTahunTingkatan">
+										<option value="">— Semua Tahun —</option>
+									</select>
+								</div>
+								<div class="col-md-5">
+									<label class="field-label">Filter Tingkatan</label>
+									<select class="field-input" id="filterNamaTingkatan">
+										<option value="">— Semua Tingkatan —</option>
+									</select>
+								</div>
+								<div class="col-md-2 d-flex align-items-end">
+									<button class="btn-action-blue w-100" onclick="filterTabelCetakTingkatan()">
+										<i class="fas fa-filter"></i> Tampilkan
+									</button>
+								</div>
+							</div>
+
+							<div class="table-responsive">
+								<table class="table-dark-clean" id="tblCetakTingkatan">
+									<thead>
+										<tr>
+											<th>No.</th>
+											<th>Tingkatan</th>
+											<th>Tahun Ajaran</th>
+											<th>Jumlah Kelas</th>
+											<th>Peserta Mengisi</th>
+											<th>Terdaftar</th>
+											<th style="text-align:right;">Aksi</th>
+										</tr>
+									</thead>
+									<tbody></tbody>
+								</table>
+
+								<div class="pagination-wrap" id="paginasiTingkatan">
+									<div class="pagination-info" id="infoTingkatan"></div>
+									<div class="pagination-btns" id="btnTingkatan"></div>
+								</div>
+							</div>
+						</div>
+					</div>
+					
+					<!-- PANEL: Program Tahunan -->
+					<div id="panel-program-tahunan" class="guru-panel">
+						<div class="panel-content">
+							<div class="panel-header">
+								<div class="panel-title">
+									<div class="panel-title-icon"
+										 style="background:rgba(201,168,76,0.12);color:var(--gold-400);">
+										<i class="fas fa-calendar-alt"></i>
+									</div>
+									Program Tahunan Bimbingan &amp; Konseling
+								</div>
+							</div>
+
+							<div class="prog-toolbar">
+								<div class="prog-filter-group">
+									<div style="min-width:180px;">
+										<label class="field-label">Tingkatan</label>
+										<select class="field-input" id="progTingkat" onchange="loadProgramTahunan()">
+											<option value="">— Pilih Tingkatan —</option>
+										</select>
+									</div>
+									<div style="min-width:180px;">
+										<label class="field-label">Tahun Ajaran</label>
+										<select class="field-input" id="progTahun" onchange="loadProgramTahunan()">
+											<option value="">— Pilih Tahun —</option>
+										</select>
+									</div>
+								</div>
+								<div class="prog-action-group" style="align-self:flex-end;">
+									<button class="btn-save-prog" onclick="simpanProgramSemester()">
+										<i class="fas fa-save"></i> Simpan
+									</button>
+									<button class="btn-action-blue" onclick="bukaModalAnggaran()" style="border-radius:10px;">
+										<i class="fas fa-coins"></i> Anggaran
+									</button>
+									<button class="btn-cetak-tahunan" onclick="cetakProgramTahunan('tahunan')">
+										<i class="fas fa-print"></i> Tahunan
+									</button>
+									<button class="btn-cetak-ganjil" onclick="cetakProgramTahunan('ganjil')">
+										<i class="fas fa-print"></i> Ganjil
+									</button>
+									<button class="btn-cetak-genap" onclick="cetakProgramTahunan('genap')">
+										<i class="fas fa-print"></i> Genap
+									</button>
+								</div>
+							</div>
+
+							<div class="sem-badge-row">
+								<div class="sem-badge sem-badge-ganjil">
+									<i class="fas fa-circle" style="font-size:7px;"></i>
+									Semester Ganjil: Juli — Desember
+								</div>
+								<div class="sem-badge sem-badge-genap">
+									<i class="fas fa-circle" style="font-size:7px;"></i>
+									Semester Genap: Januari — Juni
+								</div>
+							</div>
+
+							<div id="progTableArea">
+								<div class="prog-empty">
+									<i class="fas fa-calendar-plus" style="color:var(--ink-500);"></i>
+									<p>Pilih Tingkatan dan Tahun Ajaran untuk memuat program.</p>
+								</div>
+							</div>
+						</div>
+					</div>
+
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-brand">
+            <i class="fas fa-shield-check"></i> AUM Mappaguru Project-<span style="text-transform:uppercase" data-identitas="nama"></span>
+        </div>
+        <div class="footer-sub">Owner Muhammad Hasratul &nbsp;·&nbsp; &copy; 2026 Hak Cipta Dilindungi Undang-Undang</div>
+    </footer>
+	
+	<!-- MODAL LIHAT TOKEN -->
+	<div class="modal fade" id="modalLihatToken" tabindex="-1">
+		<div class="modal-dialog modal-dialog-centered modal-lg">
+			<div class="modal-content modal-content-dark">
+				<div class="modal-header-dark">
+					<span class="modal-title-dark"><i class="fas fa-eye me-2"></i>Detail Token Kelas</span>
+					<button type="button" class="btn-close btn-close-dark" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body-dark">
+					<!-- Info Token -->
+					<div style="background:var(--ink-700);border:1px solid var(--ink-600);border-radius:12px;padding:16px;margin-bottom:20px;">
+						<div class="row g-2" id="lihatTokenInfo"></div>
+					</div>
+					<!-- Daftar Siswa -->
+					<div class="panel-title mb-3">
+						<div class="panel-title-icon" style="background:rgba(59,130,246,0.12);color:var(--blue-400);">
+							<i class="fas fa-users"></i>
+						</div>
+						Daftar Siswa
+					</div>
+					<div class="table-responsive">
+						<table class="table-dark-clean" id="tblLihatSiswa">
+							<thead>
+								<tr>
+									<th>No.</th>
+									<th>Nama Siswa</th>
+									<th>Status Risiko</th>
+									<th>Rata-rata Kebutuhan</th>
+								</tr>
+							</thead>
+							<tbody></tbody>
+						</table>
+					</div>
+				</div>
+				<div class="modal-footer-dark">
+					<button class="btn-modal-cancel" data-bs-dismiss="modal">Tutup</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+    <!-- MODAL TOKEN -->
+    <div class="modal fade" id="modalToken" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content modal-content-dark">
+                <div class="modal-header-dark">
+                    <span class="modal-title-dark" id="modalTitle">Tambah Token</span>
+                    <button type="button" class="btn-close btn-close-dark" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body-dark">
+                    <input type="hidden" id="frmMode">
+                    <input type="hidden" id="frmTokenAsli">
+                    <div class="field-group">
+                        <label class="field-label">Kode Token</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input type="text" class="field-input" id="frmToken" maxlength="8" style="text-transform:uppercase;letter-spacing:0.1em;">
+                            <button type="button" class="btn-edit-sm" id="btnAcakToken" onclick="acakUlangTokenForm()" title="Acak ulang kode token" style="white-space:nowrap;">
+                                <i class="fas fa-dice me-1"></i>Acak Ulang
+                            </button>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label class="field-label">Nama Kelas</label>
+                        <input type="text" class="field-input" id="frmKelas">
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-6 field-group">
+                            <label class="field-label">ID Tingkat</label>
+                            <input type="text" class="field-input" id="frmTingkat">
+                        </div>
+                        <div class="col-6 field-group">
+                            <label class="field-label">Status</label>
+                            <select class="field-input" id="frmStatus">
+                                <option value="Aktif">Aktif</option>
+                                <option value="Nonaktif">Nonaktif</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer-dark">
+                    <button class="btn-modal-cancel" data-bs-dismiss="modal">Batal</button>
+                    <button class="btn-modal-save" onclick="simpanToken()">
+                        <i class="fas fa-save me-1"></i> Simpan
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+	
+	<!-- MODAL ANGGARAN -->
+    <div class="modal fade" id="modalAnggaran" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content modal-content-dark">
+                <div class="modal-header-dark">
+                    <span class="modal-title-dark"><i class="fas fa-coins me-2"></i>Rencana Anggaran BK</span>
+                    <button type="button" class="btn-close btn-close-dark" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body-dark">
+                    <div class="table-responsive">
+                        <table class="table-dark-clean" id="tblAnggaran">
+                            <thead>
+                                <tr>
+                                    <th>Nama Kegiatan / Barang</th>
+                                    <th style="width:100px;">Vol</th>
+                                    <th style="width:150px;">Harga Satuan</th>
+                                    <th style="width:60px;">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bodyAnggaran"></tbody>
+                        </table>
+                    </div>
+                    <button class="btn-action-blue mt-3" onclick="tambahBarisAnggaran()">
+                        <i class="fas fa-plus"></i> Tambah Item
+                    </button>
+                </div>
+                <div class="modal-footer-dark">
+                    <button class="btn-modal-cancel" data-bs-dismiss="modal">Tutup</button>
+                    <button class="btn-modal-save" onclick="simpanAnggaranLokal()">
+                        <i class="fas fa-check me-1"></i> Simpan Anggaran
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+	
+	<div class="modal fade" id="modalInfoAplikasi" tabindex="-1">
+		<div class="modal-dialog modal-dialog-centered">
+			<div class="modal-content modal-content-dark">
+				<div class="modal-header-dark" style="border-bottom:none; padding-bottom:0;">
+					<button type="button" class="btn-close btn-close-dark float-end" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body-dark text-center" style="padding-top:0;">
+					<div style="width:90px; height:90px; border-radius:50%; margin:0 auto 16px; border:3px solid var(--gold-500); padding:3px; box-shadow:0 0 20px var(--gold-glow);">
+						<img src="https://drive.google.com/thumbnail?id=1Dl4cdatannKZuzAV7iAWr69VEqhosUn_" alt="Creator" style="width:100%; height:100%; border-radius:50%; object-fit:cover;">
+					</div>
+					<h4 style="font-family:'Playfair Display',serif; font-size:22px; font-weight:800; color:var(--ink-000); margin-bottom:4px;">AUM Mappaguru Project</h4>
+					<p style="font-size:13px; color:var(--gold-400); font-weight:700; letter-spacing:0.05em; margin-bottom:20px;">CREATOR & DEVELOPER: MUHAMMAD HASRATUL</p>
+					
+					<div style="background:var(--ink-700); border:1px solid var(--ink-600); border-radius:14px; padding:16px; text-align:center; font-size:13px; color:var(--ink-100); line-height:1.7;">
+						Aplikasi ini dirancang eksklusif untuk memodernisasi asesmen Bimbingan dan Konseling di lingkungan sekolah. Menjadikan pemetaan kebutuhan peserta didik lebih <strong>cepat, akurat, dan berbasis data (Data-Driven)</strong>.
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+
+	<div class="modal fade" id="modalPanduanAUM" tabindex="-1">
+		<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+			<div class="modal-content modal-content-dark">
+				<div class="modal-header-dark">
+					<span class="modal-title-dark"><i class="fas fa-book-open me-2"></i>Panduan Pengisian AUM</span>
+					<button type="button" class="btn-close btn-close-dark" data-bs-dismiss="modal"></button>
+				</div>
+				<div class="modal-body-dark" style="font-size:13px; line-height:1.7; color:var(--ink-100);">
+					<div style="background:rgba(37,99,235,0.1); border-left:3px solid var(--blue-400); padding:14px 18px; border-radius:8px; margin-bottom:20px;">
+						<h5 style="font-size:14px; font-weight:700; color:var(--blue-300); margin-bottom:6px;">Bukan Ujian Biasa!</h5>
+						Alat Ungkap Masalah (AUM) ini <strong>bukanlah tes atau ujian</strong>. Tidak ada jawaban yang benar atau salah, dan hasil isian ini <strong>tidak akan memengaruhi nilai rapormu.</strong>
+					</div>
+
+					<h5 style="font-size:14px; font-weight:700; color:var(--ink-000); margin-bottom:12px;"><i class="fas fa-crosshairs" style="color:var(--gold-400);"></i> 4 Bidang yang Kami Perhatikan:</h5>
+					<div style="display:flex; flex-direction:column; gap:10px; margin-bottom:24px;">
+						<div style="background:var(--ink-700); padding:12px 16px; border-radius:10px; border:1px solid var(--ink-600);">
+							<strong style="color:var(--ink-000);">1. Bidang Pribadi:</strong> Seputar kesehatan fisikmu, perasaan/psikologismu, serta kegiatan ibadah dan spiritualmu.
+						</div>
+						<div style="background:var(--ink-700); padding:12px 16px; border-radius:10px; border:1px solid var(--ink-600);">
+							<strong style="color:var(--ink-000);">2. Bidang Sosial:</strong> Hubungan pergaulanmu dengan teman, keluargamu di rumah, serta caramu beretika di media sosial.
+						</div>
+						<div style="background:var(--ink-700); padding:12px 16px; border-radius:10px; border:1px solid var(--ink-600);">
+							<strong style="color:var(--ink-000);">3. Bidang Belajar:</strong> Motivasimu bersekolah, kebiasaan dan cara belajarmu, hingga pencapaian prestasimu.
+						</div>
+						<div style="background:var(--ink-700); padding:12px 16px; border-radius:10px; border:1px solid var(--ink-600);">
+							<strong style="color:var(--ink-000);">4. Bidang Karier:</strong> Pemetaan minat dan bakatmu, serta rencanamu mau melanjutkan studi atau bekerja setelah lulus nanti.
+						</div>
+					</div>
+
+					<h5 style="font-size:14px; font-weight:700; color:var(--green-500); margin-bottom:8px;"><i class="fas fa-shield-check"></i> Kerahasiaan 100% Terjamin</h5>
+					<p style="color:var(--ink-300);">Jangan ragu atau takut untuk menjawab <strong>"YA"</strong> pada hal-hal yang mengganggumu. Data ini dilindungi penuh oleh Guru BK. Semakin kamu jujur, semakin mudah Guru BK membantumu berkembang menjadi lebih baik dan bahagia di sekolah.</p>
+				</div>
+				<div class="modal-footer-dark text-center" style="display:block;">
+					<button class="btn-primary-blue" data-bs-dismiss="modal" style="width:auto; display:inline-flex;">Saya Mengerti</button>
+				</div>
+			</div>
+		</div>
+	</div>
+
+    <!-- ================================================================
+         JAVASCRIPT — IDENTIK DENGAN ASLI, HANYA RENDERING DISESUAIKAN
+    ================================================================ -->
+    <script src="../../shared/config.js"></script>
+    <script src="../../shared/identitas.js"></script>
+    <script src="script.js"></script>
+
+
+<script src="../../shared/sso.js" data-app="aum"></script>
+</body>
+</html>

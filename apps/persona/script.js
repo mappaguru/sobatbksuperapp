@@ -1,0 +1,1753 @@
+// ---------------------------------------------------------
+    // 1. MASUKKAN URL API BACKEND GOOGLE SCRIPT ANDA DI SINI
+    // ---------------------------------------------------------
+    const API_URL = SUPERAPP_CONFIG.fn("psikotes-api");
+
+    let sessionData = { role: null, nama: null, nisn_nip: null, kelas: null, jk: null, ta: null, sem: null, profilSekolah: null, listKelas: new Set() };
+    let cacheBankSoal = [], cacheHasil = [], cacheMentah = [], cacheInterpretasi = [];
+    let currentTestID = "";
+	let indexSoalAktif = 0; // Untuk melacak posisi soal saat ini
+
+    // ---------------------------------------------------------
+    // HELPER: pecah Alamat Sekolah jadi 2 baris di kop surat
+    // Prioritas:
+    //  1) Kalau di data sumber (Biodata Siswa) alamatnya memang
+    //     sudah 2 baris asli (ada karakter baris baru / Enter),
+    //     baris itu dipakai apa adanya -- supaya PersonaEdu SAMA
+    //     PERSIS dengan yang diketik admin di Biodata Siswa.
+    //  2) Kalau alamat cuma 1 baris polos (tidak ada Enter sama
+    //     sekali), tetap 1 baris. Turun ke bawah hanya terjadi
+    //     otomatis bila memang tidak muat di antara dua logo.
+    // ---------------------------------------------------------
+    function formatAlamatDuaBaris(alamat) {
+      if (!alamat) return ['', ''];
+
+      // 1) Alamat sumber sudah multi-baris (ada \n / \r\n) -> pakai apa adanya
+      if (/\r\n|\r|\n/.test(alamat)) {
+        const baris = alamat.split(/\r\n|\r|\n/).map(b => b.trim()).filter(b => b.length > 0);
+        if (baris.length >= 2) {
+          // Kalau lebih dari 2 baris, gabung sisanya ke baris ke-2
+          return [baris[0], baris.slice(1).join(' ')];
+        }
+        if (baris.length === 1) return [baris[0], ''];
+      }
+
+      // 2) Alamat 1 baris polos -> tetap SATU baris (tidak dipecah paksa).
+      //    Kalau memang lebih lebar dari ruang antar logo, browser yang menurunkannya otomatis.
+      return [alamat.trim(), ''];
+    }
+
+    // ---------------------------------------------------------
+    // SESI LOGIN TERSIMPAN (supaya tidak perlu login ulang tiap
+    // buka aplikasi). Yang disimpan cuma identitas, BUKAN password
+    // -- saat dipulihkan, identitas ini dicocokkan ulang ke data
+    // Akun_Guru / Master_Siswa terbaru dari server.
+    // ---------------------------------------------------------
+    const SESSION_STORAGE_KEY = 'personaedu_session';
+
+    function simpanSesiLocal() {
+      try {
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+          role: sessionData.role,
+          nama: sessionData.nama,
+          nisn_nip: sessionData.nisn_nip,
+          kelas: sessionData.kelas,
+          jk: sessionData.jk,
+        }));
+      } catch (e) { /* localStorage tidak tersedia, abaikan */ }
+    }
+
+    function hapusSesiLocal() {
+      sessionStorage.removeItem("sesi_psikotes-api"); sessionStorage.removeItem("token_psikotes-api");
+      try { localStorage.removeItem(SESSION_STORAGE_KEY); } catch (e) {}
+    }
+
+    function ambilSesiLocal() {
+      try {
+        const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) { return null; }
+    }
+
+    // SweetAlert Konfigurasi Profesional (TEMA MEWAH)
+    const proAlert = Swal.mixin({
+      customClass: { 
+        confirmButton: 'btn btn-primary', 
+        cancelButton: 'btn btn-outline',
+        denyButton: 'btn btn-danger'
+      },
+      buttonsStyling: false,
+      showClass: {
+        popup: 'swal2-show',
+        backdrop: 'swal2-backdrop-show'
+      },
+      hideClass: {
+        popup: 'swal2-hide',
+        backdrop: 'swal2-backdrop-hide'
+      }
+    });
+
+    // FUNGSI REQUEST
+    async function fetchData(sheetName) {
+      try {
+        const res = await fetch(`${API_URL}?action=read&sheetName=${sheetName}`);
+        const data = await res.json();
+        return data.status === "success" ? data.data : [];
+      } catch (err) { console.error(err); return []; }
+    }
+
+    async function postData(sheetName, dataArray) {
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "insert", sheetName: sheetName, data: dataArray })
+        });
+        const result = await res.json();
+        return result.status === "success";
+      } catch (err) { console.error(err); return false; }
+    }
+
+    function togglePwd() { const pwd = document.getElementById("login-pass"); pwd.type = pwd.type === "password" ? "text" : "password"; }
+    
+    // Fungsi Menampilkan Menu & Tombol Aktif
+    function showSubMenu(menuId, btnElement) { 
+      document.querySelectorAll('.sub-menu').forEach(el => el.style.display = 'none'); 
+      document.getElementById(menuId).style.display = 'block'; 
+      
+      // Mengubah warna tombol aktif
+      if(btnElement) {
+        document.querySelectorAll('.nav-buttons .btn').forEach(b => b.classList.remove('active'));
+        btnElement.classList.add('active');
+      }
+
+      if(menuId === 'siswa-hasil') renderDashboardKeren(); 
+    }
+
+    // FUNGSI SINKRON DATA MANUAL
+    async function syncDataHasil() {
+      proAlert.fire({ title: 'Menyinkronkan...', text: 'Mengambil riwayat data terbaru dari server.', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+      try {
+        const [dataMentah, dataHasil] = await Promise.all([fetchData('Jawaban_Mentah'), fetchData('Rekap_Hasil_Akhir')]);
+        cacheMentah = dataMentah; cacheHasil = dataHasil;
+        renderDashboardKeren();
+        proAlert.fire({ title: 'Sinkronisasi Sukses!', text: 'Data berhasil diperbarui.', icon: 'success', timer: 1500, showConfirmButton: false });
+      } catch(e) {
+        proAlert.fire('Gagal', 'Terjadi kesalahan saat sinkronisasi.', 'error');
+      }
+    }
+
+    // LOGIN SYSTEM
+    async function appLogin() {
+      const user = document.getElementById("login-user").value.trim();
+      const pass = document.getElementById("login-pass").value.trim();
+      if (!user || !pass) return proAlert.fire('Peringatan', 'Username dan Password wajib diisi!', 'warning');
+      proAlert.fire({ title: 'Sinkronisasi Database...', text: 'Memuat data sistem...', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+
+      try {
+        // Password guru dicek di SERVER (hash). Daftar akun tidak lagi memuat password.
+        let guruOk = false;
+        try {
+          const rg = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "login_guru", username: user, password: pass }) });
+          const jg = await rg.json(); guruOk = jg.status === "success";
+        } catch (e) { console.error(e); }
+        const [dataGuru, dataSiswa, dataSekolah, dataSoal, dataMentah, dataHasil, dataInter] = await Promise.all([
+          fetchData('Akun_Guru'), fetchData('Master_Siswa'), fetchData('Profil_Sekolah'), fetchData('Bank_Soal'), fetchData('Jawaban_Mentah'), fetchData('Rekap_Hasil_Akhir'), fetchData('Norma_Interpretasi')
+        ]);
+
+        if(dataSekolah.length > 0) {
+          sessionData.profilSekolah = dataSekolah[0];
+          sessionData.ta = dataSekolah[0][5]; sessionData.sem = dataSekolah[0][6];
+          document.getElementById("header-school-name").innerText = dataSekolah[0][2]; // Menampilkan Nama Sekolah
+        }
+        cacheBankSoal = dataSoal; cacheMentah = dataMentah; cacheHasil = dataHasil; cacheInterpretasi = dataInter;
+
+        const guru = guruOk ? dataGuru.find(r => String(r[0]).toLowerCase() === user.toLowerCase() && r[4] == "Aktif") : null;
+        const siswa = dataSiswa.find(r => r[0] == user && r[1] == pass);
+
+        document.getElementById("page-login").style.display = "none"; document.getElementById("page-login").classList.remove("active");
+        document.getElementById("app-header").style.display = "flex";
+
+        if (guru) {
+          sessionData.role = "guru"; sessionData.nama = guru[2]; sessionData.nisn_nip = guru[3];
+          dataSiswa.forEach(s => sessionData.listKelas.add(s[5]));
+          simpanSesiLocal();
+          setupGuruDashboard();
+        } else if (siswa) {
+          sessionData.role = "siswa"; sessionData.nama = siswa[2]; sessionData.nisn_nip = siswa[3]; sessionData.jk = siswa[4]; sessionData.kelas = siswa[5];
+          simpanSesiLocal();
+          setupSiswaDashboard();
+        } else {
+          document.getElementById("page-login").style.display = "flex"; document.getElementById("app-header").style.display = "none";
+          return proAlert.fire('Akses Ditolak', 'Username atau Password salah.', 'error');
+        }
+        proAlert.close();
+      } catch (error) { proAlert.fire('Error', 'Gagal koneksi ke server. Coba lagi nanti.', 'error'); }
+    }
+	
+	// ==========================================
+    // LOGIKA LOGIN SISWA (SISTEM TOKEN PREMIUM)
+    // ==========================================
+    async function mulaiSesiSiswa() {
+      proAlert.fire({ title: 'Menyiapkan Sesi...', text: 'Mengambil daftar kelas...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        sessionStorage.removeItem("token_psikotes-api");
+        let [dataSiswa, dataToken, dataSekolah, dataSoal, dataMentah, dataHasil, dataInter] = await Promise.all([
+          fetchData('Master_Siswa'), fetchData('Database_Token'), fetchData('Profil_Sekolah'), fetchData('Bank_Soal'), fetchData('Jawaban_Mentah'), fetchData('Rekap_Hasil_Akhir'), fetchData('Norma_Interpretasi')
+        ]);
+
+        // Ekstrak Kelas Unik
+        const kelasSet = new Set();
+        dataSiswa.forEach(s => kelasSet.add(s[5]));
+        let opsiKelas = '';
+        Array.from(kelasSet).sort().forEach(k => opsiKelas += `<option value="${k}">Kelas ${k}</option>`);
+
+        // ==========================================
+        // STEP 1: PILIH KELAS (DESAIN MEWAH)
+        // ==========================================
+        const { value: kelasPilih, isDismissed: dismiss1 } = await proAlert.fire({
+          html: `
+            <div style="padding: 10px 5px;">
+              <div style="width: 80px; height: 80px; background: rgba(30, 58, 138, 0.1); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto;">
+                <i class="fa-solid fa-school" style="font-size: 2.5rem; color: var(--primary);"></i>
+              </div>
+              <h2 style="color: var(--primary); font-weight: 700; margin-bottom: 10px; font-size: 1.5rem;">Pilih Kelas</h2>
+              <p style="color: #64748b; font-size: 0.95rem; margin-bottom: 25px;">Silakan pilih kelas Anda saat ini</p>
+              
+              <div style="position: relative; text-align: left;">
+                <select id="swal-kelas" style="width: 100%; padding: 16px 20px; font-size: 1.1rem; border: 2px solid #e2e8f0; border-radius: 12px; appearance: none; background: #f8fafc; color: #334155; outline: none; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.02); cursor: pointer; font-weight: 600;">
+                  <option value="" disabled selected>-- Sentuh untuk memilih --</option>
+                  ${opsiKelas}
+                </select>
+                <i class="fa-solid fa-chevron-down" style="position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; font-size: 1.2rem;"></i>
+              </div>
+            </div>
+          `,
+          showCancelButton: true, confirmButtonText: 'Selanjutnya <i class="fa-solid fa-arrow-right"></i>', cancelButtonText: 'Batal',
+          customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-outline' },
+          preConfirm: () => {
+            const val = document.getElementById('swal-kelas').value;
+            if (!val) Swal.showValidationMessage('Anda belum memilih kelas!');
+            return val;
+          }
+        });
+        if (dismiss1 || !kelasPilih) return;
+
+        // ==========================================
+        // STEP 2: INPUT TOKEN KELAS (DESAIN PIN BANK)
+        // ==========================================
+        const { value: tokenInput, isDismissed: dismiss2 } = await proAlert.fire({
+          html: `
+            <div style="padding: 10px 5px;">
+              <div style="width: 80px; height: 80px; background: #fee2e2; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto;">
+                <i class="fa-solid fa-shield-halved" style="font-size: 2.5rem; color: #dc2626;"></i>
+              </div>
+              <h2 style="color: var(--primary); font-weight: 700; margin-bottom: 5px; font-size: 1.5rem;">Kunci Akses</h2>
+              <p style="color: #64748b; font-size: 0.95rem; margin-bottom: 25px;">Masukkan 6 karakter token kelas <b>${kelasPilih}</b></p>
+              
+              <input type="text" id="swal-token" maxlength="6" autocomplete="off" style="width: 100%; padding: 18px; font-size: 2rem; letter-spacing: 12px; text-align: center; border: 2px solid var(--primary); border-radius: 15px; background: #ffffff; color: var(--primary); font-weight: 800; outline: none; text-transform: lowercase; box-shadow: 0 10px 25px rgba(30, 58, 138, 0.15);" placeholder="••••••">
+            </div>
+          `,
+          showCancelButton: true, confirmButtonText: '<i class="fa-solid fa-unlock-keyhole"></i> Verifikasi', cancelButtonText: 'Batal',
+          customClass: { confirmButton: 'btn btn-accent', cancelButton: 'btn btn-outline' },
+          didOpen: () => { document.getElementById('swal-token').focus(); },
+          preConfirm: () => document.getElementById('swal-token').value
+        });
+        if (dismiss2 || !tokenInput) return;
+
+        // Validasi Token (diperiksa server)
+        sessionStorage.setItem("token_psikotes-api", tokenInput);
+        [dataSiswa, dataToken, dataSoal, dataMentah, dataHasil, dataInter] = await Promise.all(
+          ['Master_Siswa', 'Database_Token', 'Bank_Soal', 'Jawaban_Mentah', 'Rekap_Hasil_Akhir', 'Norma_Interpretasi'].map(fetchData));
+        const tokenDb = dataToken.find(r => r[0] === kelasPilih);
+        const tokenAsli = tokenDb ? tokenDb[1] : null;
+        if (tokenInput !== tokenAsli) return proAlert.fire('Akses Ditolak', 'Token yang Anda masukkan salah atau sudah diganti.', 'error');
+
+        // ==========================================
+        // STEP 3: PILIH NAMA SISWA (DESAIN ELEGAN)
+        // ==========================================
+        const siswaKelasIni = dataSiswa.filter(s => s[5] === kelasPilih).sort((a,b) => a[2].localeCompare(b[2]));
+        let opsiNama = '';
+        siswaKelasIni.forEach(s => opsiNama += `<option value="${s[3]}">${s[2]} (NISN: ${s[3]})</option>`);
+
+        const { value: nisnPilih, isDismissed: dismiss3 } = await proAlert.fire({
+          html: `
+            <div style="padding: 10px 5px;">
+              <div style="width: 80px; height: 80px; background: #dcfce7; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px auto;">
+                <i class="fa-solid fa-user-check" style="font-size: 2.5rem; color: #166534;"></i>
+              </div>
+              <h2 style="color: var(--primary); font-weight: 700; margin-bottom: 5px; font-size: 1.5rem;">Identitas Anda</h2>
+              <p style="color: #64748b; font-size: 0.95rem; margin-bottom: 25px;">Konfirmasi nama Anda untuk kelas <b>${kelasPilih}</b></p>
+              
+              <div style="position: relative; text-align: left;">
+                <select id="swal-nama" style="width: 100%; padding: 16px 20px; font-size: 1.05rem; border: 2px solid #e2e8f0; border-radius: 12px; appearance: none; background: #f8fafc; color: #334155; outline: none; transition: 0.3s; box-shadow: 0 4px 6px rgba(0,0,0,0.02); cursor: pointer; font-weight: 600;">
+                  <option value="" disabled selected>-- Sentuh untuk mencari nama --</option>
+                  ${opsiNama}
+                </select>
+                <i class="fa-solid fa-chevron-down" style="position: absolute; right: 20px; top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; font-size: 1.2rem;"></i>
+              </div>
+            </div>
+          `,
+          showCancelButton: true, confirmButtonText: 'Masuk Dashboard <i class="fa-solid fa-right-to-bracket"></i>', cancelButtonText: 'Batal',
+          customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-outline' },
+          preConfirm: () => {
+            const val = document.getElementById('swal-nama').value;
+            if (!val) Swal.showValidationMessage('Anda belum memilih nama!');
+            return val;
+          }
+        });
+        if (dismiss3 || !nisnPilih) return;
+
+        // ==========================================
+        // FINALISASI: Masuk ke Sistem
+        // ==========================================
+        const profilSiswa = siswaKelasIni.find(s => s[3] === nisnPilih);
+        if(dataSekolah.length > 0) {
+          sessionData.profilSekolah = dataSekolah[0];
+          sessionData.ta = dataSekolah[0][5]; sessionData.sem = dataSekolah[0][6];
+          document.getElementById("header-school-name").innerText = dataSekolah[0][2];
+        }
+        
+        // Simpan Cache Token
+        cacheBankSoal = dataSoal; cacheMentah = dataMentah; cacheHasil = dataHasil; cacheInterpretasi = dataInter;
+        const tokenUmumObj = dataToken.find(r => r[0] === "TOKEN_TES_UMUM");
+        window.cacheTokenTes = tokenUmumObj ? tokenUmumObj[1] : "TES123";
+
+        // Setup Sesi Siswa
+        sessionData.role = "siswa"; sessionData.nama = profilSiswa[2]; sessionData.nisn_nip = profilSiswa[3]; sessionData.jk = profilSiswa[4]; sessionData.kelas = profilSiswa[5];
+        simpanSesiLocal();
+        
+        document.getElementById("page-login").style.display = "none"; document.getElementById("page-login").classList.remove("active");
+        document.getElementById("app-header").style.display = "flex";
+        
+        setupSiswaDashboard();
+        
+        // Animasi Sukses Mewah
+        proAlert.fire({ 
+          title: `Selamat Datang,`, 
+          html: `<h3 style="color:var(--primary); font-weight:bold;">${profilSiswa[2]}</h3><p style="color:#666;">Semoga asesmen Anda berjalan lancar.</p>`,
+          icon: 'success', 
+          timer: 2000, 
+          showConfirmButton: false 
+        });
+
+      } catch (e) { proAlert.fire('Error', 'Koneksi ke server gagal. Pastikan internet Anda stabil.', 'error'); }
+    }
+
+    function appLogout() { 
+      proAlert.fire({ title: 'Akhiri Sesi?', text: "Anda akan keluar dari aplikasi.", icon: 'question', showCancelButton: true, confirmButtonText: 'Keluar' })
+      .then(res => { if(res.isConfirmed) { hapusSesiLocal(); location.reload(); } });
+    }
+
+    // DASHBOARD SISWA
+    async function setupSiswaDashboard() {
+      document.getElementById("page-siswa").style.display = "block"; document.getElementById("page-siswa").classList.add("active");
+      document.getElementById("user-name-display").innerText = `${sessionData.nama} | Kelas: ${sessionData.kelas} | JK: ${sessionData.jk}`;
+      document.getElementById("siswa-welcome-text").innerText = `Halo, ${sessionData.nama}!`;
+      
+      const dataTes = await fetchData('Master_Tes');
+      const containerGrid = document.getElementById("grid-tes-siswa");
+      const containerTeori = document.getElementById("list-teori-dinamis");
+      
+      containerGrid.innerHTML = ""; containerTeori.innerHTML = "";
+      const icons = { "T01": "fa-briefcase", "T02": "fa-brain", "T03": "fa-eye", "T04": "fa-users", "T05": "fa-clock" };
+      
+      const tesSelesai = cacheMentah.filter(r => r[1] == sessionData.nisn_nip).map(r => r[7]);
+
+      dataTes.forEach(t => {
+        const idTes = t[0], namaTes = t[1], deskripsi = t[2], jml = t[3];
+        const isSelesai = tesSelesai.includes(idTes);
+        
+        let btnHTML = isSelesai ? `<button class="btn btn-success" disabled><i class="fa-solid fa-check"></i> Selesai</button>` 
+                                : `<button class="btn btn-primary" onclick="konfirmasiTes('${idTes}', '${namaTes}', '${deskripsi}', ${jml})">Mulai Tes</button>`;
+
+        containerGrid.insertAdjacentHTML('beforeend', `
+          <div class="menu-card" style="border-bottom-color: ${isSelesai ? '#10b981' : 'var(--primary)'}">
+            <i class="fa-solid ${icons[idTes] || "fa-file-lines"}" style="color: ${isSelesai ? '#10b981' : 'var(--accent)'}"></i>
+            <h3 style="font-size: 1.2rem;">${idTes}</h3>
+            <p style="font-weight:600; font-size:0.9rem; color: #555; margin-bottom:15px;">${namaTes}</p>
+            ${btnHTML}
+          </div>
+        `);
+        // Injeksi data dari database dengan desain Ikon & Teks Justify
+        let iconList = icons[idTes] || "fa-file-lines";
+        containerTeori.insertAdjacentHTML('beforeend', `
+          <li style="display: flex; gap: 15px; align-items: flex-start; padding-bottom: 15px; border-bottom: 1px dashed #cbd5e1;">
+            <div style="background: rgba(30, 58, 138, 0.1); color: var(--primary); width: 45px; height: 45px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.2rem;">
+              <i class="fa-solid ${iconList}"></i>
+            </div>
+            <div style="flex-grow: 1; text-align: justify; line-height: 1.7;">
+              <b style="color: var(--primary); font-size: 1.05rem; display: block; margin-bottom: 5px;">${idTes} - ${namaTes}</b>
+              <span style="font-size: 0.9rem; color: #475569;">${deskripsi}</span>
+            </div>
+          </li>
+        `);
+      });
+    }
+
+    function setupGuruDashboard() {
+      document.getElementById("page-guru").style.display = "block"; document.getElementById("page-guru").classList.add("active");
+      document.getElementById("user-name-display").innerText = `${sessionData.nama} | NIP: ${sessionData.nisn_nip}`;
+      document.getElementById("user-role-badge").innerText = "Guru BK"; document.getElementById("user-role-badge").style.background = "#dc2626";
+
+      const selectKelas = document.getElementById("guru-select-kelas"); selectKelas.innerHTML = "";
+      Array.from(sessionData.listKelas).sort().forEach(k => selectKelas.insertAdjacentHTML('beforeend', `<option value="${k}">Kelas ${k}</option>`));
+    }
+
+    // ==========================================
+    // MESIN UJIAN & POPUP INFORMASI TES
+    // ==========================================
+    function konfirmasiTes(idTes, namaTes, deskripsi, jml) {
+      proAlert.fire({
+        title: `${idTes}: ${namaTes}`,
+        html: `<div style="text-align: left; font-size: 0.95rem;">
+                 <p style="margin-bottom:10px; color:#555;">${deskripsi}</p>
+                 <p><b>Jumlah Soal:</b> ${jml} Butir</p>
+               </div>`,
+        icon: 'info', showCancelButton: true, confirmButtonText: '<i class="fa-solid fa-play"></i> Lanjut Kerjakan', cancelButtonText: 'Batal'
+      }).then(async (result) => {
+        if (result.isConfirmed) {
+          // MINTA TOKEN TES SEBELUM SOAL TERBUKA
+          const { value: tokenUjian } = await proAlert.fire({
+            title: 'Kunci Instrumen',
+            input: 'text',
+            inputPlaceholder: 'Ketik Token Tes Umum...',
+            showCancelButton: true, confirmButtonText: 'Validasi & Buka Soal', cancelButtonText: 'Batal'
+          });
+
+          if (tokenUjian) {
+            if (tokenUjian === window.cacheTokenTes) {
+              jalankanTes(idTes, namaTes); // Buka Soal
+            } else {
+              proAlert.fire('Gagal', 'Token Instrumen tidak valid!', 'error');
+            }
+          }
+        }
+      });
+    }
+
+    let timerMulai = 0;
+    function jalankanTes(idTes, namaTes) {
+      currentTestID = idTes; 
+      timerMulai = new Date().getTime();
+      
+      document.getElementById("page-siswa").style.display = "none"; 
+      document.getElementById("page-siswa").classList.remove("active");
+      document.getElementById("page-ujian").style.display = "block"; 
+      document.getElementById("page-ujian").classList.add("active");
+      document.getElementById("judul-ujian").innerText = `${idTes} - ${namaTes}`;
+      
+      const form = document.getElementById("form-ujian"); form.innerHTML = "";
+      const catContainer = document.getElementById("cat-grid-container"); catContainer.innerHTML = "";
+      
+      const soalTesIni = cacheBankSoal.filter(s => s[1] === idTes);
+      const totalSoal = soalTesIni.length;
+
+      soalTesIni.forEach((soal, index) => {
+        let opsiHTML = '';
+        const opsiArr = [ {val:'A', teks:soal[4]}, {val:'B', teks:soal[5]}, {val:'C', teks:soal[6]}, {val:'D', teks:soal[7]}, {val:'E', teks:soal[8]} ];
+        opsiArr.forEach(o => { 
+          if (o.teks && o.teks !== "-") { 
+            opsiHTML += `<label class="opsi-label"><input type="radio" name="jawaban_${index}" value="${o.val}" data-kat="${soal[9]}" onchange="simpanJawabanLokal(${totalSoal})" required> ${o.teks}</label>`; 
+          } 
+        });
+
+        // Masukkan soal ke form (semua disembunyikan dulu)
+        form.insertAdjacentHTML('beforeend', `<div class="soal-container" id="soal-${index}" style="display: none; border-bottom: none;"><div class="soal-teks">${index + 1}. ${soal[3]}</div>${opsiHTML}</div>`);
+        
+        // Buat tombol CAT
+        catContainer.insertAdjacentHTML('beforeend', `<button id="btn-cat-${index}" class="cat-btn" type="button" onclick="lompatSoal(${index}, ${totalSoal})">${index + 1}</button>`);
+      });
+
+      // Cek apakah ada data tersimpan di browser
+      let lastIndex = muatJawabanLokal();
+      
+      // Jika ada data tersimpan, arahkan ke soal terakhir yang belum diisi. Jika tidak, mulai dari 0.
+      if (lastIndex !== false && lastIndex < totalSoal - 1) {
+        indexSoalAktif = lastIndex + 1;
+      } else {
+        indexSoalAktif = 0;
+      }
+
+      // Tampilkan soal sesuai index aktif
+      document.getElementById(`soal-${indexSoalAktif}`).style.display = "block";
+
+      renderNavUjian(totalSoal);
+      updateProgressCAT(totalSoal);
+      window.scrollTo(0, 0);
+    }
+	
+	// ==========================================
+    // SISTEM NAVIGASI PER SOAL (PAGINATION)
+    // ==========================================
+    function renderNavUjian(totalSoal) {
+      const navContainer = document.getElementById("nav-ujian");
+      
+      let btnBatal = `<button class="btn btn-outline" onclick="batalkanUjian()" style="margin-right: 10px;">Batal</button>`;
+      let btnPrev = `<button class="btn btn-primary" onclick="prevSoal(${totalSoal})" style="margin-right: 10px; display: ${indexSoalAktif > 0 ? 'inline-block' : 'none'};"><i class="fa-solid fa-arrow-left"></i> Sebelumnya</button>`;
+      let btnNext = `<button class="btn btn-primary" onclick="nextSoal(${totalSoal})" style="display: ${indexSoalAktif < totalSoal - 1 ? 'inline-block' : 'none'};">Selanjutnya <i class="fa-solid fa-arrow-right"></i></button>`;
+      let btnSubmit = `<button class="btn btn-accent" onclick="submitUjian()" style="display: ${indexSoalAktif === totalSoal - 1 ? 'inline-block' : 'none'};">Selesai & Simpan <i class="fa-solid fa-paper-plane"></i></button>`;
+      
+      navContainer.innerHTML = btnBatal + btnPrev + btnNext + btnSubmit;
+    }
+
+    function nextSoal(totalSoal) {
+      // Validasi: Wajib isi sebelum lanjut
+      const form = document.getElementById("form-ujian");
+      const radioChecked = form.querySelector(`input[name="jawaban_${indexSoalAktif}"]:checked`);
+      
+      if (!radioChecked) {
+        return proAlert.fire('Perhatian', 'Harap pilih jawaban terlebih dahulu sebelum lanjut!', 'warning');
+      }
+
+      document.getElementById(`soal-${indexSoalAktif}`).style.display = "none"; // Sembunyikan soal lama
+      indexSoalAktif++; // Maju 1 langkah
+      document.getElementById(`soal-${indexSoalAktif}`).style.display = "block"; // Tampilkan soal baru
+      
+      renderNavUjian(totalSoal); // Perbarui tombol
+    }
+
+    function prevSoal(totalSoal) {
+      document.getElementById(`soal-${indexSoalAktif}`).style.display = "none"; // Sembunyikan soal lama
+      indexSoalAktif--; // Mundur 1 langkah
+      document.getElementById(`soal-${indexSoalAktif}`).style.display = "block"; // Tampilkan soal lama
+      
+      renderNavUjian(totalSoal); // Perbarui tombol
+    }
+	
+	// ==========================================
+    // SISTEM AUTOSAVE & CAT PANEL
+    // ==========================================
+    function getStorageKey() {
+      return `proedu_save_${sessionData.nisn_nip}_${currentTestID}`;
+    }
+
+    function simpanJawabanLokal(totalSoal) {
+      const form = document.getElementById("form-ujian");
+      const formData = new FormData(form);
+      let dataSimpan = {};
+      
+      for(let [name, val] of formData.entries()) {
+        dataSimpan[name] = val;
+      }
+      
+      localStorage.setItem(getStorageKey(), JSON.stringify(dataSimpan));
+      updateProgressCAT(totalSoal);
+    }
+
+    function muatJawabanLokal() {
+      const dataString = localStorage.getItem(getStorageKey());
+      if(!dataString) return false;
+
+      const dataSimpan = JSON.parse(dataString);
+      const form = document.getElementById("form-ujian");
+      let lastAnsweredIndex = -1;
+
+      for(let name in dataSimpan) {
+        const radio = form.querySelector(`input[name="${name}"][value="${dataSimpan[name]}"]`);
+        if(radio) {
+          radio.checked = true;
+          // Ekstrak angka index dari nama radio (misal "jawaban_5" jadi 5)
+          let idx = parseInt(name.split('_')[1]); 
+          if(idx > lastAnsweredIndex) lastAnsweredIndex = idx;
+        }
+      }
+      return lastAnsweredIndex;
+    }
+
+    function updateProgressCAT(totalSoal) {
+      const form = document.getElementById("form-ujian");
+      let terjawab = 0;
+
+      for (let i = 0; i < totalSoal; i++) {
+        const btn = document.getElementById(`btn-cat-${i}`);
+        const isChecked = form.querySelector(`input[name="jawaban_${i}"]:checked`);
+        
+        // Atur warna tombol grid
+        if (isChecked) {
+          btn.classList.add("dijawab");
+          terjawab++;
+        } else {
+          btn.classList.remove("dijawab");
+        }
+
+        // Atur efek aktif untuk soal yang sedang dibuka
+        if (i === indexSoalAktif) {
+          btn.classList.add("aktif");
+        } else {
+          btn.classList.remove("aktif");
+        }
+      }
+
+      // Update Bar
+      let persen = Math.round((terjawab / totalSoal) * 100);
+      document.getElementById("teks-progress").innerText = `Progress: ${terjawab} dari ${totalSoal} Terjawab`;
+      document.getElementById("persen-progress").innerText = `${persen}%`;
+      document.getElementById("bar-progress").style.width = `${persen}%`;
+    }
+
+    function lompatSoal(targetIndex, totalSoal) {
+      document.getElementById(`soal-${indexSoalAktif}`).style.display = "none";
+      indexSoalAktif = targetIndex;
+      document.getElementById(`soal-${indexSoalAktif}`).style.display = "block";
+      
+      renderNavUjian(totalSoal);
+      updateProgressCAT(totalSoal);
+    }
+
+    function batalkanUjian() {
+      proAlert.fire({ title: 'Batalkan Tes?', text: 'Progress Anda tidak akan disimpan.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Batalkan' }).then(res => {
+        if(res.isConfirmed) { document.getElementById("page-ujian").style.display = "none"; document.getElementById("page-siswa").style.display = "block"; }
+      });
+    }
+
+    async function submitUjian() {
+      const form = document.getElementById("form-ujian");
+      if(!form.checkValidity()) return proAlert.fire('Perhatian', 'Harap lengkapi semua jawaban sebelum menyimpan!', 'warning');
+      
+      proAlert.fire({ title: 'Memproses Data...', text: 'Menyimpan hasil tes ke server.', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+
+      const formData = new FormData(form);
+      let scores = {}, totalSkor = 0, arrayJawabanMentah = [];
+
+      for(let [name, val] of formData.entries()) {
+        arrayJawabanMentah.push(val);
+        const radio = form.querySelector(`input[name="${name}"]:checked`);
+        const kategori = radio.getAttribute('data-kat');
+        
+        let poin = 0;
+        if (currentTestID === 'T03') { 
+          if(val==='A') { scores['Visual'] = (scores['Visual']||0)+1; }
+          if(val==='B') { scores['Auditori'] = (scores['Auditori']||0)+1; }
+          if(val==='C') { scores['Kinestetik'] = (scores['Kinestetik']||0)+1; }
+        } else if (currentTestID === 'T05') { 
+          const isFav = kategori.includes('(F)');
+          const katName = kategori.replace(' (F)','').replace(' (U)','');
+          if(isFav) { poin = val==='A'?4 : val==='B'?3 : val==='C'?2 : 1; } 
+          else { poin = val==='A'?1 : val==='B'?2 : val==='C'?3 : 4; }
+          scores[katName] = (scores[katName]||0) + poin; totalSkor += poin;
+        } else { 
+          poin = val==='A'?5 : val==='B'?4 : val==='C'?3 : val==='D'?2 : 1; 
+          if(currentTestID === 'T01' || currentTestID === 'T02') { poin -= 1; } 
+          scores[kategori] = (scores[kategori]||0) + poin;
+        }
+      }
+
+      let hasilDominan = "";
+      if(currentTestID !== 'T05') {
+        let maxVal = -1;
+        for (let kat in scores) { if (scores[kat] > maxVal) { maxVal = scores[kat]; hasilDominan = kat; } }
+      } else {
+        if(totalSkor > 120) hasilDominan = "Sangat Baik"; else if(totalSkor > 90) hasilDominan = "Baik"; else if(totalSkor > 60) hasilDominan = "Cukup"; else hasilDominan = "Kurang";
+      }
+
+      const durasiDetik = Math.floor((new Date().getTime() - timerMulai) / 1000);
+      const waktuFormat = `${Math.floor(durasiDetik/60)} Menit ${durasiDetik%60} Detik`;
+      const timestamp = new Date().toLocaleString('id-ID');
+
+      let postMentah = [timestamp, sessionData.nisn_nip, sessionData.nama, sessionData.jk, sessionData.kelas, sessionData.ta, sessionData.sem, currentTestID, waktuFormat, "-", "-", "-", "-", "-"];
+      postMentah = postMentah.concat(arrayJawabanMentah);
+      while(postMentah.length < 68) postMentah.push("");
+
+      let postAkhir = new Array(41).fill("");
+      postAkhir[0]=sessionData.nisn_nip; postAkhir[1]=sessionData.nama; postAkhir[2]=sessionData.jk; postAkhir[3]=sessionData.kelas; postAkhir[4]=sessionData.ta; postAkhir[5]=sessionData.sem; postAkhir[6]=waktuFormat;
+      
+      if(currentTestID==='T01'){ postAkhir[7]=scores['Realistic']||0; postAkhir[8]=scores['Investigative']||0; postAkhir[9]=scores['Artistic']||0; postAkhir[10]=scores['Social']||0; postAkhir[11]=scores['Enterprising']||0; postAkhir[12]=scores['Conventional']||0; postAkhir[13]=hasilDominan; }
+      if(currentTestID==='T02'){ postAkhir[14]=scores['Linguistik']||0; postAkhir[15]=scores['Logika']||0; postAkhir[16]=scores['Spasial']||0; postAkhir[17]=scores['Kinestetik']||0; postAkhir[18]=scores['Musikal']||0; postAkhir[19]=scores['Interpersonal']||0; postAkhir[20]=scores['Intrapersonal']||0; postAkhir[21]=scores['Naturalis']||0; postAkhir[22]=scores['Eksistensial']||0; postAkhir[23]=hasilDominan; }
+      if(currentTestID==='T03'){ postAkhir[24]=scores['Visual']||0; postAkhir[25]=scores['Auditori']||0; postAkhir[26]=scores['Kinestetik']||0; postAkhir[27]=hasilDominan; }
+      if(currentTestID==='T04'){ postAkhir[28]=scores['Openness']||0; postAkhir[29]=scores['Conscientiousness']||0; postAkhir[30]=scores['Extraversion']||0; postAkhir[31]=scores['Agreeableness']||0; postAkhir[32]=scores['Neuroticism']||0; postAkhir[33]=hasilDominan; }
+      if(currentTestID==='T05'){ postAkhir[34]=scores['Manajemen Waktu']||0; postAkhir[35]=scores['Motivasi & Presensi']||0; postAkhir[36]=scores['Konsentrasi & Strategi']||0; postAkhir[37]=scores['Regulasi Digital']||0; postAkhir[38]=scores['Kecemasan & Integritas']||0; postAkhir[39]=totalSkor; postAkhir[40]=hasilDominan; }
+
+      const resMentah = await postData('Jawaban_Mentah', postMentah);
+      const resAkhir = await postData('Rekap_Hasil_Akhir', postAkhir);
+
+      if(resMentah && resAkhir) {
+        localStorage.removeItem(getStorageKey()); // TAMBAHAN: Hapus cache browser
+        cacheMentah.push(postMentah); cacheHasil.push(postAkhir);
+        proAlert.fire({ title: 'Berhasil!', html: `Jawaban telah direkam.<br><b>Hasil Dominan:</b> ${hasilDominan}`, icon: 'success' })
+        .then(() => {
+          document.getElementById("page-ujian").style.display = "none";
+          setupSiswaDashboard(); 
+        });
+      } else {
+        proAlert.fire('Gagal', 'Terjadi kesalahan sistem, koneksi terputus.', 'error');
+      }
+    }
+
+    // ==========================================
+    // DASHBOARD CHART (SMART INSIGHTS)
+    // ==========================================
+    function renderDashboardKeren() {
+      const dataSiswa = cacheHasil.filter(r => r[0] == sessionData.nisn_nip);
+      const chartContainer = document.getElementById("chart-wrapper");
+      chartContainer.innerHTML = ""; 
+      chartContainer.style.maxWidth = "100%"; chartContainer.style.display = "flex"; chartContainer.style.flexWrap = "wrap"; chartContainer.style.gap = "25px"; chartContainer.style.justifyContent = "center";
+
+      if (dataSiswa.length === 0) {
+        chartContainer.innerHTML = "<p style='color:#666; font-style:italic;'>Selesaikan minimal 1 tes untuk memunculkan grafik.</p>"; return; 
+      }
+
+      let mergedData = new Array(41).fill("");
+      dataSiswa.forEach(row => { for(let i=7; i<=40; i++) { if(row[i] !== "") mergedData[i] = row[i]; } });
+
+      const chartsConfig = [];
+      if (mergedData[13] !== "") chartsConfig.push({ id: 'chartT01', title: 'T01: Minat Karir (RIASEC)', type: 'radar', labels: ['Realistis', 'Investigatif', 'Artistik', 'Sosial', 'Wirausaha', 'Konvensional'], data: [mergedData[7], mergedData[8], mergedData[9], mergedData[10], mergedData[11], mergedData[12]] });
+      if (mergedData[23] !== "") chartsConfig.push({ id: 'chartT02', title: 'T02: Kecerdasan Majemuk', type: 'radar', labels: ['Linguistik', 'Logika-Matematika', 'Spasial', 'Kinestetik-Jasmani', 'Musikal', 'Interpersonal', 'Intrapersonal', 'Naturalis', 'Eksistensial'], data: [mergedData[14], mergedData[15], mergedData[16], mergedData[17], mergedData[18], mergedData[19], mergedData[20], mergedData[21], mergedData[22]] });
+      if (mergedData[27] !== "") chartsConfig.push({ id: 'chartT03', title: 'T03: Gaya Belajar', type: 'bar', labels: ['Visual', 'Auditori', 'Kinestetik'], data: [mergedData[24], mergedData[25], mergedData[26]] });
+      if (mergedData[33] !== "") chartsConfig.push({ id: 'chartT04', title: 'T04: Kepribadian (Big 5)', type: 'radar', labels: ['Keterbukaan', 'Kehati-hatian', 'Ekstraversi', 'Mudah Bersepakat', 'Ketidakstabilan Emosi'], data: [mergedData[28], mergedData[29], mergedData[30], mergedData[31], mergedData[32]] });
+      if (mergedData[40] !== "") chartsConfig.push({ id: 'chartT05', title: 'T05: Sikap & Kebiasaan', type: 'radar', labels: ['Manajemen Waktu', 'Motivasi Belajar', 'Fokus Belajar', 'Regulasi Diri', 'Kontrol Kecemasan'], data: [mergedData[34], mergedData[35], mergedData[36], mergedData[37], mergedData[38]] });
+
+      chartsConfig.forEach(config => {
+        let dataNum = config.data.map(Number);
+        let maxVal = Math.max(...dataNum), minVal = Math.min(...dataNum);
+        let maxLabels = config.labels.filter((_, i) => dataNum[i] === maxVal).join(', ');
+        let minLabels = config.labels.filter((_, i) => dataNum[i] === minVal).join(', ');
+
+        const wrapper = document.createElement("div");
+        wrapper.style.width = "100%"; wrapper.style.maxWidth = "380px"; wrapper.style.background = "#ffffff"; wrapper.style.padding = "25px 20px"; wrapper.style.borderRadius = "15px"; wrapper.style.border = "1px solid #e2e8f0"; wrapper.style.boxShadow = "0 8px 20px rgba(0,0,0,0.06)"; wrapper.style.display = "flex"; wrapper.style.flexDirection = "column"; wrapper.style.alignItems = "center";
+
+        const canvas = document.createElement("canvas"); canvas.id = config.id; wrapper.appendChild(canvas);
+
+        const insightPanel = document.createElement("div");
+        insightPanel.style.width = "100%"; insightPanel.style.marginTop = "25px"; insightPanel.style.paddingTop = "15px"; insightPanel.style.borderTop = "2px dashed #cbd5e1"; insightPanel.style.textAlign = "left"; insightPanel.style.fontSize = "0.85rem";
+        
+        insightPanel.innerHTML = `
+          <div style="background: #ecfdf5; border-left: 4px solid #10b981; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
+            <p style="color: #047857; font-weight: bold; margin-bottom: 5px;"><i class="fa-solid fa-crown"></i> Kekuatan Dominan</p>
+            <p style="color: #065f46;">${maxLabels} <span style="float: right; font-weight: bold; background: #10b981; color: white; padding: 2px 8px; border-radius: 12px;">Skor: ${maxVal}</span></p>
+          </div>
+          <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 12px; border-radius: 6px;">
+            <p style="color: #b91c1c; font-weight: bold; margin-bottom: 5px;"><i class="fa-solid fa-arrow-trend-up"></i> Area Pengembangan</p>
+            <p style="color: #991b1b;">${minLabels} <span style="float: right; font-weight: bold; background: #ef4444; color: white; padding: 2px 8px; border-radius: 12px;">Skor: ${minVal}</span></p>
+          </div>
+        `;
+        wrapper.appendChild(insightPanel); chartContainer.appendChild(wrapper);
+
+        new Chart(canvas.getContext('2d'), {
+          type: config.type,
+          data: { labels: config.labels, datasets: [{ label: config.title, data: config.data, backgroundColor: config.type === 'radar' ? 'rgba(30, 58, 138, 0.15)' : 'rgba(245, 158, 11, 0.7)', borderColor: config.type === 'radar' ? '#1E3A8A' : '#F59E0B', borderWidth: 2, pointBackgroundColor: '#F59E0B', pointRadius: 4 }] },
+          options: { responsive: true, plugins: { legend: { position: 'top', labels: { font: { family: 'Poppins', size: 12, weight: 'bold' } } } }, scales: config.type === 'radar' ? { r: { angleLines: { display: true }, ticks: { display: false } } } : { y: { beginAtZero: true } } }
+        });
+      });
+    }
+
+    // ==========================================
+    // MESIN CETAK PDF (VERSI MASTERPIECE - FONT: lihat shared/cetak.css)
+    // ==========================================
+    async function triggerPrint(role, targetMode) {
+      proAlert.fire({ title: 'Menyusun Dokumen...', text: 'Mengekstrak deskripsi dan saran dari database.', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
+      
+      try {
+        // Cari baris ini di dalam triggerPrint dan ganti:
+        if(cacheHasil.length === 0 || cacheInterpretasi.length === 0 || cacheMentah.length === 0 || typeof cacheMasterTes === 'undefined') {
+          const [h, i, m, mt] = await Promise.all([fetchData('Rekap_Hasil_Akhir'), fetchData('Norma_Interpretasi'), fetchData('Jawaban_Mentah'), fetchData('Master_Tes')]);
+          cacheHasil = h; cacheInterpretasi = i; cacheMentah = m; window.cacheMasterTes = mt;
+        }
+
+        let targetDataArray = [];
+        if (role === 'siswa') { targetDataArray = cacheHasil.filter(row => row[0] == sessionData.nisn_nip); } 
+        else if (role === 'guru') {
+          if (targetMode === 'massal') targetDataArray = cacheHasil.filter(row => row[3] == document.getElementById("guru-select-kelas").value);
+          else targetDataArray = cacheHasil.filter(row => row[0] == document.getElementById("guru-input-nisn").value.trim());
+        }
+
+        if(targetDataArray.length === 0) return proAlert.fire('Data Kosong', 'Belum ada data tes yang dapat dicetak.', 'warning');
+
+        // Penggabungan Baris Hasil
+        let mergedDataMap = {};
+        targetDataArray.forEach(row => {
+          let nisn = row[0];
+          if(!mergedDataMap[nisn]) mergedDataMap[nisn] = [...row];
+          else { for(let i=7; i<=40; i++) { if(row[i] !== "") mergedDataMap[nisn][i] = row[i]; } }
+        });
+        const dataSip = Object.values(mergedDataMap);
+
+        const printType = role === 'siswa' ? (targetMode === 'all' ? 'all' : document.getElementById("select-tes-siswa").value) : (targetMode === 'massal' ? document.getElementById("guru-select-tes").value : 'all');
+
+        // Komponen Kop Surat
+        const sek = sessionData.profilSekolah;
+        // Kosongkan jika logo tidak ada di database (tidak pakai logo bawaan/sembarang)
+        const logoKiri = sek[9] && sek[9].length > 5 ? sek[9] : '';
+        const logoKanan = sek[10] && sek[10].length > 5 ? sek[10] : '';
+
+        // Setiap logo dibungkus kotak berlebar tetap (75px) supaya teks di tengah
+        // tidak geser, baik saat logo ada 0, 1, maupun 2-duanya.
+        const logoKiriHTML = logoKiri
+          ? `<img src="${logoKiri}" style="max-width:75px;max-height:75px;object-fit:contain;" onerror="this.style.display='none'">`
+          : '';
+        const logoKananHTML = logoKanan
+          ? `<img src="${logoKanan}" style="max-width:75px;max-height:75px;object-fit:contain;" onerror="this.style.display='none'">`
+          : '';
+
+        const kopHTML = `
+          <div style="display: flex; align-items: center; border-bottom: 4px double black; padding-bottom: 10px; margin-bottom: 15px; text-align: center;">
+            <div style="width:75px;flex:0 0 75px;text-align:center;">${logoKiriHTML}</div>
+            <div style="flex-grow: 1; line-height: 1.2;">
+              <div style="font-size: 15px;">${sek[0].toUpperCase()}</div>
+              <div style="font-size: 15px;">${sek[1].toUpperCase()}</div>
+              <div style="font-size: 15px;">${((window.SUPERAPP_IDENTITAS || {}).header3 || '').toUpperCase()}</div>
+              <div style="font-size: 20px; font-weight: bold; margin: 4px 0;">${sek[2].toUpperCase()}</div>
+              <div style="font-size: 14px; font-weight: bold;">${sek[3].toUpperCase()}</div>
+              <div style="font-size: 11px; font-weight: normal; margin-top: 3px;">${formatAlamatDuaBaris(sek[4])[0]}</div>
+              <div style="font-size: 11px; font-weight: normal;">${formatAlamatDuaBaris(sek[4])[1]}</div>
+              <div style="font-size: 11px; font-weight: normal;">${(window.SUPERAPP_IDENTITAS || {}).alamat2 || ''}</div>
+            </div>
+            <div style="width:75px;flex:0 0 75px;text-align:center;">${logoKananHTML}</div>
+          </div>
+        `;
+
+        // Format Tanggal Indonesia
+        const formatHariTanggal = (tglStr) => {
+          let d = new Date(tglStr); if(isNaN(d.getTime())) d = new Date();
+          const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][d.getDay()];
+          const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][d.getMonth()];
+          return `${hari}, ${d.getDate()} ${bulan} ${d.getFullYear()}`;
+        };
+
+        // Fungsi Cerdas Pembuat Kotak Tes
+        const buildTesBox = (idTes, judul, labels, scores, dominanVal, durasiTesIni) => {
+          let maxVal = Math.max(...scores), minVal = Math.min(...scores);
+          let domLabels = labels.filter((_, i) => scores[i] == maxVal).join(', ');
+          let lowLabels = labels.filter((_, i) => scores[i] == minVal).join(', ');
+          let detailScores = labels.map((lbl, i) => `${lbl}: <b>${scores[i]}</b>`).join(' | ');
+
+          // Ambil Interpretasi (Deskripsi & Saran)
+          let inter = cacheInterpretasi.find(r => r[0] == idTes && r[1] == dominanVal) || ["","","Deskripsi belum tersedia.","Saran belum tersedia."];
+          let deskripsi = inter[2] ? inter[2] : "Deskripsi belum tersedia.";
+          let saran = inter[3] ? inter[3] : "Saran belum tersedia.";
+
+          // Durasi ditampilkan di header kotak hanya saat mode cetak semua tes
+          let durasiHTML = durasiTesIni ? ` <span style="font-weight: normal;">| Durasi: ${durasiTesIni}</span>` : '';
+
+          return `
+          <div style="border: 1px solid black; padding: 10px; margin-bottom: 12px; page-break-inside: avoid; font-size: 12px; border-radius: 5px;">
+            <div style="background: #f0f0f0; padding: 5px 10px; font-weight: bold; border-bottom: 1px solid black; margin: -10px -10px 10px -10px; font-size: 13px;">
+              ${judul} - Status: ${dominanVal}${durasiHTML}
+            </div>
+            <div style="margin-bottom: 8px; font-size: 11px; line-height: 1.5;">
+              <b>Semua Data:</b> ${detailScores}
+            </div>
+            <div style="display: flex; justify-content: space-between; border-top: 1px dashed #aaa; padding-top: 8px; margin-bottom: 8px;">
+              <span style="color: #047857;"><b>Dominan/Kekuatan:</b> ${domLabels} (Skor: ${maxVal})</span>
+              <span style="color: #b91c1c;"><b>Terendah/Kelemahan:</b> ${lowLabels} (Skor: ${minVal})</span>
+            </div>
+            <div style="background: #f8fafc; padding: 6px 8px; border-left: 3px solid #1E3A8A; margin-bottom: 5px; text-align: justify;">
+              <b>Deskripsi:</b> ${deskripsi}
+            </div>
+            <div style="background: #fffbeb; padding: 6px 8px; border-left: 3px solid #F59E0B; text-align: justify;">
+              <b>Saran:</b> ${saran}
+            </div>
+          </div>`;
+        };
+
+        const printContainer = document.getElementById("print-container"); printContainer.innerHTML = "";
+
+        dataSip.forEach(row => {
+          let nisn = row[0];
+          
+          // Lacak Tanggal & Durasi dari Jawaban Mentah
+          let riwayatSiswa = cacheMentah.filter(r => r[1] == nisn);
+          if (printType !== 'all') riwayatSiswa = riwayatSiswa.filter(r => r[7] == printType);
+          
+          let barisTerakhir = riwayatSiswa.length > 0 ? riwayatSiswa[riwayatSiswa.length - 1] : ["", "", "", "", "", "", "", "", "Belum Ada", ""];
+          let tglTesLengkap = barisTerakhir[0] ? formatHariTanggal(barisTerakhir[0]) : formatHariTanggal(new Date());
+          // Durasi di tabel biodata atas hanya relevan saat cetak 1 tes spesifik.
+          // Saat cetak semua tes, durasi dipindahkan ke masing-masing kotak hasil tes di bawah.
+          let durasiTes = barisTerakhir[8] ? barisTerakhir[8] : "-";
+
+          // Ambil durasi khusus per idTes (dipakai saat printType === 'all')
+          const getDurasiPerTes = (idTesSpesifik) => {
+            let riwayatTesIni = cacheMentah.filter(r => r[1] == nisn && r[7] == idTesSpesifik);
+            let barisTesIni = riwayatTesIni.length > 0 ? riwayatTesIni[riwayatTesIni.length - 1] : null;
+            return barisTesIni && barisTesIni[8] ? barisTesIni[8] : "-";
+          };
+
+          // Header TTD Guru BK
+          let ttdHTML = `
+            <div style="width: 100%; margin-top: 30px; display: flex; justify-content: flex-end; page-break-inside: avoid; text-align: center;">
+              <div style="width: 250px; font-size: 13px;">
+                <p>${SUPERAPP_KOTA()}, ${tglTesLengkap.split(', ')[1] || tglTesLengkap}</p>
+                <p>Guru Bimbingan dan Konseling,</p>
+                <p style="margin-top: 60px; font-weight: bold; text-decoration: underline;">${role === 'guru' ? sessionData.nama : '.....................................'}</p>
+                <p>NIP. ${role === 'guru' ? sessionData.nisn_nip : '.....................................'}</p>
+              </div>
+            </div>`;
+
+          let kontenTesHTML = '';
+
+          // Mendapatkan Nama Tes dari database Master_Tes
+          const getNamaTes = (id) => {
+            const tes = cacheHasil.length > 0 ? { "T01":"Tes Minat Karir", "T02":"Tes Kecerdasan Majemuk", "T03":"Tes Gaya Belajar", "T04":"Tes Kepribadian", "T05":"Tes Kebiasaan Belajar" } : {};
+            return tes[id] || id;
+          };
+
+          // Pembangunan kotak hasil dengan nama tes bersih
+          if((printType === 'all' || printType === 'T01') && row[13]) {
+            kontenTesHTML += buildTesBox('T01', getNamaTes('T01'), ['Realistis','Investigatif','Artistik','Sosial','Wirausaha','Konvensional'], [row[7],row[8],row[9],row[10],row[11],row[12]], row[13], printType === 'all' ? getDurasiPerTes('T01') : null);
+          }
+          if((printType === 'all' || printType === 'T02') && row[23]) {
+            kontenTesHTML += buildTesBox('T02', getNamaTes('T02'), ['Linguistik','Logika-Matematika','Spasial','Kinestetik-Jasmani','Musikal','Interpersonal','Intrapersonal','Naturalis','Eksistensial'], [row[14],row[15],row[16],row[17],row[18],row[19],row[20],row[21],row[22]], row[23], printType === 'all' ? getDurasiPerTes('T02') : null);
+          }
+          if((printType === 'all' || printType === 'T03') && row[27]) {
+            kontenTesHTML += buildTesBox('T03', getNamaTes('T03'), ['Visual','Auditori','Kinestetik'], [row[24],row[25],row[26]], row[27], printType === 'all' ? getDurasiPerTes('T03') : null);
+          }
+          if((printType === 'all' || printType === 'T04') && row[33]) {
+            kontenTesHTML += buildTesBox('T04', getNamaTes('T04'), ['Keterbukaan','Kehati-hatian','Ekstraversi','Mudah Bersepakat','Ketidakstabilan Emosi'], [row[28],row[29],row[30],row[31],row[32]], row[33], printType === 'all' ? getDurasiPerTes('T04') : null);
+          }
+          if((printType === 'all' || printType === 'T05') && row[40]) {
+            kontenTesHTML += buildTesBox('T05', getNamaTes('T05'), ['Manajemen Waktu','Motivasi Belajar','Fokus Belajar','Regulasi Diri','Kontrol Kecemasan'], [row[34],row[35],row[36],row[37],row[38]], row[40], printType === 'all' ? getDurasiPerTes('T05') : null);
+          }
+
+          if(kontenTesHTML === "") kontenTesHTML = "<p style='text-align:center; padding:20px; font-style:italic;'>Belum ada data tes terselesaikan.</p>";
+
+         // Menentukan judul rapor secara dinamis tanpa kode Txx
+          const namaTesMap = { 
+            "T01": "Tes Minat Karir", 
+            "T02": "Tes Kecerdasan Majemuk", 
+            "T03": "Tes Gaya Belajar", 
+            "T04": "Tes Kepribadian", 
+            "T05": "Tes Kebiasaan Belajar" 
+          };
+          
+          const judulRapor = printType === 'all' 
+            ? "DOKUMEN HASIL ASESMEN LENGKAP" 
+            : `HASIL ASESMEN ${namaTesMap[printType] || printType}`.toUpperCase();
+		  
+		  // --- POTONGAN TAMBAHAN: LAMPIRAN TEORI OTOMATIS ---
+          let infoTambahanHTML = '';
+          
+          if (typeof cacheMasterTes !== 'undefined') {
+            if (printType !== 'all') {
+              // Jika Cetak 1 Tes: Tampilkan dalam kotak
+              const cariTes = cacheMasterTes.find(t => t[0] === printType);
+              let deskripsiDB = cariTes && cariTes[2] ? cariTes[2] : "Deskripsi tidak ditemukan.";
+              
+              infoTambahanHTML = `
+                <div style="border: 1px solid black; padding: 10px 15px; margin-bottom: 10px; border-radius: 5px; page-break-inside: avoid; background-color: #f8fafc;">
+                  <div style="font-size: 13px; font-weight: bold; color: #1E3A8A; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-bottom: 8px;">
+                    Informasi ${namaTesMap[printType] || printType}
+                  </div>
+                  <div style="font-size: 11px; text-align: justify; line-height: 1.5; color: #333;">
+                    ${deskripsiDB}
+                  </div>
+                </div>
+              `;
+            } else {
+              // Jika Cetak Semua Tes: Opsi 2 (Lampiran Daftar Teori di Bawah)
+              let daftarTeori = '';
+              
+              // PERBAIKAN: Hanya ambil tes yang ada di dalam hasil cetakan (kontenTesHTML) siswa ini
+              const tesYangDikerjakan = cacheMasterTes.filter(t => {
+                const isTesUtama = ["T01", "T02", "T03", "T04", "T05"].includes(t[0]);
+                // Cek apakah nama tes muncul di dalam HTML hasil tes siswa di atasnya
+                const isAdaDiHasil = kontenTesHTML.includes(namaTesMap[t[0]]) || kontenTesHTML.includes(t[1]);
+                
+                return isTesUtama && isAdaDiHasil;
+              });
+              
+              // Hanya tampilkan kotak lampiran JIKA ada minimal 1 tes yang dikerjakan
+              if (tesYangDikerjakan.length > 0) {
+                tesYangDikerjakan.forEach(tes => {
+                  daftarTeori += `
+                    <li style="margin-bottom: 6px;">
+                      <b>${tes[1]}:</b> ${tes[2]}
+                    </li>
+                  `;
+                });
+
+                infoTambahanHTML = `
+                  <div style="border-top: 2px solid black; margin-top: 15px; padding-top: 15px; page-break-inside: avoid;">
+                    <h4 style="color: #1E3A8A; font-size: 13px; margin-bottom: 10px; text-transform: uppercase;">Lampiran: Keterangan & Landasan Teori Instrumen</h4>
+                    <ul style="font-size: 11px; text-align: justify; padding-left: 20px; line-height: 1.5; color: #333; margin: 0;">
+                      ${daftarTeori}
+                    </ul>
+                  </div>
+                `;
+              }
+            }
+          }
+          // --- AKHIR POTONGAN TAMBAHAN ---
+
+          printContainer.insertAdjacentHTML('beforeend', `
+            <div class="print-page" style="font-family: var(--font-cetak); color: black; line-height: 1.4;">
+              ${kopHTML}
+              
+              <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 13px;">
+                <tr>
+                  <td width="15%"><b>Nama Siswa</b></td><td width="2%">:</td><td width="33%">${row[1]}</td>
+                  <td width="15%"><b>Hari, Tanggal</b></td><td width="2%">:</td><td width="33%">${tglTesLengkap}</td>
+                </tr>
+                <tr>
+                  <td><b>NISN</b></td><td>:</td><td>${row[0]}</td>
+                  ${printType === 'all' ? '<td></td><td></td><td></td>' : `<td><b>Durasi Tes</b></td><td>:</td><td>${durasiTes}</td>`}
+                </tr>
+                <tr>
+                  <td><b>Kelas / JK</b></td><td>:</td><td>${row[3]} / ${row[2]}</td>
+                  <td><b>Tahun Ajaran</b></td><td>:</td><td>${row[4]} (Smstr ${row[5]})</td>
+                </tr>
+              </table>
+
+              <h3 style="text-align:center; background:#1E3A8A; color:white; padding:6px; margin-bottom:15px; font-size:14px; text-transform:uppercase; -webkit-print-color-adjust: exact; print-color-adjust: exact;">${judulRapor}</h3>
+              
+              ${kontenTesHTML}
+			  ${infoTambahanHTML}
+              ${ttdHTML}
+            </div>
+          `);
+        });
+
+        proAlert.close(); setTimeout(() => { window.print(); }, 800);
+      } catch (error) { 
+        console.error(error);
+        proAlert.fire('Error', 'Gagal memproses pembuatan PDF.', 'error'); 
+      }
+    }
+	
+	function showAppInfo() {
+	  proAlert.fire({
+		title: 'Tentang PersonaEdu',
+		html: `<div style="text-align: left; font-size: 0.9rem;">
+				 Persona Edu adalah platform Asesmen Diagnostik Non Kognitif untuk ${sessionData.profilSekolah ? sessionData.profilSekolah[2] : 'Sekolah Anda'}.<br><br>
+				 <b>Pengembang:</b><br>Muhammad Hasratul (Mappaguru Online)<br><br>
+				 Aplikasi ini dirancang untuk memetakan potensi dan kebiasaan akademik siswa secara akurat.
+			   </div>`,
+		icon: 'info',
+		confirmButtonText: 'Tutup'
+	  });
+	}
+	
+	// ==========================================
+	// TAMBAHAN: FITUR PENCARIAN NAMA SISWA
+	// ==========================================
+
+	function siapkanDataSiswa() {
+	  const datalist = document.getElementById('list-siswa');
+	  
+	  // Jika daftar sudah terisi, abaikan agar tidak loading berulang
+	  if (datalist.options.length > 0) return; 
+	  
+	  // Mengambil data dari cacheHasil
+	  // (Asumsi standar: index 0 = NISN, index 1 = Nama, index 2 = Kelas)
+	  if (typeof cacheHasil !== 'undefined' && cacheHasil.length > 0) {
+		const siswaUnik = new Set();
+		
+		cacheHasil.forEach(row => {
+		  const nisn = row[0]; 
+		  const nama = row[1];
+		  const kelas = row[2] || '-'; // Jika kelas kosong, beri tanda strip
+		  
+		  // Jika NISN ada dan belum masuk ke dalam list
+		  if (nisn && nama && !siswaUnik.has(nisn)) {
+			siswaUnik.add(nisn);
+			const option = document.createElement('option');
+			// Format yang akan muncul: "123456789 - Budi Santoso - IX A"
+			option.value = `${nisn} - ${nama} - ${kelas}`;
+			datalist.appendChild(option);
+		  }
+		});
+	  }
+	}
+
+	function prosesCetakIndividu() {
+	  const inputEl = document.getElementById('guru-input-nisn');
+	  const nilaiAsli = inputEl.value; // Contoh: "123456789 - Budi Santoso - IX A"
+	  
+	  if (!nilaiAsli) {
+		alert("Silakan ketik atau pilih nama siswa terlebih dahulu!");
+		return;
+	  }
+	  
+	  // Trik Cerdas: Ambil NISN-nya saja (karakter sebelum spasi pertama)
+	  const nisnSaja = nilaiAsli.split(' ')[0]; 
+	  
+	  // Ubah isi input sementara jadi NISN agar sistem cetak tidak error
+	  inputEl.value = nisnSaja;
+	  
+	  // Panggil fungsi cetak asli buatan Bapak
+	  triggerPrint('guru', 'individu');
+	  
+	  // Kembalikan nama lengkap ke kotak input dengan jeda waktu sedikit
+	  setTimeout(() => {
+		inputEl.value = nilaiAsli;
+	  }, 1000);
+	}
+	
+	// ==========================================
+    // SISTEM MASTER ANALITIK GURU BK (DASHBOARD PRO & PAGINATION)
+    // ==========================================
+
+    let tabelCurrentPage = 1;
+    const tabelRowsPerPage = 10;
+    let tabelFilteredData = [];
+    let guruChartsList = []; // Menyimpan instance chart agar bisa dihancurkan/update
+
+    function showSubMenuGuru(menuId, btnElement) {
+      document.querySelectorAll('.sub-menu-guru').forEach(el => el.style.display = 'none');
+      document.getElementById(menuId).style.display = 'block';
+      
+      if(btnElement) {
+        document.querySelectorAll('#page-guru .nav-buttons .btn').forEach(b => b.classList.remove('active'));
+        btnElement.classList.add('active');
+      }
+      
+      if(menuId === 'guru-dash') { populateKelasDropdowns(); updateDashDropdownSiswa(); }
+      if(menuId === 'guru-data') { populateKelasDropdowns(); filterDataTabel(); }
+      if(menuId === 'guru-info') renderInfoGuru();
+    }
+
+    // --- FITUR 1: SINKRONISASI DATA ---
+    async function syncDataGuru() {
+      proAlert.fire({ title: 'Menyinkronkan...', text:'Menarik data real-time dari server.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const [h, m, mt] = await Promise.all([fetchData('Rekap_Hasil_Akhir'), fetchData('Jawaban_Mentah'), fetchData('Master_Tes')]);
+        cacheHasil = h; cacheMentah = m; window.cacheMasterTes = mt;
+        if(document.getElementById('guru-dash').style.display === 'block') updateDashDropdownSiswa();
+        if(document.getElementById('guru-data').style.display === 'block') filterDataTabel();
+        proAlert.fire({ title: 'Sinkronisasi Sukses!', icon: 'success', timer: 1500, showConfirmButton: false });
+      } catch(e) { proAlert.fire('Gagal', 'Koneksi ke server terputus.', 'error'); }
+    }
+
+    function populateKelasDropdowns() {
+      const selectDash = document.getElementById("dash-select-kelas");
+      const selectTabel = document.getElementById("tabel-select-kelas");
+      if (selectDash.options.length === 0) {
+        Array.from(sessionData.listKelas).sort().forEach(k => {
+          selectDash.insertAdjacentHTML('beforeend', `<option value="${k}">Kelas ${k}</option>`);
+          selectTabel.insertAdjacentHTML('beforeend', `<option value="${k}">Kelas ${k}</option>`);
+        });
+      }
+    }
+
+    // --- FITUR 2: PAGINATION TABEL SISWA ---
+    // --- FITUR 2: PAGINATION TABEL SISWA (DIPERBAIKI) ---
+    function filterDataTabel() {
+      const kls = document.getElementById("tabel-select-kelas").value;
+      const rawData = cacheHasil.filter(r => r[3] == kls);
+      
+      // LOGIKA MERGE: Gabungkan baris data dengan NISN yang sama
+      let mergedMap = {};
+      rawData.forEach(row => {
+        let nisn = row[0];
+        if(!mergedMap[nisn]) {
+          mergedMap[nisn] = [...row]; // Copy data pertama
+        } else {
+          // Timpa kolom hasil tes (kolom 7 sampai 40) jika ada isinya
+          for(let i=7; i<=40; i++) { 
+            if(row[i] !== "") mergedMap[nisn][i] = row[i]; 
+          }
+        }
+      });
+      
+      tabelFilteredData = Object.values(mergedMap);
+      tabelCurrentPage = 1;
+      renderTabelSiswa();
+    }
+
+    function ubahHalaman(step) {
+      tabelCurrentPage += step;
+      renderTabelSiswa();
+    }
+
+    function renderTabelSiswa() {
+      const tbody = document.getElementById("tbody-siswa");
+      tbody.innerHTML = "";
+      
+      const totalPages = Math.ceil(tabelFilteredData.length / tabelRowsPerPage) || 1;
+      const start = (tabelCurrentPage - 1) * tabelRowsPerPage;
+      const end = start + tabelRowsPerPage;
+      const paginatedData = tabelFilteredData.slice(start, end);
+
+      paginatedData.forEach((row, index) => {
+        // Trik visual: Buat badge hijau jika sudah isi, abu-abu strip jika kosong
+        const t01 = row[13] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${row[13]}</span>` : `<span style="color:#ccc;">-</span>`;
+        const t02 = row[23] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${row[23]}</span>` : `<span style="color:#ccc;">-</span>`;
+        const t03 = row[27] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${row[27]}</span>` : `<span style="color:#ccc;">-</span>`;
+        const t04 = row[33] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${row[33]}</span>` : `<span style="color:#ccc;">-</span>`;
+        const t05 = row[40] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${row[40]}</span>` : `<span style="color:#ccc;">-</span>`;
+
+        tbody.insertAdjacentHTML('beforeend', `
+          <tr style="border-bottom: 1px solid #e2e8f0; transition: 0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
+            <td style="padding: 12px;">${start + index + 1}</td>
+            <td style="padding: 12px; font-weight: 600; color: var(--primary);">
+              ${row[1]} <br><span style="font-size:0.75rem; color:#666; font-weight:normal;">NISN: ${row[0]}</span>
+            </td>
+            <td style="padding: 12px; text-align:center;">${t01}</td>
+            <td style="padding: 12px; text-align:center;">${t02}</td>
+            <td style="padding: 12px; text-align:center;">${t03}</td>
+            <td style="padding: 12px; text-align:center;">${t04}</td>
+            <td style="padding: 12px; text-align:center;">${t05}</td>
+            <td style="padding: 12px; text-align: center; height:100%;">
+              <button class="btn btn-danger" style="padding: 6px 12px; font-size: 0.85rem;" onclick="hapusDataSiswa('${row[0]}', '${row[1]}')" title="Manajemen Hapus Data"><i class="fa-solid fa-trash"></i> Hapus</button>
+            </td>
+          </tr>
+        `);
+      });
+
+      document.getElementById("page-info").innerText = `Halaman ${tabelCurrentPage} dari ${totalPages}`;
+      document.getElementById("btn-prev-page").disabled = tabelCurrentPage === 1;
+      document.getElementById("btn-next-page").disabled = tabelCurrentPage >= totalPages;
+    }
+
+    // Eksekusi API Hapus Data (Versi Pilihan Spesifik)
+    async function hapusDataSiswa(nisn, nama) {
+      // Cek tes apa saja yang sudah dikerjakan siswa ini dari data yang sudah di-merge
+      const dataSiswa = tabelFilteredData.find(r => r[0] == nisn);
+      if(!dataSiswa) return;
+
+      let optionsHTML = '<option value="ALL" style="color:red; font-weight:bold;">🚨 HAPUS SEMUA RIWAYAT TES</option>';
+      if (dataSiswa[13] !== "") optionsHTML += '<option value="T01">Hanya T01: Minat Karir</option>';
+      if (dataSiswa[23] !== "") optionsHTML += '<option value="T02">Hanya T02: Kecerdasan Majemuk</option>';
+      if (dataSiswa[27] !== "") optionsHTML += '<option value="T03">Hanya T03: Gaya Belajar</option>';
+      if (dataSiswa[33] !== "") optionsHTML += '<option value="T04">Hanya T04: Kepribadian</option>';
+      if (dataSiswa[40] !== "") optionsHTML += '<option value="T05">Hanya T05: Kebiasaan Belajar</option>';
+
+      const { value: testToDel } = await proAlert.fire({ 
+        title: 'Manajemen Data Siswa', 
+        html: `<p style="font-size:0.9rem; margin-bottom:15px; text-align:left;">Pilih data tes milik <b>${nama}</b> yang ingin dihapus dari server:</p>
+               <select id="swal-select-hapus" class="input-control" style="font-weight:bold;">${optionsHTML}</select>`, 
+        icon: 'warning', 
+        showCancelButton: true, 
+        confirmButtonColor: '#dc2626',
+        confirmButtonText: '<i class="fa-solid fa-trash-can"></i> Eksekusi Hapus',
+        preConfirm: () => { return document.getElementById('swal-select-hapus').value; }
+      });
+
+      if(testToDel) {
+        proAlert.fire({ title: 'Menghapus Data...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+        try {
+          const resApi = await fetch(API_URL, {
+            method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ action: "delete_siswa", nisn: nisn, id_tes: testToDel })
+          });
+          const result = await resApi.json();
+          
+          if(result.status === "success") {
+            // Hapus dari memori lokal dengan cerdas
+            if (testToDel === "ALL") {
+              cacheHasil = cacheHasil.filter(r => r[0] != nisn);
+              cacheMentah = cacheMentah.filter(r => r[1] != nisn);
+            } else {
+              cacheMentah = cacheMentah.filter(r => !(r[1] == nisn && r[7] == testToDel));
+              let domIdx = {"T01":13, "T02":23, "T03":27, "T04":33, "T05":40}[testToDel];
+              cacheHasil = cacheHasil.filter(r => !(r[0] == nisn && r[domIdx] !== ""));
+            }
+            
+            filterDataTabel(); // Render ulang tabel dan pagination
+            if(document.getElementById('guru-dash').style.display === 'block') updateDashDropdownSiswa(); // Refresh chart jika terbuka
+            
+            proAlert.fire('Berhasil', 'Data berhasil dibersihkan dari database.', 'success');
+          } else { 
+            proAlert.fire('Gagal', result.message, 'error'); 
+          }
+        } catch(e) { 
+          proAlert.fire('Error', 'Gagal koneksi ke server API.', 'error'); 
+        }
+      }
+    }
+
+    // --- FITUR 3: DASHBOARD PRO (CHART KELAS & INDIVIDU) ---
+    function updateDashDropdownSiswa() {
+      const kls = document.getElementById("dash-select-kelas").value;
+      const selectSiswa = document.getElementById("dash-select-siswa");
+      selectSiswa.innerHTML = `<option value="ALL">🌟 Tampilkan Rata-Rata Kelas</option>`;
+      
+      const rawData = cacheHasil.filter(r => r[3] == kls);
+      let unikSiswa = new Set(); // Mencegah nama ganda
+      
+      rawData.forEach(row => {
+        let nisn = row[0];
+        if(!unikSiswa.has(nisn)) {
+          unikSiswa.add(nisn);
+          selectSiswa.insertAdjacentHTML('beforeend', `<option value="${nisn}">${nisn} - ${row[1]}</option>`);
+        }
+      });
+      renderDashChartGuru();
+    }
+
+    function renderDashChartGuru() {
+      const container = document.getElementById("guru-chart-wrapper");
+      const kls = document.getElementById("dash-select-kelas").value;
+      const nisn = document.getElementById("dash-select-siswa").value;
+      
+      // Hancurkan chart lama agar tidak tumpang tindih
+      guruChartsList.forEach(c => c.destroy());
+      guruChartsList = [];
+      container.innerHTML = "";
+
+      let sourceData = [];
+      let isAveraging = false;
+
+      if (nisn === "ALL") {
+        const dataKelas = cacheHasil.filter(r => r[3] == kls);
+        if(dataKelas.length === 0) { container.innerHTML = "<p>Data kelas kosong.</p>"; return; }
+        
+        // Logika Hitung Rata-rata Cerdas
+        sourceData = new Array(41).fill(0);
+        let countTes = new Array(41).fill(0);
+        
+        dataKelas.forEach(row => {
+          for(let i=7; i<=39; i++) {
+            if(row[i] !== "" && !isNaN(row[i])) { sourceData[i] += parseFloat(row[i]); countTes[i]++; }
+          }
+        });
+        
+        for(let i=7; i<=39; i++) {
+          sourceData[i] = countTes[i] > 0 ? (sourceData[i] / countTes[i]).toFixed(1) : "";
+        }
+        isAveraging = true;
+      } else {
+        // LOGIKA MERGE INDIVIDU: Gabungkan semua tes siswa ini ke dalam 1 array
+        const dataSiswa = cacheHasil.filter(r => r[0] == nisn);
+        if(dataSiswa.length === 0) return;
+        
+        sourceData = [...dataSiswa[0]];
+        dataSiswa.forEach(row => {
+          for(let i=7; i<=40; i++) { 
+            if(row[i] !== "") sourceData[i] = row[i]; 
+          }
+        });
+      }
+
+      // Konfigurasi Chart Dinamis
+      const chartsConfig = [];
+      if (sourceData[7] !== "") chartsConfig.push({ id: 'gChartT01', title: 'T01: RIASEC', type: 'radar', labels: ['Realistis', 'Investigatif', 'Artistik', 'Sosial', 'Wirausaha', 'Konvensional'], data: [sourceData[7], sourceData[8], sourceData[9], sourceData[10], sourceData[11], sourceData[12]] });
+      if (sourceData[14] !== "") chartsConfig.push({ id: 'gChartT02', title: 'T02: Kecerdasan Majemuk', type: 'radar', labels: ['Linguistik', 'Logika-Matematika', 'Spasial', 'Kinestetik-Jasmani', 'Musikal', 'Interpersonal', 'Intrapersonal', 'Naturalis', 'Eksistensial'], data: [sourceData[14], sourceData[15], sourceData[16], sourceData[17], sourceData[18], sourceData[19], sourceData[20], sourceData[21], sourceData[22]] });
+      if (sourceData[24] !== "") chartsConfig.push({ id: 'gChartT03', title: 'T03: Gaya Belajar', type: 'bar', labels: ['Visual', 'Auditori', 'Kinestetik'], data: [sourceData[24], sourceData[25], sourceData[26]] });
+      if (sourceData[28] !== "") chartsConfig.push({ id: 'gChartT04', title: 'T04: Kepribadian', type: 'radar', labels: ['Keterbukaan', 'Kehati-hatian', 'Ekstraversi', 'Mudah Bersepakat', 'Ketidakstabilan Emosi'], data: [sourceData[28], sourceData[29], sourceData[30], sourceData[31], sourceData[32]] });
+      if (sourceData[34] !== "") chartsConfig.push({ id: 'gChartT05', title: 'T05: Kebiasaan', type: 'bar', labels: ['Manajemen Waktu', 'Motivasi Belajar', 'Fokus Belajar', 'Regulasi Diri', 'Kontrol Kecemasan'], data: [sourceData[34], sourceData[35], sourceData[36], sourceData[37], sourceData[38]] });
+
+      if (chartsConfig.length === 0) { container.innerHTML = "<p>Siswa ini belum menyelesaikan tes apapun.</p>"; return; }
+
+      chartsConfig.forEach(config => {
+        const wrapper = document.createElement("div");
+        wrapper.style.width = "100%"; wrapper.style.maxWidth = "350px"; wrapper.style.background = "#ffffff"; wrapper.style.padding = "20px"; wrapper.style.borderRadius = "15px"; wrapper.style.border = "1px solid #e2e8f0"; wrapper.style.boxShadow = "0 8px 20px rgba(0,0,0,0.06)";
+        
+        let subTitle = isAveraging ? `<span style="font-size:0.8rem; color:#ef4444; background:#fee2e2; padding:2px 8px; border-radius:10px;">📊 Rata-rata Kelas</span>` : `<span style="font-size:0.8rem; color:#10b981; background:#d1fae5; padding:2px 8px; border-radius:10px;">👤 Profil Individu</span>`;
+        
+        // --- TAMBAHAN LOGIKA INSIGHT ---
+        const dataNum = config.data.map(Number);
+        const maxV = Math.max(...dataNum), minV = Math.min(...dataNum);
+        const maxL = config.labels.filter((_, i) => dataNum[i] == maxV).join(', ');
+        const minL = config.labels.filter((_, i) => dataNum[i] == minV).join(', ');
+        const insightHTML = `
+          <div style="margin-top:15px; font-size:0.75rem; border-top:1px solid #eee; padding-top:10px;">
+            <div style="color:#059669;"><b>Dominan:</b> ${maxL} (${maxV})</div>
+            <div style="color:#d97706; margin-top:3px;"><b>Terendah:</b> ${minL} (${minV})</div>
+          </div>`;
+        // --- AKHIR TAMBAHAN ---
+
+        wrapper.innerHTML = `<div style="text-align:center; font-weight:bold; color:var(--primary); margin-bottom:10px;">${config.title}<br>${subTitle}</div><canvas id="${config.id}"></canvas>${insightHTML}`;
+        container.appendChild(wrapper);
+
+        const ctx = document.getElementById(config.id).getContext('2d');
+        const bgColor = isAveraging ? 'rgba(16, 185, 129, 0.2)' : 'rgba(30, 58, 138, 0.15)';
+        const borderColor = isAveraging ? '#10b981' : '#1E3A8A';
+
+        const newChart = new Chart(ctx, {
+          type: config.type,
+          data: { labels: config.labels, datasets: [{ label: 'Skor', data: config.data, backgroundColor: bgColor, borderColor: borderColor, borderWidth: 2, pointBackgroundColor: '#F59E0B', pointRadius: 4 }] },
+          options: { responsive: true, plugins: { legend: { display: false } }, scales: config.type === 'radar' ? { r: { ticks: { display: false } } } : { y: { beginAtZero: true } } }
+        });
+        guruChartsList.push(newChart);
+      });
+    }
+
+    // --- FITUR 4: RENDER INFO GURU (DIPERBAIKI) ---
+    async function renderInfoGuru() {
+      const containerTeori = document.getElementById("list-teori-guru");
+      if(containerTeori.innerHTML !== "" && !containerTeori.innerHTML.includes("Memuat")) return; 
+      
+      const icons = { "T01": "fa-briefcase", "T02": "fa-brain", "T03": "fa-eye", "T04": "fa-users", "T05": "fa-clock" };
+      
+      // Jika Master_Tes belum termuat, ambil dari server
+      if(!window.cacheMasterTes || window.cacheMasterTes.length === 0) {
+        containerTeori.innerHTML = "<p style='text-align:center; color:#666;'><i class='fa-solid fa-spinner fa-spin'></i> Memuat informasi instrumen dari server...</p>";
+        window.cacheMasterTes = await fetchData('Master_Tes');
+        containerTeori.innerHTML = ""; // Bersihkan teks loading
+      }
+      
+      if(window.cacheMasterTes && window.cacheMasterTes.length > 0) {
+        window.cacheMasterTes.forEach(t => {
+          let iconList = icons[t[0]] || "fa-file-lines";
+          containerTeori.insertAdjacentHTML('beforeend', `
+            <li style="display: flex; gap: 15px; align-items: flex-start; padding-bottom: 15px; border-bottom: 1px dashed #cbd5e1;">
+              <div style="background: rgba(30, 58, 138, 0.1); color: var(--primary); width: 45px; height: 45px; border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.2rem;">
+                <i class="fa-solid ${iconList}"></i>
+              </div>
+              <div style="flex-grow: 1; text-align: justify; line-height: 1.7;">
+                <b style="color: var(--primary); font-size: 1.05rem; display: block; margin-bottom: 5px;">${t[0]} - ${t[1]}</b>
+                <span style="font-size: 0.9rem; color: #475569;">${t[2]}</span>
+              </div>
+            </li>
+          `);
+        });
+      } else {
+        containerTeori.innerHTML = "<p style='text-align:center; color:#dc2626;'>Data instrumen belum tersedia di database.</p>";
+      }
+    }
+	
+	// ==========================================
+    // MESIN MANAJEMEN TOKEN (GURU BK)
+    // ==========================================
+    
+    // Penambahan routing menu untuk token
+    const oldShowSubMenuGuru = showSubMenuGuru;
+    showSubMenuGuru = function(menuId, btnElement) {
+      oldShowSubMenuGuru(menuId, btnElement);
+      if(menuId === 'guru-token') renderManajemenToken();
+    };
+
+    function generateTokenKecil() {
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      let result = '';
+      for (let i = 0; i < 6; i++) {
+        result += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return result;
+    }
+
+    async function renderManajemenToken() {
+      const tbody = document.getElementById("tbody-token");
+      tbody.innerHTML = "<tr><td colspan='3' style='text-align:center;'><i class='fa-solid fa-spinner fa-spin'></i> Menarik data token...</td></tr>";
+      
+      const dataToken = await fetchData('Database_Token');
+      tbody.innerHTML = "";
+      
+      let tokenUmum = dataToken.find(r => r[0] === "TOKEN_TES_UMUM");
+      let valUmum = tokenUmum ? tokenUmum[1] : "belum_diatur";
+      
+      // Baris Token Tes Umum
+      tbody.insertAdjacentHTML('beforeend', `
+        <tr style="background: #eff6ff;">
+          <td style="padding: 12px; border: 1px solid #e2e8f0; font-weight:bold; color:var(--primary);">TOKEN TES UMUM (Akses Soal)</td>
+          <td style="padding: 12px; border: 1px solid #e2e8f0; color: #dc2626; font-size: 1.2rem; font-family: monospace; text-align: center; font-weight:bold;" id="txt-TOKEN_TES_UMUM">${valUmum}</td>
+          <td style="padding: 12px; border: 1px solid #e2e8f0; text-align: center;">
+            <button class="btn btn-accent" onclick="updateTokenAction('TOKEN_TES_UMUM')"><i class="fa-solid fa-arrows-rotate"></i> Generate Baru</button>
+          </td>
+        </tr>
+      `);
+
+      // Baris Token Per Kelas
+      Array.from(sessionData.listKelas).sort().forEach(kls => {
+        let tokenKls = dataToken.find(r => r[0] === kls);
+        let valKls = tokenKls ? tokenKls[1] : "belum_diatur";
+        
+        tbody.insertAdjacentHTML('beforeend', `
+          <tr style="transition: 0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
+            <td style="padding: 12px; border: 1px solid #e2e8f0; font-weight: 600;">Kelas ${kls} (Akses Login)</td>
+            <td style="padding: 12px; border: 1px solid #e2e8f0; text-align: center; font-family: monospace; font-size: 1.1rem;" id="txt-${kls}">${valKls}</td>
+            <td style="padding: 12px; border: 1px solid #e2e8f0; text-align: center;">
+              <button class="btn btn-outline" style="padding: 6px 12px; font-size: 0.85rem;" onclick="updateTokenAction('${kls}')"><i class="fa-solid fa-arrows-rotate"></i> Generate</button>
+            </td>
+          </tr>
+        `);
+      });
+    }
+
+    async function updateTokenAction(tipeToken) {
+      const tokenBaru = generateTokenKecil();
+      proAlert.fire({ title: 'Menyimpan Token...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      
+      try {
+        const resApi = await fetch(API_URL, {
+          method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "update_token", tipe_token: tipeToken, kode_token: tokenBaru })
+        });
+        const result = await resApi.json();
+        
+        if (result.status === "success") {
+          document.getElementById(`txt-${tipeToken}`).innerText = tokenBaru;
+          proAlert.fire({ title: 'Berhasil!', html: `Token baru untuk ${tipeToken}: <br><b style="font-size:1.5rem; color:#dc2626; font-family:monospace;">${tokenBaru}</b>`, icon: 'success' });
+        } else {
+          proAlert.fire('Gagal', result.message, 'error');
+        }
+      } catch(e) {
+        proAlert.fire('Error', 'Gagal update token ke server.', 'error');
+      }
+    }
+	
+	// ==========================================
+    // MESIN CETAK TABEL REKAPITULASI KELAS (SUPER FIX)
+    // ==========================================
+    
+    function setPrintOrientation(mode) {
+      let style = document.getElementById('print-orientation-style');
+      if(!style) {
+        style = document.createElement('style');
+        style.id = 'print-orientation-style';
+        document.head.appendChild(style);
+      }
+      style.innerHTML = `@media print { @page { size: A4 ${mode}; margin: 1cm; } }`;
+    }
+
+    async function triggerPrintTabelRekap() {
+      const kls = document.getElementById("guru-select-kelas").value;
+      const tesType = document.getElementById("guru-select-tes").value;
+      if(!kls) return proAlert.fire('Perhatian', 'Pilih kelas terlebih dahulu.', 'warning');
+
+      proAlert.fire({ title: 'Menyusun Tabel...', text: 'Sinkronisasi data siswa...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        // Pastikan cacheHasil tidak kosong
+        if(cacheHasil.length === 0) cacheHasil = await fetchData('Rekap_Hasil_Akhir');
+        const masterSiswa = await fetchData('Master_Siswa');
+        if(!window.cacheMasterTes) window.cacheMasterTes = await fetchData('Master_Tes');
+        
+        let siswaDiKelas = masterSiswa.filter(s => s[5] == kls);
+        if(siswaDiKelas.length === 0) return proAlert.fire('Kosong', 'Tidak ada siswa di kelas ini.', 'info');
+        
+        siswaDiKelas.sort((a, b) => String(a[2]).localeCompare(String(b[2])));
+
+        // 1. ORIENTASI KERTAS: Hanya T02 yang Landscape
+        setPrintOrientation(tesType === 'T02' ? 'landscape' : 'portrait');
+
+        // 2. LOGIKA MERGE & ANTI-ERROR NISN
+        let mergedMap = {};
+        cacheHasil.forEach(row => {
+          let keyNISN = String(row[0]).trim();
+          if(!mergedMap[keyNISN]) {
+            mergedMap[keyNISN] = [...row];
+          } else {
+            for(let i=7; i<=40; i++) { 
+              if(row[i] !== "" && row[i] !== undefined && row[i] !== null) {
+                mergedMap[keyNISN][i] = row[i]; 
+              }
+            }
+          }
+        });
+        let arrayMergedHasil = Object.values(mergedMap);
+
+        // Fungsi Helper untuk mencegah nilai 0 dianggap kosong
+        const c = (val) => (val !== undefined && val !== "") ? val : '-';
+
+        // 3. HEADER KOLOM SESUAI PILIHAN
+        let thHtml = '';
+        if (tesType === 'all') {
+          thHtml = `<th style="padding:8px; border:1px solid black;">Minat Karir</th><th style="padding:8px; border:1px solid black;">Kecerdasan Majemuk</th><th style="padding:8px; border:1px solid black;">Gaya Belajar</th><th style="padding:8px; border:1px solid black;">Kepribadian</th><th style="padding:8px; border:1px solid black;">Kebiasaan Belajar</th>`;
+        } else if (tesType === 'T01') {
+          thHtml = `<th style="padding:8px; border:1px solid black;">R</th><th style="padding:8px; border:1px solid black;">I</th><th style="padding:8px; border:1px solid black;">A</th><th style="padding:8px; border:1px solid black;">S</th><th style="padding:8px; border:1px solid black;">E</th><th style="padding:8px; border:1px solid black;">C</th><th style="padding:8px; border:1px solid black; background:#f0f0f0;">Dominan</th>`;
+        } else if (tesType === 'T02') {
+          thHtml = `<th style="padding:8px; border:1px solid black;">Ling</th><th style="padding:8px; border:1px solid black;">Log</th><th style="padding:8px; border:1px solid black;">Spas</th><th style="padding:8px; border:1px solid black;">Kin</th><th style="padding:8px; border:1px solid black;">Mus</th><th style="padding:8px; border:1px solid black;">Inter</th><th style="padding:8px; border:1px solid black;">Intra</th><th style="padding:8px; border:1px solid black;">Nat</th><th style="padding:8px; border:1px solid black;">Eks</th><th style="padding:8px; border:1px solid black; background:#f0f0f0;">Dominan</th>`;
+        } else if (tesType === 'T03') {
+          thHtml = `<th style="padding:8px; border:1px solid black;">Visual</th><th style="padding:8px; border:1px solid black;">Auditori</th><th style="padding:8px; border:1px solid black;">Kinestetik</th><th style="padding:8px; border:1px solid black; background:#f0f0f0;">Dominan</th>`;
+        } else if (tesType === 'T04') {
+          thHtml = `<th style="padding:8px; border:1px solid black;">Keterbukaan</th><th style="padding:8px; border:1px solid black;">Kehati-hatian</th><th style="padding:8px; border:1px solid black;">Ekstraversi</th><th style="padding:8px; border:1px solid black;">Mudah Bersepakat</th><th style="padding:8px; border:1px solid black;">Ketidakstabilan Emosi</th><th style="padding:8px; border:1px solid black; background:#f0f0f0;">Dominan</th>`;
+        } else if (tesType === 'T05') {
+          thHtml = `<th style="padding:8px; border:1px solid black;">Manajemen Waktu</th><th style="padding:8px; border:1px solid black;">Motivasi Belajar</th><th style="padding:8px; border:1px solid black;">Fokus Belajar</th><th style="padding:8px; border:1px solid black;">Regulasi Diri</th><th style="padding:8px; border:1px solid black;">Kontrol Kecemasan</th><th style="padding:8px; border:1px solid black; background:#f0f0f0;">Kategori</th>`;
+        }
+
+        // Loop Data Siswa
+        let trHtml = '';
+        siswaDiKelas.forEach((s, idx) => {
+          let nisnTarget = String(s[3]).trim(); 
+          let namaTarget = String(s[2]).trim().toLowerCase(); // Cadangan pencocokan
+          let jk = (s[4] === 'Laki-laki' || s[4] === 'L' || s[4] === 'l') ? 'L' : 'P';
+          
+          // SUPER MATCHING: Cari berdasarkan NISN, jika gagal otomatis cari pakai Nama Lengkap
+          let hasil = arrayMergedHasil.find(r => 
+            String(r[0]).trim() === nisnTarget || 
+            String(r[1]).trim().toLowerCase() === namaTarget
+          ) || [];
+          
+          let tdData = '';
+          if (tesType === 'all') {
+            tdData = `
+              <td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[13])}</td>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[23])}</td>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[27])}</td>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[33])}</td>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[40])}</td>`;
+          } else if (tesType === 'T01') {
+            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[7])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[8])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[9])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[10])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[11])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[12])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(hasil[13])}</td>`;
+          } else if (tesType === 'T02') {
+            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[14])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[15])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[16])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[17])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[18])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[19])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[20])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[21])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[22])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(hasil[23])}</td>`;
+          } else if (tesType === 'T03') {
+            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[24])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[25])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[26])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(hasil[27])}</td>`;
+          } else if (tesType === 'T04') {
+            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[28])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[29])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[30])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[31])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[32])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(hasil[33])}</td>`;
+          } else if (tesType === 'T05') {
+            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[34])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[35])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[36])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[37])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[38])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(hasil[40])}</td>`;
+          }
+
+          trHtml += `
+            <tr>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${idx+1}</td>
+              <td style="padding:6px; border:1px solid black;">${s[2]}</td>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${nisnTarget}</td>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${jk}</td>
+              ${tdData}
+            </tr>`;
+        });
+
+        // Info Instrumen
+        let infoInstrumen = '';
+        if(tesType !== 'all') {
+          let dataTes = window.cacheMasterTes.find(t => t[0] === tesType);
+          if(dataTes) {
+            infoInstrumen = `
+              <div style="margin-top: 20px; font-size: 11px; text-align: justify; border: 1px dashed black; padding: 10px; background: #fafafa;">
+                <b>Keterangan Instrumen (${dataTes[1]}):</b> ${dataTes[2]}
+              </div>`;
+          }
+        }
+
+        // Kop Surat
+        const sek = sessionData.profilSekolah;
+        // Kosongkan jika logo tidak ada di database (tidak pakai logo bawaan/sembarang)
+        const logoKiri = sek[9] && sek[9].length > 5 ? sek[9] : '';
+        const logoKanan = sek[10] && sek[10].length > 5 ? sek[10] : '';
+        const logoKiriHTML = logoKiri
+          ? `<img src="${logoKiri}" style="max-width:70px;max-height:70px;object-fit:contain;" onerror="this.style.display='none'">`
+          : '';
+        const logoKananHTML = logoKanan
+          ? `<img src="${logoKanan}" style="max-width:70px;max-height:70px;object-fit:contain;" onerror="this.style.display='none'">`
+          : '';
+
+        // 4. JUDUL SESUAI NAMA TES
+        const namaTesMap = {
+          "T01": "MINAT KARIR (RIASEC)",
+          "T02": "KECERDASAN MAJEMUK",
+          "T03": "GAYA BELAJAR",
+          "T04": "KEPRIBADIAN",
+          "T05": "KEBIASAAN BELAJAR"
+        };
+        let judulLaporan = tesType === 'all' ? "REKAPITULASI HASIL ASESMEN KESELURUHAN" : `REKAPITULASI HASIL ASESMEN ${namaTesMap[tesType]}`;
+
+        // 5. TANGGAL REAL-TIME
+        const tglSekarang = new Date();
+        const bulanIndo = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+        const formatTanggalCetak = `${tglSekarang.getDate()} ${bulanIndo[tglSekarang.getMonth()]} ${tglSekarang.getFullYear()}`;
+
+        const printContainer = document.getElementById("print-container");
+
+        printContainer.innerHTML = `
+          <div class="print-page" style="font-family: var(--font-cetak); color: black; line-height: 1.4; font-size: 12px;">
+            <div style="display: flex; align-items: center; border-bottom: 4px double black; padding-bottom: 10px; margin-bottom: 15px; text-align: center;">
+              <div style="width:70px;flex:0 0 70px;text-align:center;">${logoKiriHTML}</div>
+              <div style="flex-grow: 1; line-height: 1.2;">
+                <div style="font-size: 14px;">${sek[0].toUpperCase()}</div>
+                <div style="font-size: 14px;">${sek[1].toUpperCase()}</div>
+                <div style="font-size: 14px;">${((window.SUPERAPP_IDENTITAS || {}).header3 || '').toUpperCase()}</div>
+                <div style="font-size: 18px; font-weight: bold; margin: 4px 0;">${sek[2].toUpperCase()}</div>
+                <div style="font-size: 13px; font-weight: bold;">${sek[3].toUpperCase()}</div>
+                <!-- Tambahan Alamat Sekolah -->
+                <div style="font-size: 11px; font-style: italic; margin-top: 2px;">${formatAlamatDuaBaris(sek[4])[0]}</div>
+                <div style="font-size: 11px; font-style: italic;">${formatAlamatDuaBaris(sek[4])[1]}</div>
+                <div style="font-size: 11px; font-style: italic;">${(window.SUPERAPP_IDENTITAS || {}).alamat2 || ''}</div>
+              </div>
+              <div style="width:70px;flex:0 0 70px;text-align:center;">${logoKananHTML}</div>
+            </div>
+
+            <h3 style="text-align:center; font-size:14px; text-transform:uppercase; margin-bottom:15px;">${judulLaporan}</h3>
+            
+            <div style="margin-bottom: 25px; font-weight:bold; text-align: center; text-transform: uppercase;">
+              TAHUN AJARAN: ${sek[5]} (${sek[6]}) &nbsp;&nbsp;|&nbsp;&nbsp; KELAS: ${kls}
+            </div>
+
+            <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 11px;">
+              <thead>
+                <tr style="background: #e0e0e0; -webkit-print-color-adjust: exact; print-color-adjust: exact; text-align:center;">
+                  <th style="padding:8px; border:1px solid black; width: 3%;">No</th>
+                  <th style="padding:8px; border:1px solid black; width: 22%;">Nama Lengkap</th>
+                  <th style="padding:8px; border:1px solid black; width: 10%;">NISN</th>
+                  <th style="padding:8px; border:1px solid black; width: 5%;">L/P</th>
+                  ${thHtml}
+                </tr>
+              </thead>
+              <tbody>${trHtml}</tbody>
+            </table>
+            
+            ${infoInstrumen}
+
+            <div style="width: 100%; margin-top: 30px; display: flex; justify-content: flex-end; page-break-inside: avoid; text-align: center;">
+              <div style="width: 250px; font-size: 12px;">
+                <p>${SUPERAPP_KOTA()}, ${formatTanggalCetak}</p>
+                <p>Guru Bimbingan dan Konseling,</p>
+                <p style="margin-top: 60px; font-weight: bold; text-decoration: underline;">${sessionData.nama}</p>
+                <p>NIP. ${sessionData.nisn_nip}</p>
+              </div>
+            </div>
+          </div>
+        `;
+
+        proAlert.close();
+        setTimeout(() => { 
+          window.print(); 
+          // Reset kembali ke portrait agar cetakan lain tidak ikut landscape
+          setPrintOrientation('portrait'); 
+        }, 800);
+
+      } catch (error) {
+        console.error(error);
+        proAlert.fire('Error', 'Gagal memproses pembuatan tabel PDF.', 'error');
+      }
+    }
+	
+	// Tambahkan ini di bagian bawah fungsi appLogin atau di dalam window.onload
+	// Agar nama sekolah langsung terisi saat aplikasi dibuka pertama kali
+	async function loadSchoolHeader() {
+	  const dataSekolah = await fetchData('Profil_Sekolah');
+	  if (dataSekolah.length > 0) {
+		const namaSekolah = dataSekolah[0][2]; // Kolom ke-3 adalah Nama Sekolah
+		document.getElementById("login-school-name").innerText = namaSekolah;
+	  }
+	}
+
+	// Jalankan fungsi ini saat aplikasi pertama kali dimuat
+	// ---------------------------------------------------------
+    // PEMULIHAN SESI: kalau ada sesi tersimpan di localStorage,
+    // langsung masuk dashboard tanpa perlu login ulang. Identitas
+    // tersimpan tetap dicocokkan ke data guru/siswa TERBARU dari
+    // server (bukan password) -- kalau akunnya sudah dihapus/diubah,
+    // otomatis diarahkan kembali ke halaman login.
+    // ---------------------------------------------------------
+    async function cobaPulihkanSesi() {
+      const saved = ambilSesiLocal();
+      if (!saved || !saved.role) { await loadSchoolHeader(); return; }
+
+      proAlert.fire({ title: 'Memuat Sesi...', text: 'Menyambungkan kembali ke akun Anda.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      try {
+        const [dataGuru, dataSiswa, dataSekolah, dataSoal, dataMentah, dataHasil, dataInter] = await Promise.all([
+          fetchData('Akun_Guru'), fetchData('Master_Siswa'), fetchData('Profil_Sekolah'), fetchData('Bank_Soal'), fetchData('Jawaban_Mentah'), fetchData('Rekap_Hasil_Akhir'), fetchData('Norma_Interpretasi')
+        ]);
+
+        if (dataSekolah.length > 0) {
+          sessionData.profilSekolah = dataSekolah[0];
+          sessionData.ta = dataSekolah[0][5]; sessionData.sem = dataSekolah[0][6];
+          document.getElementById("header-school-name").innerText = dataSekolah[0][2];
+          document.getElementById("login-school-name").innerText = dataSekolah[0][2];
+        }
+        cacheBankSoal = dataSoal; cacheMentah = dataMentah; cacheHasil = dataHasil; cacheInterpretasi = dataInter;
+
+        let ditemukan = false;
+        if (saved.role === 'guru') {
+          const guru = dataGuru.find(r => r[3] == saved.nisn_nip);
+          if (guru) {
+            sessionData.role = 'guru'; sessionData.nama = guru[2]; sessionData.nisn_nip = guru[3];
+            dataSiswa.forEach(s => sessionData.listKelas.add(s[5]));
+            document.getElementById("page-login").style.display = "none"; document.getElementById("page-login").classList.remove("active");
+            document.getElementById("app-header").style.display = "flex";
+            setupGuruDashboard();
+            ditemukan = true;
+          }
+        } else if (saved.role === 'siswa') {
+          const siswa = dataSiswa.find(r => r[3] == saved.nisn_nip);
+          if (siswa) {
+            sessionData.role = 'siswa'; sessionData.nama = siswa[2]; sessionData.nisn_nip = siswa[3]; sessionData.jk = siswa[4]; sessionData.kelas = siswa[5];
+            document.getElementById("page-login").style.display = "none"; document.getElementById("page-login").classList.remove("active");
+            document.getElementById("app-header").style.display = "flex";
+            setupSiswaDashboard();
+            ditemukan = true;
+          }
+        }
+
+        if (!ditemukan) { hapusSesiLocal(); }
+        proAlert.close();
+      } catch (e) {
+        hapusSesiLocal();
+        proAlert.close();
+      }
+    }
+
+    // Jalankan fungsi ini saat aplikasi pertama kali dimuat
+    window.onload = cobaPulihkanSesi;

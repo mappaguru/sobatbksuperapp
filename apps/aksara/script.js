@@ -1,0 +1,10389 @@
+// ==========================================
+        // CONFIGURATION
+        // ==========================================
+        // URL Edge Function Supabase (aksara-api) -- backend BARU untuk hampir semua data.
+        const AKSARA_API_URL = SUPERAPP_CONFIG.fn("aksara-api");
+
+        // URL Apps Script LAMA -- SENGAJA masih dipakai, HANYA untuk upload berkas PDF
+        // ke Google Drive (action: 'uploadBerkas'). Semua action lain sudah pindah ke atas.
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwQYpTvBPenGltffao7waUrkVsi53Oy7cYW0YOqjNMAOJ_XcHkI6KiV0ABsBXFCneJV/exec"; 
+        // ==========================================
+
+        const { useState, useEffect, useRef } = React;
+
+        // --- ICONS ---
+        const IconBase = ({ children, size = 24, className = "" }) => (<svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>);
+        const Plus = (props) => <IconBase {...props}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></IconBase>;
+        const Trash2 = (props) => <IconBase {...props}><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></IconBase>;
+        const Edit = (props) => <IconBase {...props}><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></IconBase>;
+        const Eye = (props) => <IconBase {...props}><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></IconBase>;
+        const EyeOff = (props) => <IconBase {...props}><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></IconBase>;
+        const Printer = (props) => <IconBase {...props}><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></IconBase>;
+        const Search = (props) => <IconBase {...props}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></IconBase>;
+        const LayoutDashboard = (props) => <IconBase {...props}><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></IconBase>;
+        const FileWarning = (props) => <IconBase {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><path d="M12 9v4"/><path d="M12 17h.01"/></IconBase>;
+        const FileSignature = (props) => <IconBase {...props}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></IconBase>;
+        const Mail = (props) => <IconBase {...props}><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></IconBase>;
+        const FileCheck = (props) => <IconBase {...props}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><path d="m9 15 2 2 4-4"/></IconBase>;
+        const X = (props) => <IconBase {...props}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></IconBase>;
+        const Save = (props) => <IconBase {...props}><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></IconBase>;
+        const ArrowLeft = (props) => <IconBase {...props}><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></IconBase>;
+        const Building2 = (props) => <IconBase {...props}><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></IconBase>;
+        const Menu = (props) => <IconBase {...props}><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></IconBase>;
+        const RotateCcw = (props) => <IconBase {...props}><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></IconBase>;
+        const ChevronLeft = (props) => <IconBase {...props}><polyline points="15 18 9 12 15 6"/></IconBase>;
+        const ChevronRight = (props) => <IconBase {...props}><polyline points="9 18 15 12 9 6"/></IconBase>;
+		const ChevronDown = (props) => <IconBase {...props}><polyline points="6 9 12 15 18 9"/></IconBase>;
+        const SidebarOpen = (props) => <IconBase {...props}><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/></IconBase>;
+        const Cloud = (props) => <IconBase {...props}><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></IconBase>;
+        const MessageCircle = (props) => <IconBase {...props}><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></IconBase>;
+        const History = (props) => <IconBase {...props}><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></IconBase>;
+        const BarChart2 = (props) => <IconBase {...props}><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></IconBase>;
+        const Download = (props) => <IconBase {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></IconBase>;
+        const LogOut = (props) => <IconBase {...props}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></IconBase>;
+        const User = (props) => <IconBase {...props}><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></IconBase>;
+        const Lock = (props) => <IconBase {...props}><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></IconBase>;
+        const Briefcase = (props) => <IconBase {...props}><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></IconBase>;
+        const ClipboardList = (props) => <IconBase {...props}><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></IconBase>;
+        const Share = (props) => <IconBase {...props}><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></IconBase>;
+        const ShieldCheck = (props) => <IconBase {...props}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></IconBase>;
+		const Users = (props) => <IconBase {...props}><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></IconBase>;
+		const UserCheck = (props) => <IconBase {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/></IconBase>;
+        const UserMinus = (props) => <IconBase {...props}><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="23" y1="11" x2="17" y2="11"></line></IconBase>;
+		const Info = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></IconBase>;
+		const AlertTriangle = (props) => <IconBase {...props}><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></IconBase>;
+		const BookOpen = (props) => <IconBase {...props}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></IconBase>;
+		const Calendar = (props) => <IconBase {...props}><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></IconBase>;
+		const Filter = (props) => <IconBase {...props}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></IconBase>;
+		const PieChart = (props) => <IconBase {...props}><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></IconBase>;
+		const Sparkles = (props) => <IconBase {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></IconBase>;
+		const Monitor = (props) => <IconBase {...props}><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></IconBase>;
+		const ArrowUp = (props) => <IconBase {...props}><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></IconBase>;
+        const ArrowDown = (props) => <IconBase {...props}><line x1="12" y1="5" x2="12" y2="19"/><polyline points="19 12 12 19 5 12"/></IconBase>;
+		// --- IKON TAMBAHAN UNTUK FITUR TRACKING ---
+		const Archive = (props) => <IconBase {...props}><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></IconBase>;
+		const Inbox = (props) => <IconBase {...props}><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></IconBase>;
+		const Send = (props) => <IconBase {...props}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></IconBase>;
+		const SearchCode = (props) => <IconBase {...props}><path d="m13 13.5 2-2.5-2-2.5"/><path d="m21 21-4.3-4.3"/><circle cx="11" cy="11" r="8"/><path d="m9 8.5-2 2.5 2 2.5"/></IconBase>;
+		const Clock = (props) => <IconBase {...props}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></IconBase>;
+
+        // --- LOADING OVERLAY (EFEK SURAT TERBANG) ---
+        function LoadingOverlay({ message }) {
+            return (
+                <div className="fixed inset-0 bg-slate-900/70 backdrop-blur-md z-[150] flex flex-col items-center justify-center text-white">
+                    <div className="relative w-32 h-32 flex items-center justify-center mb-2">
+                        {/* Efek Awan / Cahaya di belakang Pesawat */}
+                        <div className="absolute inset-0 bg-blue-500/20 rounded-full blur-[30px] animate-pulse"></div>
+                        {/* Ikon Pesawat Kertas Terbang */}
+                        <Send size={56} className="text-blue-400 animate-fly-mail drop-shadow-[0_0_15px_rgba(96,165,250,0.6)]" strokeWidth={1.5} />
+                    </div>
+                    <p className="font-black text-lg tracking-widest uppercase animate-pulse text-blue-100 drop-shadow-md">{message}</p>
+                </div>
+            );
+        }
+		
+		// --- LOGIN VIEW (SPLIT SCREEN MODERN) ---
+        function LoginView({ onLogin }) {
+            const [username, setUsername] = useState('');
+            const [password, setPassword] = useState('');
+            const [showPass, setShowPass] = useState(false);
+            const [error, setError] = useState('');
+            const [isLoading, setIsLoading] = useState(false);
+
+            const handleLogin = async (e) => {
+                e.preventDefault();
+                setError('');
+                setIsLoading(true);
+
+                try {
+                    // MENGIRIM PERMINTAAN LOGIN KE SERVER (SUPABASE EDGE FUNCTION)
+                    const response = await fetch(AKSARA_API_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            action: 'login',
+                            payload: { username, password }
+                        })
+                    });
+                    const result = await response.json();
+
+                    if (result.status === 'success') {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Berhasil Masuk!',
+                            text: `Selamat datang, ${result.user.nama || result.user.username}`,
+                            timer: 1500,
+                            showConfirmButton: false
+                        }).then(() => {
+                            onLogin(result.user);
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Login Gagal',
+                            text: result.message || 'Username atau Password Salah!'
+                        });
+                        setError(result.message || 'Username atau Password Salah!');
+                    }
+                } catch (err) {
+                    setError('Gagal terhubung ke server. Pastikan internet lancar.');
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+
+            // Fungsi Info Pop-Up (Hanya untuk tampilan HP)
+            const showInfoModal = () => {
+                Swal.fire({
+                    title: 'Informasi Aplikasi',
+                    html: `
+                        <div class="text-left text-sm space-y-3">
+                            <p><strong>AKSARA-PRO</strong> dirancang khusus untuk mempermudah Staf TU dan Guru Bimbingan dan Konseling dalam mengelola persuratan dan administrasi.</p>
+                            <p class="font-bold border-b pb-1 mt-4">Cara Penggunaan:</p>
+                            <ul class="list-decimal pl-5 space-y-1">
+                                <li>Masukkan <strong>Username</strong> dan <strong>Password</strong>.</li>
+                                <li>Pilih jenis layanan di menu sebelah kiri (Jenis Surat).</li>
+                                <li>Isi form yang disediakan masing-masing surat. Nama siswa dapat dicari otomatis.</li>
+                                <li>Klik <strong>Simpan</strong>, lalu gunakan tombol <strong>Cetak PDF</strong>.</li>
+                            </ul>
+                        </div>
+                    `,
+                    icon: 'info',
+                    confirmButtonText: 'Tutup',
+                    confirmButtonColor: '#3b82f6'
+                });
+            };
+
+            return (
+                <div className="min-h-screen w-full flex bg-slate-50 font-sans">
+                    {isLoading && <LoadingOverlay message="Tunggu Yah..." />}
+                    
+                    {/* BAGIAN KIRI: INFO & BRANDING (Hanya Tampil di Layar Besar/Laptop) */}
+                    <div className="hidden lg:flex lg:w-[55%] xl:w-[60%] bg-gradient-to-br from-blue-900 via-indigo-900 to-slate-900 relative flex-col justify-between p-12 overflow-hidden text-white shadow-[inset_-20px_0_40px_rgba(0,0,0,0.1)]">
+                        {/* Efek Cahaya Dekoratif */}
+                        <div className="absolute top-[-20%] left-[-10%] w-[70%] h-[70%] bg-blue-500/20 rounded-full blur-[120px] pointer-events-none"></div>
+                        <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-purple-500/20 rounded-full blur-[100px] pointer-events-none"></div>
+                        
+                        {/* Tekstur Pattern (Opsional) */}
+                        <div className="absolute inset-0 bg-[url('https://source.unsplash.com/random/1920x1080/?abstract,geometric')] bg-cover opacity-5 mix-blend-overlay pointer-events-none"></div>
+
+                        {/* Konten Kiri Atas - Logo & Tagline */}
+						<div className="relative z-10 animate-fade-in-up">
+							<div className="flex items-center gap-3 mb-8">
+								
+								{/* --- UBAH BAGIAN INI UNTUK LOGO DESKTOP --- */}
+								<div className="w-24 h-30 bg-white/10 backdrop-blur-md rounded-2xl flex items-center justify-center border border-white/20 shadow-lg overflow-hidden">
+									<img 
+										data-identitas-src="logo" src="" 
+										alt="Logo Aksara" 
+										className="w-full h-full object-contain p-1" 
+									/>
+								</div>
+								{/* ----------------------------------------- */}
+
+								<div>
+									<h1 className="text-3xl font-black tracking-tight text-white leading-none">AKSARA<span className="text-blue-400">-PRO</span></h1>
+									<p className="text-[11px] text-blue-200 mt-1 font-bold tracking-[0.2em] uppercase">Aplikasi Persuratan <span data-identitas="nama"></span></p>
+								</div>
+							</div>
+                            <h2 className="text-4xl xl:text-5xl font-extrabold leading-tight mb-6 tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-blue-200">
+                                Mudahkan Langkah,<br/>Rapikan Administrasi Persuratan.
+                            </h2>
+                            <p className="text-blue-100/80 text-lg max-w-lg mb-12 leading-relaxed">
+                                Asisten digital untuk kelancaran tata usaha Sekolah dan persuratan Bimbingan dan Konseling. Buat, lacak, dan cetak berbagai dokumen persuratan siswa tanpa repot, di mana saja dan kapan saja.
+                            </p>
+
+                            {/* Fitur Utama / Cara Penggunaan (Grid) */}
+                            <div className="grid grid-cols-2 gap-6 max-w-2xl">
+                                <div className="bg-white/5 backdrop-blur-sm border border-white/10 p-5 rounded-2xl">
+                                    <div className="bg-blue-500/20 w-10 h-10 rounded-xl flex items-center justify-center mb-4 border border-blue-400/30">
+                                        <ShieldCheck size={20} className="text-blue-300"/>
+                                    </div>
+                                    <h3 className="font-bold text-white text-sm mb-1">Aman & Terpusat</h3>
+                                    <p className="text-xs text-blue-100/60 leading-relaxed">Semua data tersimpan otomatis di Cloud. Tidak ada lagi dokumen kertas yang hilang.</p>
+                                </div>
+                                <div className="bg-white/5 backdrop-blur-sm border border-white/10 p-5 rounded-2xl">
+                                    <div className="bg-purple-500/20 w-10 h-10 rounded-xl flex items-center justify-center mb-4 border border-purple-400/30">
+                                        <Sparkles size={20} className="text-purple-300"/>
+                                    </div>
+                                    <h3 className="font-bold text-white text-sm mb-1">AI-Powered</h3>
+                                    <p className="text-xs text-blue-100/60 leading-relaxed">Dilengkapi fitur Sulap AI untuk merangkai kalimat baku dan Radar Prediksi Risiko siswa.</p>
+                                </div>
+                                <div className="bg-white/5 backdrop-blur-sm border border-white/10 p-5 rounded-2xl">
+                                    <div className="bg-emerald-500/20 w-10 h-10 rounded-xl flex items-center justify-center mb-4 border border-emerald-400/30">
+                                        <Printer size={20} className="text-emerald-300"/>
+                                    </div>
+                                    <h3 className="font-bold text-white text-sm mb-1">Cetak Instan</h3>
+                                    <p className="text-xs text-blue-100/60 leading-relaxed">Generate Berita Acara, Undangan, dan Surat Skorsing ke dalam format cetak PDF.</p>
+                                </div>
+                                <div className="bg-white/5 backdrop-blur-sm border border-white/10 p-5 rounded-2xl">
+                                    <div className="bg-amber-500/20 w-10 h-10 rounded-xl flex items-center justify-center mb-4 border border-amber-400/30">
+                                        <MessageCircle size={20} className="text-amber-300"/>
+                                    </div>
+                                    <h3 className="font-bold text-white text-sm mb-1">Integrasi WA</h3>
+                                    <p className="text-xs text-blue-100/60 leading-relaxed">Kirim pemberitahuan dan surat panggilan langsung ke nomor WhatsApp Orang Tua.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* BAGIAN KANAN: AREA LOGIN (Tampil Full di HP, Tampil Kanan di Laptop) */}
+                    <div className="w-full lg:w-[45%] xl:w-[40%] flex items-center justify-center p-6 sm:p-12 relative bg-white lg:bg-slate-50">
+                        
+                        {/* Tombol Info (Hanya Muncul di HP, Karena di Laptop Infonya Ada di Kiri) */}
+                        <button type="button" onClick={showInfoModal} className="lg:hidden absolute top-6 right-6 text-slate-400 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 p-2.5 rounded-full transition-colors shadow-sm" title="Informasi Aplikasi">
+                            <Info size={22} />
+                        </button>
+
+                       <div className="w-full max-w-[400px] animate-fade-in-up">
+							{/* Header Form Kanan */}
+							<div className="text-center mb-8 lg:text-left">
+								
+								{/* --- UBAH BAGIAN INI UNTUK LOGO MOBILE --- */}
+								<div className="lg:hidden w-24 h-25 mx-auto mb-4 bg-white rounded-2xl flex items-center justify-center shadow-lg shadow-blue-500/30 overflow-hidden border border-slate-100">
+									<img 
+										data-identitas-src="logo" src="" 
+										alt="Logo Aksara" 
+										className="w-full h-full object-contain p-2" 
+									/>
+								</div>
+								{/* ---------------------------------------- */}
+
+								<h2 className="text-3xl font-black text-slate-800 mb-2">AKSARA PRO</h2>
+								<p className="text-sm text-slate-500 font-medium">Silakan masukkan username dan password akun Anda untuk mengelola data hari ini.</p>
+							</div>
+
+                            {error && <div className="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-r-lg text-sm mb-6 flex items-center gap-3"><AlertTriangle size={18} className="shrink-0"/> {error}</div>}
+                            
+                            <form onSubmit={handleLogin} className="space-y-5">
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-1.5 ml-1">Username / Akun anda</label>
+                                    <div className="relative group">
+                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                            <User className="h-5 w-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
+                                        </div>
+                                        <input type="text" value={username} onChange={e => setUsername(e.target.value)} className="w-full pl-11 pr-4 py-3.5 bg-slate-100/50 border border-slate-200 rounded-2xl focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-slate-700 font-semibold" placeholder="Contoh: Pak Hasratul" required />
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <label className="block text-sm font-bold text-slate-700 mb-1.5 ml-1">Password</label>
+                                    <div className="relative group">
+                                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                                            <Lock className="h-5 w-5 text-slate-400 group-focus-within:text-blue-600 transition-colors" />
+                                        </div>
+                                        <input type={showPass ? "text" : "password"} value={password} onChange={e => setPassword(e.target.value)} className="w-full pl-11 pr-12 py-3.5 bg-slate-100/50 border border-slate-200 rounded-2xl focus:bg-white focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500 outline-none transition-all text-slate-700 font-semibold" placeholder="••••••••" required />
+                                        <button type="button" onClick={() => setShowPass(!showPass)} className="absolute inset-y-0 right-0 pr-4 flex items-center text-slate-400 hover:text-slate-600 focus:outline-none">
+                                            {showPass ? <EyeOff size={20}/> : <Eye size={20}/>}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div className="pt-4">
+                                    <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-black text-lg py-4 rounded-2xl shadow-lg shadow-blue-500/30 transform hover:-translate-y-1 transition-all duration-300 flex items-center justify-center gap-2">
+                                        Masuk Aksara <ArrowLeft size={20} className="rotate-180" />
+                                    </button>
+								{/* TOMBOL LACAK BERKAS PUBLIK (NO LOGIN REQUIRED) */}
+								<div className="mt-8 relative group">
+									<div className="absolute inset-0 bg-gradient-to-r from-emerald-400 to-teal-500 rounded-2xl blur opacity-25 group-hover:opacity-50 transition duration-500"></div>
+									<button type="button" onClick={() => {
+										Swal.fire({
+											title: '<span class="text-xl font-black text-slate-800 uppercase tracking-widest">Lacak Berkas</span>',
+											html: `
+												<div class="text-left mt-2">
+													<p class="text-sm text-slate-500 font-medium mb-4 text-center">Masukkan Nomor Resi / Tiket Lacak untuk melihat progres surat Anda.</p>
+													<div class="relative">
+														<div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+															<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-slate-400"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+														</div>
+														<input type="text" id="inputResi" class="w-full pl-12 pr-4 py-4 bg-slate-50 border border-slate-200 rounded-2xl focus:bg-white focus:ring-4 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all text-slate-800 font-black text-lg text-center uppercase tracking-widest" placeholder="NO. RESI / NO. HP PENGIRIM" autocomplete="off" />
+													</div>
+												</div>
+											`,
+											showCancelButton: true,
+											confirmButtonText: 'Cek Status',
+											cancelButtonText: 'Batal',
+											confirmButtonColor: '#10b981',
+											cancelButtonColor: '#94a3b8',
+											customClass: { popup: 'rounded-[2rem]', confirmButton: 'rounded-xl px-8 font-bold', cancelButton: 'rounded-xl px-6 font-bold' },
+											preConfirm: () => {
+												const resi = document.getElementById('inputResi').value.trim();
+												if (!resi) {
+													Swal.showValidationMessage('Nomor Resi wajib diisi!');
+													return false;
+												}
+												return resi;
+											}
+										}).then((result) => {
+											if (result.isConfirmed) {
+												const resiStr = result.value.toUpperCase();
+												
+												// 1. Tampilkan Loading
+												Swal.fire({
+													title: 'Melacak Berkas...',
+													html: `Memindai arsip digital untuk Resi: <b>${resiStr}</b>`,
+													allowOutsideClick: false,
+													didOpen: () => { Swal.showLoading(); }
+												});
+
+												// 2. Hubungi Backend untuk Tarik Data
+												fetch(AKSARA_API_URL)
+												.then(res => res.json())
+												.then(data => {
+													if (data.status === 'success') {
+														let found = null;
+                        
+														// --- FUNGSI DEWA PENJINAK NOMOR HP ---
+														const normalizePhone = (phone) => {
+															if (!phone) return '';
+															let p = String(phone).replace(/\D/g, ''); // Hapus semua huruf/simbol
+															if (p.startsWith('62')) return p.substring(2); // Buang 62
+															if (p.startsWith('0')) return p.substring(1);  // Buang 0
+															return p; // Sisakan angka intinya saja (Contoh: 8525925...)
+														};
+
+														// Cari di Surat Keluar dulu (Murni pakai No Resi)
+														if (data.data.suratKeluar) {
+															found = data.data.suratKeluar.find(item => String(item['No. Resi']).toUpperCase() === resiStr);
+														}
+														
+														// Kalau belum ketemu, cari di Surat Masuk (Berdasarkan No HP Pengirim)
+														if (!found && data.data.suratMasuk) {
+															const inputPhoneCore = normalizePhone(resiStr);
+															found = data.data.suratMasuk.find(item => {
+																const dbPhoneCore = normalizePhone(item['No. HP Pengirim']);
+																// Cocokkan angka intinya (syarat: minimal ada 6 digit agar tidak salah deteksi angka pendek)
+																return inputPhoneCore.length > 5 && dbPhoneCore === inputPhoneCore; 
+															});
+														}
+
+														// 3. Jika Data Ditemukan!
+														if (found) {
+															const isMasuk = !!found['Asal Instansi']; // Deteksi jenis tabel
+															const status = found['Status'] || '';
+															
+															// Urutan Proses Lacak
+															const stepsKeluar = ['PENGAJUAN', 'VERIFIKASI', 'PENOMORAN', 'SELESAI'];
+															const stepsMasuk = ['TEREGISTRASI', 'TUNGGU DISPOSISI', 'DALAM TINDAKAN', 'ARSIP'];
+															const steps = isMasuk ? stepsMasuk : stepsKeluar;
+															
+															let stepIdx = steps.indexOf(status);
+															if(stepIdx === -1) stepIdx = 3; 
+															
+															const tglFormat = formatDate(found['Tanggal Buat'] || found['Tanggal Terima']);
+															const title = found['Jenis Surat'] || found['Perihal'];
+															
+															// --- MENYUNTIKKAN NAMA PEMBAWA KHUSUS SURAT MASUK ---
+															let subtitle = found['Nama Pemohon'] || found['Asal Instansi'];
+															if (isMasuk && found['Nama Pembawa']) {
+																subtitle += ` <span class="ml-2 bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded-lg font-black tracking-widest text-[9px] uppercase shadow-sm border border-emerald-200"><i class="font-normal">Via:</i> ${found['Nama Pembawa']}</span>`;
+															}
+															
+															const linkPdf = found['Link PDF'];
+
+															// Tampilkan Bento Card Tracking
+															Swal.fire({
+																title: '<span class="text-xl font-black text-slate-800 uppercase tracking-widest">Detail Pelacakan</span>',
+																html: `
+																	<div class="text-left font-sans mt-2">
+																		<div class="bg-gradient-to-r from-blue-50 to-indigo-50 p-4 rounded-2xl border border-blue-100 mb-6 flex items-start gap-4 shadow-sm">
+																			<div class="w-12 h-12 bg-blue-600 text-white rounded-xl flex items-center justify-center shrink-0 shadow-md">
+																				<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path><path d="M16 13H8"></path><path d="M16 17H8"></path><path d="M10 9H8"></path></svg>
+																			</div>
+																			<div class="flex-1">
+																				<p class="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">Resi / Tiket: ${resiStr}</p>
+																				<h4 class="font-black text-slate-800 text-sm leading-tight">${title}</h4>
+																				<p class="text-xs text-slate-500 font-bold mt-1">${subtitle}</p>
+																			</div>
+																		</div>
+																		
+																		${(found['Keterangan'] || found['Tindak Lanjut']) ? `
+																		<div class="mb-5 bg-amber-50 border border-amber-200 p-3.5 rounded-xl shadow-sm flex items-start gap-3">
+																			<div class="text-amber-500 mt-0.5 bg-white rounded-full shadow-sm p-1">
+																				<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+																			</div>
+																			<div>
+																				<p class="text-[10px] font-black text-amber-700 uppercase tracking-widest mb-1">Catatan Admin / Petugas</p>
+																				<p class="text-xs text-amber-900 font-medium leading-snug">${found['Keterangan'] || found['Tindak Lanjut']}</p>
+																			</div>
+																		</div>
+																		` : ''}
+
+																		<p class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Perjalanan Berkas:</p>
+
+																		<div class="relative border-l-2 border-slate-200 ml-4 space-y-6 pb-2">
+																			<div class="relative pl-6">
+																				<div class="absolute -left-[9px] top-0.5 w-4 h-4 rounded-full ${stepIdx >= 0 ? 'bg-emerald-500 border-4 border-emerald-100 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-slate-200 border-4 border-white'}"></div>
+																				<h5 class="font-bold ${stepIdx >= 0 ? 'text-emerald-700' : 'text-slate-400'} text-sm">${steps[0]}</h5>
+																				${stepIdx === 0 ? `<div class="mt-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100 shadow-inner"><p class="text-[11px] text-slate-500 font-medium leading-relaxed">Berkas baru saja masuk ke sistem tata usaha.</p><p class="text-[10px] font-black text-slate-600 mt-1 uppercase">Update: ${tglFormat} | Jam: ${formatJam(found['Jam Update']) || '-'} WITA</p></div>` : ''}
+																			</div>
+																			<div class="relative pl-6">
+																				<div class="absolute -left-[9px] top-0.5 w-4 h-4 rounded-full ${stepIdx >= 1 ? 'bg-blue-500 border-4 border-blue-100 shadow-[0_0_8px_rgba(59,130,246,0.5)]' : 'bg-slate-200 border-4 border-white'}"></div>
+																				<h5 class="font-bold ${stepIdx >= 1 ? 'text-blue-700' : 'text-slate-400'} text-sm">${steps[1]}</h5>
+																				${stepIdx === 1 ? `<div class="mt-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100 shadow-inner"><p class="text-[11px] text-slate-500 font-medium leading-relaxed">Berkas sedang diverifikasi oleh petugas / pimpinan terkait.</p><p class="text-[10px] font-black text-slate-600 mt-1 uppercase">Update: ${tglFormat} | Jam: ${formatJam(found['Jam Update']) || '-'} WITA</p></div>` : ''}
+																			</div>
+																			<div class="relative pl-6">
+																				<div class="absolute -left-[9px] top-0.5 w-4 h-4 rounded-full ${stepIdx >= 2 ? 'bg-purple-500 border-4 border-purple-100 shadow-[0_0_8px_rgba(168,85,247,0.5)]' : 'bg-slate-200 border-4 border-white'}"></div>
+																				<h5 class="font-bold ${stepIdx >= 2 ? 'text-purple-700' : 'text-slate-400'} text-sm">${steps[2]}</h5>
+																				${stepIdx === 2 ? `<div class="mt-1.5 bg-slate-50 p-2.5 rounded-xl border border-slate-100 shadow-inner"><p class="text-[11px] text-slate-500 font-medium leading-relaxed">Sedang dalam proses pemberian nomor resmi / tindakan lanjutan.</p><p class="text-[10px] font-black text-slate-600 mt-1 uppercase">Update: ${tglFormat} | Jam: ${formatJam(found['Jam Update']) || '-'} WITA</p></div>` : ''}
+																			</div>
+																			<div class="relative pl-6">
+																				<div class="absolute -left-[9px] top-0.5 w-4 h-4 rounded-full ${stepIdx >= 3 ? 'bg-emerald-500 border-4 border-emerald-100 shadow-[0_0_8px_rgba(16,185,129,0.5)]' : 'bg-slate-200 border-4 border-white'}"></div>
+																				<h5 class="font-bold ${stepIdx >= 3 ? 'text-emerald-700' : 'text-slate-400'} text-sm">${steps[3]}</h5>
+																				${stepIdx >= 3 ? `<div class="mt-1.5 bg-emerald-50 p-2.5 rounded-xl border border-emerald-100 shadow-sm"><p class="text-[11px] text-emerald-700 font-bold leading-relaxed">Berkas telah selesai diproses sepenuhnya dan siap diambil!</p><p class="text-[10px] font-black text-emerald-600 mt-1 uppercase">Selesai Pada: ${tglFormat} | Jam: ${formatJam(found['Jam Update']) || '-'} WITA</p></div>` : ''}
+																			</div>
+																		</div>
+
+																		${linkPdf ? `
+																		<div class="mt-6 bg-gradient-to-br from-emerald-50 to-teal-50 p-5 rounded-[1.5rem] border border-emerald-100 text-center shadow-sm relative overflow-hidden">
+																			<div class="absolute right-0 top-0 w-24 h-24 bg-white opacity-40 rounded-full blur-xl pointer-events-none"></div>
+																			<p class="text-[11px] text-emerald-800 font-black mb-3 uppercase tracking-widest relative z-10">File Digital Tersedia</p>
+																			<a href="${linkPdf}" target="_blank" class="relative z-10 inline-flex items-center justify-center gap-2 bg-emerald-600 text-white font-black text-sm px-6 py-3.5 rounded-xl shadow-lg hover:bg-emerald-700 hover:shadow-emerald-500/30 transition-all transform hover:-translate-y-1 w-full">
+																				<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+																				Unduh Salinan Asli
+																			</a>
+																			<p class="text-[9px] text-emerald-600/80 mt-2.5 font-bold relative z-10">*Dokumen ini merupakan hasil scan resmi dari pihak sekolah.</p>
+																		</div>
+																		` : ''}
+																	</div>
+																`,
+																showConfirmButton: true,
+																confirmButtonText: 'Tutup Pengecekan',
+																confirmButtonColor: '#3b82f6',
+																customClass: { popup: 'rounded-[2.5rem]', confirmButton: 'rounded-xl px-8 font-bold py-3' }
+															});
+
+														} else {
+															// 4. Jika Resi Tidak Ditemukan
+															Swal.fire({
+																icon: 'error',
+																title: 'Resi Tidak Valid',
+																html: `Maaf, berkas dengan nomor resi <b>${resiStr}</b> tidak ditemukan. <br/><br/><span class="text-xs text-slate-500">Pastikan nomor resi yang diketik benar, atau hubungi pihak sekolah.</span>`,
+																confirmButtonColor: '#3b82f6',
+																customClass: { popup: 'rounded-[2rem]', confirmButton: 'rounded-xl font-bold' }
+															});
+														}
+													} else {
+														Swal.fire('Error', 'Gagal memuat data dari server.', 'error');
+													}
+												})
+												.catch(err => {
+													Swal.fire('Koneksi Gagal', 'Pastikan internet Anda stabil untuk terhubung ke pangkalan data sekolah.', 'error');
+												});
+											}
+										});
+									}} className="relative w-full bg-white border border-emerald-100 hover:border-emerald-300 text-emerald-700 font-black text-[15px] py-3.5 rounded-2xl shadow-sm transform hover:-translate-y-1 transition-all duration-300 flex items-center justify-center gap-2">
+										<SearchCode size={20} strokeWidth={2.5}/> Lacak Status Berkas Sekolah
+									</button>
+								</div>
+								{/* Footer Pencipta di Halaman Login */}
+								<div className="mt-10 pt-6 border-t border-slate-100 text-center animate-fade-in-up" style={{ animationDelay: '200ms' }}>
+									<p className="text-[11px] font-black text-slate-600 uppercase tracking-[2px] mb-1">
+										Muhammad Hasratul
+									</p>
+									<p className="text-[10px] font-bold text-slate-400">
+										Developer & Founder
+									</p>
+									<p className="text-[9px] text-slate-400 mt-2 italic">
+										© {new Date().getFullYear()} Mappaguru Online. Hak cipta dilindungi undang-undang.
+									</p>
+								</div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            )
+        }
+		
+		// --- KIOSK MODE VIP (RESEPSIONIS DIGITAL PREMIUM) ---
+        function KioskMode({ students, schoolData, onExit, letters, setLetters, currentUser }) {
+            const [view, setView] = useState('welcome');
+            const [tapCount, setTapCount] = useState(0);
+            const [formData, setFormData] = useState({ name: '', studentName: '', studentClass: '', instansi: '' });
+            const [searchQuery, setSearchQuery] = useState('');
+            const [filteredStudents, setFilteredStudents] = useState([]);
+            const [customPurpose, setCustomPurpose] = useState('');
+
+            // Fitur Sandi Rahasia Keluar (Menggunakan Pop-Up SweetAlert Premium)
+            const handleSecretTap = () => {
+                if (tapCount >= 4) {
+                    setTapCount(0);
+                    Swal.fire({
+                        title: '🔒 Mode Administrator',
+                        text: 'Masukkan PIN Rahasia Guru BK',
+                        input: 'password',
+                        inputPlaceholder: 'Ketik PIN...',
+                        showCancelButton: true,
+                        confirmButtonColor: '#3b82f6',
+                        cancelButtonColor: '#ef4444',
+                        confirmButtonText: 'Buka Sistem',
+                        cancelButtonText: 'Batal'
+                    }).then((result) => {
+                        if (result.value === "552211") { // Ganti 1234 dengan PIN yang sahabat inginkan
+                            onExit();
+                        } else if (result.value) {
+                            Swal.fire({ icon: 'error', title: 'Akses Ditolak!', text: 'PIN yang Anda masukkan salah.', showConfirmButton: false, timer: 2000 });
+                        }
+                    });
+                } else {
+                    setTapCount(prev => prev + 1);
+                    setTimeout(() => setTapCount(0), 2000);
+                }
+            };
+
+            const handleSearch = (e) => {
+                const val = e.target.value;
+                setSearchQuery(val);
+                if (val.length > 2) {
+                    setFilteredStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(val.toLowerCase())));
+                } else {
+                    setFilteredStudents([]);
+                }
+            };
+
+            const handleSelectStudent = (s) => {
+                setFormData({ ...formData, studentName: s['Nama Lengkap'], studentClass: s['Kelas'] });
+                setSearchQuery(s['Nama Lengkap']);
+                setFilteredStudents([]);
+            };
+
+            const handleSubmit = (purpose) => {
+                let pName = '', pClass = '';
+                if (view === 'form_siswa') {
+                    pName = formData.studentName; pClass = formData.studentClass;
+                } else if (view === 'form_ortu') {
+                    pName = `Ortu: ${formData.name}`; pClass = `Wali dr ${formData.studentName} (${formData.studentClass})`;
+                } else {
+                    pName = `Tamu: ${formData.name}`; pClass = formData.instansi;
+                }
+
+                // Kirim Gaib ke Spreadsheet dengan Tanda Tangan Guru Piket
+                const payload = {
+                    id: Date.now(), type: 'BUKU_TAMU',
+                    tanggal: new Date().toISOString().split('T')[0],
+                    waktuAcara: new Date().toLocaleTimeString('id-ID', {hour: '2-digit', minute:'2-digit'}),
+                    namaSiswa: pName, kelas: pClass, keperluan: purpose, createdBy: 'Resepsionis Kiosk',
+                    penandaTangan: currentUser.nama || currentUser.username, 
+                    jabatan: 'Guru BK / Konselor Piket',
+                    nipPenandaTangan: '-'
+                };
+
+                fetch(AKSARA_API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveLetter', payload }) });
+                if (setLetters && letters) { setLetters([payload, ...letters]); }
+
+                setView('success');
+                setTimeout(() => { setView('welcome'); setFormData({ name: '', studentName: '', studentClass: '', instansi: '' }); setSearchQuery(''); setCustomPurpose(''); }, 3000);
+            };
+
+            return (
+                <div className="fixed inset-0 z-[100] bg-[#020817] flex flex-col items-center justify-center p-4 md:p-8 text-white no-print select-none overflow-hidden font-sans">
+                    {/* EFEK CAHAYA AMBIENT (GLOWING ORBS) */}
+                    <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+                        <div className="absolute top-[-15%] left-[-10%] w-[50%] h-[50%] bg-blue-600/20 rounded-full blur-[120px] animate-[pulse_8s_ease-in-out_infinite]"></div>
+                        <div className="absolute bottom-[-10%] right-[-5%] w-[40%] h-[40%] bg-purple-600/20 rounded-full blur-[100px] animate-[pulse_10s_ease-in-out_infinite_reverse]"></div>
+                    </div>
+                    
+                    {/* BACKGROUND TEXTURE */}
+                    <div className="absolute inset-0 bg-[url('https://source.unsplash.com/random/1920x1080/?modern,architecture,interior')] bg-cover opacity-5 mix-blend-overlay pointer-events-none"></div>
+                    
+                    {/* HEADER KIOSK */}
+                    <div className="absolute top-8 left-0 right-0 flex justify-center z-20">
+                        <div onClick={handleSecretTap} className="cursor-pointer flex items-center gap-4 bg-white/5 backdrop-blur-xl px-8 py-3 rounded-full border border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.12)] hover:bg-white/10 transition-all duration-300 group">
+                            {/* Logo Sekolah Pintar */}
+                            <div className="w-12 h-12 rounded-full flex items-center justify-center overflow-hidden bg-white/20 group-hover:scale-110 transition-transform shadow-lg shadow-blue-500/30 border border-white/20">
+                                {schoolData?.logoKanan ? (
+                                    <img src={schoolData.logoKanan} alt="Logo" className="w-full h-full object-contain p-1 drop-shadow-md" />
+                                ) : (
+                                    <Building2 size={24} className="text-white" />
+                                )}
+                            </div>
+                            <div className="text-left">
+                                <h1 className="text-sm md:text-lg font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-400 uppercase">{schoolData.namaSekolah}</h1>
+                                <p className="text-[10px] md:text-xs text-blue-400 font-semibold tracking-[0.2em] uppercase">Buku Tamu Digital</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* MAIN CONTAINER KACA MEWAH */}
+                    <div className="w-full max-w-4xl bg-slate-900/60 backdrop-blur-2xl border border-slate-700/50 p-8 md:p-14 rounded-[2.5rem] shadow-[0_0_50px_rgba(0,0,0,0.5)] relative z-10 animate-fade-in-up">
+                        
+                        {/* VIEW 1: WELCOME */}
+                        {view === 'welcome' && (
+                            <div className="py-12 text-center">
+                                <h2 className="text-5xl md:text-6xl font-black mb-6 tracking-tight text-transparent bg-clip-text bg-gradient-to-br from-white via-slate-200 to-slate-500 drop-shadow-sm">Selamat Datang 👋</h2>
+                                <p className="text-xl md:text-2xl text-slate-400 mb-14 font-medium max-w-2xl mx-auto leading-relaxed">Pusat Layanan Terpadu Satu Pintu. Silakan isi daftar hadir mandiri Anda.</p>
+                                <button onClick={() => setView('role')} className="bg-white text-slate-900 hover:bg-blue-50 text-xl md:text-2xl font-black py-5 px-16 rounded-full shadow-[0_0_40px_rgba(255,255,255,0.2)] transform hover:scale-105 hover:-translate-y-1 transition-all duration-300 w-full md:w-auto flex items-center justify-center gap-3 mx-auto">
+                                    <span className="animate-bounce">👆</span> SENTUH UNTUK MULAI
+                                </button>
+                            </div>
+                        )}
+
+                        {/* VIEW 2: PILIH PERAN */}
+                        {view === 'role' && (
+                            <div className="animate-fade-in-up text-center">
+                                <h2 className="text-3xl font-bold mb-10 text-white tracking-wide">Pilih Identitas Anda</h2>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <button onClick={() => setView('form_siswa')} className="group relative bg-slate-800/50 hover:bg-blue-600/20 border border-slate-700 hover:border-blue-500/50 p-8 rounded-3xl cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col items-center gap-5">
+                                        <div className="w-20 h-20 rounded-2xl bg-slate-800 border border-slate-600 group-hover:bg-blue-500 group-hover:border-blue-400 flex items-center justify-center transition-colors shadow-inner"><User size={40} className="text-blue-400 group-hover:text-white transition-colors"/></div>
+                                        <span className="font-bold text-xl text-slate-300 group-hover:text-white transition-colors tracking-wide">SAYA SISWA</span>
+                                    </button>
+                                    
+                                    <button onClick={() => setView('form_ortu')} className="group relative bg-slate-800/50 hover:bg-emerald-600/20 border border-slate-700 hover:border-emerald-500/50 p-8 rounded-3xl cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col items-center gap-5">
+                                        <div className="w-20 h-20 rounded-2xl bg-slate-800 border border-slate-600 group-hover:bg-emerald-500 group-hover:border-emerald-400 flex items-center justify-center transition-colors shadow-inner"><Users size={40} className="text-emerald-400 group-hover:text-white transition-colors"/></div>
+                                        <span className="font-bold text-xl text-slate-300 group-hover:text-white transition-colors tracking-wide">ORANG TUA / WALI</span>
+                                    </button>
+                                    
+                                    <button onClick={() => setView('form_tamu')} className="group relative bg-slate-800/50 hover:bg-amber-600/20 border border-slate-700 hover:border-amber-500/50 p-8 rounded-3xl cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_20px_40px_rgba(0,0,0,0.4)] overflow-hidden flex flex-col items-center gap-5">
+                                        <div className="w-20 h-20 rounded-2xl bg-slate-800 border border-slate-600 group-hover:bg-amber-500 group-hover:border-amber-400 flex items-center justify-center transition-colors shadow-inner"><Briefcase size={40} className="text-amber-400 group-hover:text-white transition-colors"/></div>
+                                        <span className="font-bold text-xl text-slate-300 group-hover:text-white transition-colors tracking-wide">TAMU / INSTANSI</span>
+                                    </button>
+                                </div>
+                                <button onClick={() => setView('welcome')} className="mt-12 text-slate-500 font-bold hover:text-white text-lg transition-colors flex items-center justify-center gap-2 mx-auto"><ArrowLeft size={20}/> Kembali</button>
+                            </div>
+                        )}
+
+                        {/* VIEW 3: FORM SISWA */}
+                        {view === 'form_siswa' && (
+                            <div className="animate-fade-in-up">
+                                <h2 className="text-3xl font-bold mb-8 text-center text-blue-100">Halo Siswa! Siapa namamu?</h2>
+                                <div className="mb-8 relative max-w-2xl mx-auto">
+                                    <Search className="absolute left-6 top-5 text-slate-400" size={28}/>
+                                    <input type="text" value={searchQuery} onChange={handleSearch} placeholder="Ketik nama kamu di sini..." className="w-full pl-20 pr-6 py-5 text-xl bg-slate-950/50 border border-slate-600 text-white placeholder-slate-500 rounded-2xl outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all font-semibold shadow-inner" autoFocus />
+                                    {filteredStudents.length > 0 && (
+                                        <div className="absolute left-0 right-0 mt-3 bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto z-50 custom-scrollbar">
+                                            {filteredStudents.map((s, i) => (
+                                                <div key={i} onClick={() => handleSelectStudent(s)} className="p-5 hover:bg-blue-600 cursor-pointer border-b border-slate-700 text-white font-bold text-lg transition-colors">{s['Nama Lengkap']} <span className="text-slate-400 font-normal">({s['Kelas']})</span></div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                                {formData.studentName && (
+                                    <div className="animate-fade-in-up mt-10">
+                                        <p className="text-center text-blue-300 mb-6 font-bold text-lg tracking-wide uppercase">Pilih Keperluan Kehadiranmu:</p>
+                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                            {['Curhat / Konseling', 'Minta Tanda Tangan', 'Istirahat Sakit (UKS)', 'Izin Pulang / Keluar', 'Konsultasi Karir'].map(p => (
+                                                <button key={p} onClick={() => handleSubmit(p)} className="bg-slate-800 hover:bg-blue-600 border border-slate-700 hover:border-blue-400 py-5 px-4 rounded-2xl font-bold text-white shadow-lg transition-all duration-300 hover:-translate-y-1">{p}</button>
+                                            ))}
+                                        </div>
+                                        <div className="mt-4 flex gap-3">
+                                            <input type="text" value={customPurpose} onChange={(e) => setCustomPurpose(e.target.value)} placeholder="Atau ketik keperluan lainnya..." className="flex-1 bg-slate-950/50 border border-slate-600 p-4 rounded-2xl outline-none text-white focus:ring-2 ring-blue-500 font-semibold text-lg" />
+                                            <button onClick={() => { if(customPurpose.trim()) handleSubmit(customPurpose); }} className="bg-blue-600 hover:bg-blue-500 text-white px-8 rounded-2xl font-black text-lg shadow-lg shadow-blue-600/30 transition-all hover:scale-105">KIRIM</button>
+                                        </div>
+                                    </div>
+                                )}
+                                <div className="text-center mt-10"><button onClick={() => {setView('role'); setSearchQuery(''); setFormData({});}} className="text-slate-500 font-bold hover:text-white text-lg flex items-center justify-center gap-2 mx-auto"><ArrowLeft size={20}/> Batal</button></div>
+                            </div>
+                        )}
+
+                        {/* VIEW 4: FORM ORTU */}
+                        {view === 'form_ortu' && (
+                            <div className="animate-fade-in-up">
+                                <h2 className="text-3xl font-bold mb-8 text-center text-emerald-100">Buku Tamu Orang Tua / Wali</h2>
+                                <div className="space-y-5 mb-8 max-w-2xl mx-auto">
+                                    <input type="text" placeholder="Nama Lengkap Bapak/Ibu" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full py-5 px-6 text-xl bg-slate-950/50 border border-slate-600 text-white placeholder-slate-500 rounded-2xl outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all font-semibold" />
+                                    <div className="relative">
+                                        <Search className="absolute left-6 top-5 text-slate-400" size={28}/>
+                                        <input type="text" value={searchQuery} onChange={handleSearch} placeholder="Cari Nama Siswa (Anak Bapak/Ibu)..." className="w-full pl-20 pr-6 py-5 text-xl bg-slate-950/50 border border-slate-600 text-white placeholder-slate-500 rounded-2xl outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all font-semibold" />
+                                        {filteredStudents.length > 0 && (
+                                            <div className="absolute z-50 left-0 right-0 mt-3 bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto custom-scrollbar">
+                                                {filteredStudents.map((s, i) => (
+                                                    <div key={i} onClick={() => handleSelectStudent(s)} className="p-5 hover:bg-emerald-600 cursor-pointer border-b border-slate-700 text-white font-bold text-lg transition-colors">{s['Nama Lengkap']} <span className="text-slate-400 font-normal">({s['Kelas']})</span></div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                                {formData.name && formData.studentName && (
+                                    <div className="animate-fade-in-up mt-10 max-w-3xl mx-auto">
+                                        <p className="text-center text-emerald-300 mb-6 font-bold text-lg tracking-wide uppercase">Tujuan Kunjungan:</p>
+                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                            {['Memenuhi Undangan', 'Konsultasi Mandiri', 'Menjemput Anak Sakit'].map(p => (
+                                                <button key={p} onClick={() => handleSubmit(p)} className="bg-slate-800 hover:bg-emerald-600 border border-slate-700 hover:border-emerald-400 py-5 px-4 rounded-2xl font-bold text-white shadow-lg transition-all duration-300 hover:-translate-y-1">{p}</button>
+                                            ))}
+                                        </div>
+                                        <div className="mt-4 flex gap-3">
+                                            <input type="text" value={customPurpose} onChange={(e) => setCustomPurpose(e.target.value)} placeholder="Atau ketik keperluan lainnya..." className="flex-1 bg-slate-950/50 border border-slate-600 p-4 rounded-2xl outline-none text-white focus:ring-2 ring-emerald-500 font-semibold text-lg" />
+                                            <button onClick={() => { if(customPurpose.trim()) handleSubmit(customPurpose); }} className="bg-emerald-600 hover:bg-emerald-500 text-white px-8 rounded-2xl font-black text-lg shadow-lg shadow-emerald-600/30 transition-all hover:scale-105">KIRIM</button>
+                                        </div>
+                                    </div>
+                                )}
+                                <div className="text-center mt-10"><button onClick={() => {setView('role'); setSearchQuery(''); setFormData({});}} className="text-slate-500 font-bold hover:text-white text-lg flex items-center justify-center gap-2 mx-auto"><ArrowLeft size={20}/> Batal</button></div>
+                            </div>
+                        )}
+
+                        {/* VIEW 5: FORM TAMU */}
+                        {view === 'form_tamu' && (
+                            <div className="animate-fade-in-up">
+                                <h2 className="text-3xl font-bold mb-8 text-center text-amber-100">Buku Tamu Umum / Instansi</h2>
+                                <div className="space-y-5 mb-8 max-w-2xl mx-auto">
+                                    <input type="text" placeholder="Nama Lengkap" value={formData.name} onChange={e => setFormData({...formData, name: e.target.value})} className="w-full py-5 px-6 text-xl bg-slate-950/50 border border-slate-600 text-white placeholder-slate-500 rounded-2xl outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all font-semibold" />
+                                    <input type="text" placeholder="Asal Instansi / Jabatan (Cth: Polsek / Guru IPA)" value={formData.instansi} onChange={e => setFormData({...formData, instansi: e.target.value})} className="w-full py-5 px-6 text-xl bg-slate-950/50 border border-slate-600 text-white placeholder-slate-500 rounded-2xl outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all font-semibold" />
+                                </div>
+                                {formData.name && formData.instansi && (
+                                    <div className="animate-fade-in-up mt-10 max-w-3xl mx-auto">
+                                        <p className="text-center text-amber-300 mb-6 font-bold text-lg tracking-wide uppercase">Tujuan Kunjungan:</p>
+                                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                                            {['Koordinasi / Rapat', 'Kunjungan Dinas', 'Konsultasi Teman Sejawat'].map(p => (
+                                                <button key={p} onClick={() => handleSubmit(p)} className="bg-slate-800 hover:bg-amber-600 border border-slate-700 hover:border-amber-400 py-5 px-4 rounded-2xl font-bold text-white shadow-lg transition-all duration-300 hover:-translate-y-1">{p}</button>
+                                            ))}
+                                        </div>
+                                        <div className="mt-4 flex gap-3">
+                                            <input type="text" value={customPurpose} onChange={(e) => setCustomPurpose(e.target.value)} placeholder="Atau ketik keperluan lainnya..." className="flex-1 bg-slate-950/50 border border-slate-600 p-4 rounded-2xl outline-none text-white focus:ring-2 ring-amber-500 font-semibold text-lg" />
+                                            <button onClick={() => { if(customPurpose.trim()) handleSubmit(customPurpose); }} className="bg-amber-600 hover:bg-amber-500 text-white px-8 rounded-2xl font-black text-lg shadow-lg shadow-amber-600/30 transition-all hover:scale-105">KIRIM</button>
+                                        </div>
+                                    </div>
+                                )}
+                                <div className="text-center mt-10"><button onClick={() => {setView('role'); setSearchQuery(''); setFormData({});}} className="text-slate-500 font-bold hover:text-white text-lg flex items-center justify-center gap-2 mx-auto"><ArrowLeft size={20}/> Batal</button></div>
+                            </div>
+                        )}
+
+                        {/* VIEW 6: SUCCESS */}
+                        {view === 'success' && (
+                            <div className="py-20 animate-fade-in-up text-center">
+                                <div className="w-32 h-32 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-8 shadow-[0_0_50px_rgba(34,197,94,0.6)] animate-bounce"><ShieldCheck size={64} className="text-white"/></div>
+                                <h2 className="text-5xl font-black mb-4 text-white">Berhasil!</h2>
+                                <p className="text-xl text-green-200 font-medium">Data kunjungan Anda telah tersimpan aman di sistem.<br/>Silakan masuk atau menunggu giliran.</p>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        // --- APP LOGIC ---
+        function App() {
+            const [currentUser, setCurrentUser] = useState(null);
+            
+            const [activeTab, setActiveTab] = useState('dashboard');
+            const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+            const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+            const [itemsPerPage, setItemsPerPage] = useState(5);
+            const [currentPage, setCurrentPage] = useState(1);
+            
+            const [schoolData, setSchoolData] = useState({
+                pemerintah: 'PEMERINTAH PROVINSI',
+                instansi: 'DINAS PENDIDIKAN',
+                namaSekolah: 'NAMA SEKOLAH ANDA',
+                alamat: 'Alamat Sekolah Lengkap...',
+                logoKiri: '', 
+                logoKanan: '',
+                users: []
+            });
+
+            const [letters, setLetters] = useState([]);
+            // DATA BARU DARI BACKEND
+            const [students, setStudents] = useState([]);
+            const [classes, setClasses] = useState([]);
+            const [officials, setOfficials] = useState([]);
+			
+			// STATE TRACKING SURAT (BARU)
+            const [suratKeluar, setSuratKeluar] = useState([]);
+            const [suratMasuk, setSuratMasuk] = useState([]);
+			const [skTemplates, setSkTemplates] = useState([]);
+
+            const [loadingState, setLoadingState] = useState({ isLoading: false, message: '' });
+			
+			// --- FITUR BARU: COMMAND PALETTE ---
+            const [isCmdOpen, setIsCmdOpen] = useState(false);
+            const [cmdQuery, setCmdQuery] = useState('');
+
+            useEffect(() => {
+                const handleKeyDown = (e) => {
+                    // Jika tekan Ctrl + K atau Cmd + K
+                    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                        e.preventDefault();
+                        setIsCmdOpen(prev => !prev);
+                        setCmdQuery('');
+                    }
+                    // Jika tekan tombol Esc (Escape)
+                    if (e.key === 'Escape') setIsCmdOpen(false);
+                };
+                window.addEventListener('keydown', handleKeyDown);
+                return () => window.removeEventListener('keydown', handleKeyDown);
+            }, []);
+
+            useEffect(() => {
+                if (currentUser && AKSARA_API_URL !== "PASTE_URL_APPS_SCRIPT_DISINI") {
+                    fetchData();
+                }
+            }, [currentUser]);
+
+            const fetchData = async () => {
+                setLoadingState({ isLoading: true, message: 'Sinkronisasi Data...' });
+                try {
+                    const response = await fetch(AKSARA_API_URL);
+                    const result = await response.json();
+                    
+                    if (result.status === 'success') {
+                        // Data Surat & Sekolah
+                        setLetters(result.data.letters || []);
+                        if (result.data.school) {
+                            setSchoolData(result.data.school);
+                        }
+                        // DATA BARU: Simpan ke state
+                        if (result.data.students) setStudents(result.data.students);
+                        if (result.data.classes) setClasses(result.data.classes);
+                        if (result.data.officials) setOfficials(result.data.officials);
+						
+						if (result.data.suratKeluar) setSuratKeluar(result.data.suratKeluar);
+                        if (result.data.suratMasuk) setSuratMasuk(result.data.suratMasuk);
+						if (result.data.skTemplates) setSkTemplates(result.data.skTemplates);
+
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Sinkronisasi Gagal!',
+                            text: 'Gagal mengambil data dari server: ' + result.message
+                        });
+                    }
+                } catch (error) {
+                    console.error("Error fetching:", error);
+                } finally {
+                    setLoadingState({ isLoading: false, message: '' });
+                }
+            };
+
+            const [viewState, setViewState] = useState('list');
+            const [selectedLetter, setSelectedLetter] = useState(null);
+            const [searchTerm, setSearchTerm] = useState('');
+			// --- STATE FILTER LANJUTAN ---
+            const [filterType, setFilterType] = useState('Semua');
+            const [filterCreator, setFilterCreator] = useState('Semua');
+            const [filterStartDate, setFilterStartDate] = useState('');
+            const [filterEndDate, setFilterEndDate] = useState('');
+
+            // --- PILIHAN DROPDOWN DINAMIS ---
+            const uniqueCreators = ['Semua', ...new Set(letters.map(l => l.createdBy).filter(Boolean))];
+            const letterTypesList = ['Semua', 'SKORSING', 'PERNYATAAN', 'PERNYATAAN_KELOMPOK', 'KONTRAK', 'REFLEKSI', 'PROBATION', 'UNDANGAN', 'TUGAS_HOMEVISIT', 'LAPORAN_HOMEVISIT', 'ALIH_KASUS', 'MEDIASI', 'KOLABORASI', 'KONFERENSI_KASUS', 'ADVOKASI', 'BIMBINGAN_KELOMPOK', 'KONSELING_KELOMPOK', 'SKBB', 'BERHENTI', 'BUKU_TAMU', 'REKOMENDASI_STUDI', 'SURAT_TUGAS_GURU', 'SK_AKTIF', 'UNDANGAN_RAPAT', 'REKOMENDASI_PINDAH', 'DISPENSASI', 'SURAT_IZIN', 'IZIN_PENELITIAN', 'UNDANGAN_KEGIATAN', 'PERMOHONAN_PINDAH', 'SURAT_PERKEMBANGAN'];
+            const [historyStudent, setHistoryStudent] = useState(null);
+			const [kardaliData, setKardaliData] = useState({ namaSiswa: '', kelas: '', nisn: '', periode: '1 Minggu' });
+			const [showKardaliSuggestions, setShowKardaliSuggestions] = useState(false);
+			const [filteredKardaliStudents, setFilteredKardaliStudents] = useState([]);
+			const [consentData, setConsentData] = useState({ namaSiswa: '', kelas: '', nisn: '', tempat: schoolData?.kota || '', namaKonselor: currentUser?.nama || '', nipKonselor: currentUser?.nip || '', statusIdKonselor: currentUser?.status_id || 'NIP'});
+			const [umpanBalikData, setUmpanBalikData] = useState({ namaOrangTua: '', namaSiswa: '', kelas: '', jenisLayanan: 'Konsultasi Orang Tua / Wali', tempat: schoolData?.kota || SUPERAPP_KOTA(), tanggalLayanan: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), namaKonselor: currentUser?.nama || '', nipKonselor: currentUser?.nip || '', statusIdKonselor: currentUser?.status_id || 'NIP' });
+			const [showUmpanBalikSuggestions, setShowUmpanBalikSuggestions] = useState(false);
+			const [filteredUmpanBalikStudents, setFilteredUmpanBalikStudents] = useState([]);
+			const [umpanBalikGuruData, setUmpanBalikGuruData] = useState({ namaGuru: '', nipGuru: '', statusIdGuru: 'NIP', jabatan: '', namaSiswa: '', kelas: '', jenisLayanan: 'Konferensi Kasus / Kasus Khusus', tempat: schoolData?.kota || SUPERAPP_KOTA(), tanggalLayanan: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }), namaKonselor: currentUser?.nama || '', nipKonselor: currentUser?.nip || '', statusIdKonselor: currentUser?.status_id || 'NIP' });
+			const [showUmpanBalikGuruSuggestions, setShowUmpanBalikGuruSuggestions] = useState(false);
+			const [filteredUmpanBalikGuruStudents, setFilteredUmpanBalikGuruStudents] = useState([]);
+			const [showConsentSuggestions, setShowConsentSuggestions] = useState(false);
+			const [filteredConsentStudents, setFilteredConsentStudents] = useState([]);
+			const [refleksiData, setRefleksiData] = useState({ namaSiswa: '', kelas: '', nisn: '', tempat: schoolData?.kota || '', namaKonselor: currentUser?.nama || '', nipKonselor: currentUser?.nip || '', statusIdKonselor: currentUser?.status_id || 'NIP' });
+			const [showRefleksiSuggestions, setShowRefleksiSuggestions] = useState(false);
+			const [filteredRefleksiStudents, setFilteredRefleksiStudents] = useState([]);
+			const [refleksiKelData, setRefleksiKelData] = useState({ 
+				jenisLayanan: 'Bimbingan Kelompok', 
+				topik: '', 
+				tempatLayanan: 'Ruang BK', 
+				tanggalLayanan: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+				namaKonselor: currentUser?.nama || '', 
+				tempatTtd: schoolData?.kota || '' 
+			});
+			const [observasiData, setObservasiData] = useState({ 
+				namaSiswa: '', kelas: '', nisn: '', jenisKelamin: 'Laki-laki', 
+				semester: (window.SUPERAPP_IDENTITAS?.semester || ''), tahunAjaran: (window.SUPERAPP_IDENTITAS?.tahun || ''), 
+				bulanPelaksanaan: '', tempat: schoolData?.kota || '', 
+				tanggalLayanan: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+				penandaTangan: schoolData?.kepsekNama || '', nipPenandaTangan: schoolData?.kepsekNip || '', statusIdPenandaTangan: schoolData?.kepsekStatusId || 'NIP', jabatan: schoolData?.kepsekJabatan || 'Kepala Sekolah'
+			});
+			const [showObservasiSuggestions, setShowObservasiSuggestions] = useState(false);
+			const [filteredObservasiStudents, setFilteredObservasiStudents] = useState([]);
+			
+			// STATE UNTUK ANGKET WAWANCARA
+			const [wawancaraData, setWawancaraData] = useState({ 
+				namaSiswa: '', kelas: '', nisn: '', jenisKelamin: 'Laki-laki', 
+				semester: (window.SUPERAPP_IDENTITAS?.semester || ''), tahunAjaran: (window.SUPERAPP_IDENTITAS?.tahun || ''), 
+				tanggalWawancara: new Date().toISOString().split('T')[0], // Tambahan Baru
+				lokasiWawancara: 'Ruang BK', // Tambahan Baru
+				tempat: schoolData?.kota || '', 
+				tanggalLayanan: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+				penandaTangan: schoolData?.kepsekNama || '', nipPenandaTangan: schoolData?.kepsekNip || '', statusIdPenandaTangan: schoolData?.kepsekStatusId || 'NIP', jabatan: schoolData?.kepsekJabatan || 'Kepala Sekolah',
+				pertanyaan: [''] 
+			});
+			const [showWawancaraSuggestions, setShowWawancaraSuggestions] = useState(false);
+			const [filteredWawancaraStudents, setFilteredWawancaraStudents] = useState([]);
+
+			// Fungsi untuk menambah, menghapus, dan mengubah pertanyaan wawancara
+			const handleAddPertanyaanWawancara = () => {
+				setWawancaraData(prev => ({ ...prev, pertanyaan: [...prev.pertanyaan, ''] }));
+			};
+			const handleRemovePertanyaanWawancara = (index) => {
+				setWawancaraData(prev => ({ ...prev, pertanyaan: prev.pertanyaan.filter((_, i) => i !== index) }));
+			};
+			const handleChangePertanyaanWawancara = (index, value) => {
+				const newPertanyaan = [...wawancaraData.pertanyaan];
+				newPertanyaan[index] = value;
+				setWawancaraData(prev => ({ ...prev, pertanyaan: newPertanyaan }));
+			};
+			// STATE UNTUK CATATAN ANEKDOTAL
+			const [anekdotData, setAnekdotData] = useState({ 
+				namaSiswa: '', kelas: '', nisn: '', jenisKelamin: 'Laki-laki', 
+				tanggalKejadian: new Date().toISOString().split('T')[0],
+				waktuKejadian: '', lokasiKejadian: '',
+				namaObserver: currentUser?.nama || currentUser?.username || '', jabatanObserver: 'Guru Bimbingan dan Konseling',
+				tempat: schoolData?.kota || '', 
+				tanggalLaporan: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+				penandaTangan: schoolData?.kepsekNama || '', nipPenandaTangan: schoolData?.kepsekNip || '', statusIdPenandaTangan: schoolData?.kepsekStatusId || 'NIP', jabatan: schoolData?.kepsekJabatan || 'Kepala Sekolah'
+			});
+			const [showAnekdotSuggestions, setShowAnekdotSuggestions] = useState(false);
+			const [filteredAnekdotStudents, setFilteredAnekdotStudents] = useState([]);
+			// STATE UNTUK SURAT PENGANTAR MASUK KELAS
+			const [pengantarData, setPengantarData] = useState({ 
+				namaSiswa: '', kelas: '', nisn: '', jenisKelamin: 'Laki-laki', 
+				hariTanggal: new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }),
+				jamPelajaran: '',
+				alasan: 'Terlambat datang ke sekolah (Telah didata / dibina)',
+				alasanLainnya: '',
+				tempat: schoolData?.kota || '', 
+				namaPetugas: currentUser?.nama || currentUser?.username || '', 
+				jabatanPetugas: 'Guru Bimbingan dan Konseling', nipPetugas: currentUser?.nip || '', statusIdPetugas: currentUser?.status_id || 'NIP'
+			});
+			const [showPengantarSuggestions, setShowPengantarSuggestions] = useState(false);
+			const [filteredPengantarStudents, setFilteredPengantarStudents] = useState([]);
+			// STATE UNTUK BERITA ACARA TINGGAL KELAS
+			const [tinggalKelasData, setTinggalKelasData] = useState({
+				dasarKeputusan: 'Hasil Rapat Pleno Dewan Guru tanggal 18 Juni 2026',
+				tempat: schoolData?.kota || SUPERAPP_KOTA(),
+				tanggalLaporan: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
+				kepsekNama: '', kepsekNip: '', kepsekJabatan: 'Kepala Sekolah', kepsekStatusId: schoolData?.kepsekStatusId || 'NIP',
+				wakasekNama: '', wakasekNip: '', wakasekJabatan: 'Wakasek Kesiswaan', wakasekStatusId: 'NIP',
+				guruBKNama: '', guruBKNip: '', guruBKJabatan: 'Guru Bimbingan dan Konseling', guruBKStatusId: currentUser?.status_id || 'NIP',
+				siswaList: [
+					{
+						namaSiswa: '', nisn: '', kelas: '', jenisKelamin: 'Laki-laki',
+						alasan: '', kinerja: '', rekomendasi: '',
+						namaOrangTua: '', noHpOrangTua: '',
+						waliKelasNama: '', waliKelasNip: '',
+						waliMuridNama: '', waliMuridNip: ''
+					}
+				]
+			});
+
+			// State Khusus untuk Fitur Autofill Nama Siswa di Form Multi-Input
+			const [showTinggalKelasSuggestions, setShowTinggalKelasSuggestions] = useState(null); 
+			const [filteredTinggalKelasStudents, setFilteredTinggalKelasStudents] = useState([]);
+
+            useEffect(() => { setCurrentPage(1); }, [activeTab, searchTerm, itemsPerPage, filterType, filterCreator, filterStartDate, filterEndDate]);
+
+            // ACTIONS
+            const handleDelete = (id) => {
+                Swal.fire({
+                    title: 'Yakin ingin menghapus?',
+                    text: "Data surat ini akan dihapus permanen dari Database!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#d33',
+                    cancelButtonColor: '#3085d6',
+                    confirmButtonText: 'Ya, Hapus!',
+                    cancelButtonText: 'Batal'
+                }).then(async (result) => {
+                    if (result.isConfirmed) {
+                        setLoadingState({ isLoading: true, message: 'Menghapus data...' });
+                        try {
+                            await fetch(AKSARA_API_URL, {
+                                method: 'POST',
+                                body: JSON.stringify({ action: 'deleteLetter', payload: { id } })
+                            });
+                            setLetters(letters.filter(l => l.id !== id));
+                            if (selectedLetter && selectedLetter.id === id) { setViewState('list'); setSelectedLetter(null); }
+                            
+                            // Notifikasi sukses
+                            Swal.fire('Terhapus!', 'Data surat berhasil dihapus.', 'success');
+                        } catch (error) { 
+                            Swal.fire('Gagal!', 'Gagal menghapus data. Periksa koneksi internet.', 'error');
+                        } finally { 
+                            setLoadingState({ isLoading: false, message: '' }); 
+                        }
+                    }
+                });
+            };
+			
+			// --- MESIN GEMBOK AKSES (VERSI PASTI TEMBUS) ---
+			const checkAccess = (letter, actionCallback) => {
+				// 1. Ambil nama pembuat dari database
+				const pembuatRaw = letter.createdBy || 'Tidak Diketahui';
+				
+				// 2. Ambil nama kita yang sedang login (Menggunakan properti 'username' sesuai JSON sahabat)
+				// Deteksi ganda: Jika currentUser bentuknya objek ambil .username, jika bentuknya teks ambil langsung teksnya.
+				let namaSayaRaw = 'Anonim';
+				if (currentUser && currentUser.username) {
+					namaSayaRaw = currentUser.username;
+				} else if (typeof currentUser === 'string') {
+					namaSayaRaw = currentUser;
+				}
+
+				// 3. Bersihkan nama dari spasi dan jadikan huruf kecil semua agar cocok 100%
+				const pembuat = String(pembuatRaw).trim().toLowerCase();
+				const namaSaya = String(namaSayaRaw).trim().toLowerCase();
+
+				// Jika yang login BUKAN si pembuat surat, keluarkan peringatan!
+				if (pembuat !== namaSaya) {
+					Swal.fire({
+						icon: 'error',
+						title: 'Akses Ditolak! 🛑',
+						html: `Maaf, ini adalah arsip dokumen yang dibuat oleh <b class="text-red-600">${pembuatRaw}</b>.<br><br>Anda login sebagai <b class="text-slate-600">${namaSayaRaw}</b>. Anda hanya bisa mengelola dokumen yang Anda buat sendiri.`,
+						confirmButtonColor: '#ef4444',
+						confirmButtonText: 'Mengerti',
+						customClass: { popup: 'rounded-[2rem]', confirmButton: 'rounded-xl px-6' }
+					});
+					return; // Berhenti di sini, jangan buka suratnya!
+				}
+				
+				// Jika namanya SAMA, silakan lanjut buka!
+				actionCallback();
+			};
+
+            const handleSaveLetter = async (formData) => {
+                setLoadingState({ isLoading: true, message: 'Menyimpan Surat ...' });
+                const newData = { 
+                    ...formData, 
+                    id: formData.id || Date.now(),
+                    createdBy: formData.id ? formData.createdBy : currentUser.username,
+                    lastEditedBy: currentUser.username
+                };
+
+                try {
+                    await fetch(AKSARA_API_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: 'saveLetter', payload: newData })
+                    });
+                    
+                    if (viewState === 'create') { setLetters([ newData, ...letters ]); } 
+                    else if (viewState === 'edit') { setLetters(letters.map(l => l.id === newData.id ? newData : l)); }
+                    
+                    setViewState('list');
+                    setSelectedLetter(null);
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Tersimpan!',
+                        text: 'Data surat berhasil disimpan ke database.',
+                        timer: 1500,
+                        showConfirmButton: false
+                    });
+                } catch (error) { 
+                    Swal.fire('Gagal!', 'Terjadi kesalahan saat menyimpan data.', 'error');
+                } finally {
+                    // BARIS INI YANG SEBELUMNYA HILANG
+                    setLoadingState({ isLoading: false, message: '' }); 
+                }
+            };
+
+            const handleSaveSchoolData = async (data) => {
+                setLoadingState({ isLoading: true, message: 'Menyimpan Pengaturan...' });
+                try {
+                    await fetch(AKSARA_API_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: 'saveSchoolData', payload: data })
+                    });
+                    setSchoolData(data);
+                    setViewState('list');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Pengaturan Disimpan!',
+                        showConfirmButton: false,
+                        timer: 1500
+                    });
+                } catch (error) { 
+                    Swal.fire('Gagal!', 'Gagal menyimpan pengaturan sekolah.', 'error');
+                } finally {
+                    // PASTIKAN BARIS INI JUGA ADA DI SINI
+                    setLoadingState({ isLoading: false, message: '' }); 
+                }
+            };
+
+            /// --- FUNGSI BARU: DYNAMIC WA TEMPLATES (LENGKAP & TANPA EMOJI) ---
+            const handleSendWA = (letter) => {
+                if (!letter.noHpOrangTua) {
+                    Swal.fire('Oops!', 'Nomor HP Orang Tua belum diisi pada surat ini.', 'warning');
+                    return;
+                }
+                
+                // Format nomor HP (ubah awalan 0 jadi 62)
+                let phone = letter.noHpOrangTua.replace(/\D/g, '');
+                if (phone.startsWith('0')) phone = '62' + phone.slice(1);
+                
+                // Siapkan template dasar (Header & Footer)
+                let textMsg = "";
+                const salam = `Yth. Bapak/Ibu Wali dari ananda *${letter.namaSiswa}* (Kelas ${letter.kelas}).\n\n`;
+                const penutup = `\n\nTerima kasih atas perhatian dan kerjasamanya.\nSalam,\n*Tim BK ${schoolData.namaSekolah}*`;
+
+                // Logika pencabangan pesan berdasarkan jenis layanan
+                switch (letter.type) {
+                    case 'SKORSING':
+                        textMsg = salam + `Kami sampaikan bahwa ananda diberikan sanksi pembinaan berupa *SKORSING* selama ${letter.lamaSkorsing} (dari tanggal ${formatDate(letter.tanggalMulai)} s.d. ${formatDate(letter.tanggalSelesai)}).\n\n*Alasan:* ${letter.alasan}\n\nSelama masa skorsing, mohon Bapak/Ibu dapat mengawasi dan membimbing ananda di rumah.` + penutup;
+                        break;
+                    case 'UNDANGAN':
+                        textMsg = salam + `Kami mengundang Bapak/Ibu untuk hadir ke sekolah pada:\n\n1. Hari/Tgl : *${letter.hariTanggalAcara}*\n2. Waktu    : *${letter.waktuAcara}*\n3. Tempat   : *${letter.tempatAcara}*\n4. Keperluan: *${letter.keperluan}*\n\nMengingat pentingnya agenda ini, kami sangat mengharapkan kehadiran Bapak/Ibu tepat waktu.` + penutup;
+                        break;
+                    case 'TUGAS_HOMEVISIT':
+                    case 'LAPORAN_HOMEVISIT':
+                        textMsg = salam + `Kami dari Tim BK bermaksud melakukan Kunjungan Rumah (Home Visit) pada:\n\n1. Hari/Tgl : *${letter.hariTanggalAcara || '-'}*\n2. Waktu    : *${letter.waktuAcara || '-'}*\n3. Tujuan   : *${letter.keperluan || 'Silaturahmi dan koordinasi perkembangan siswa'}*\n\nMohon kesediaan Bapak/Ibu untuk menerima kunjungan kami.` + penutup;
+                        break;
+                    case 'PERNYATAAN':
+                    case 'KONTRAK':
+                        textMsg = salam + `Kami informasikan bahwa ananda telah membuat *${letter.type === 'PERNYATAAN' ? 'Surat Pernyataan' : 'Kontrak Perilaku'}* di sekolah terkait kedisiplinan.\n\nMohon Bapak/Ibu dapat memantau perkembangan dan perubahan perilaku ananda di rumah.` + penutup;
+                        break;
+                    case 'MEDIASI':
+                    case 'KONFERENSI_KASUS':
+                        textMsg = salam + `Sehubungan dengan dinamika perkembangan ananda di sekolah, kami mengundang Bapak/Ibu untuk hadir dalam agenda *${letter.type.replace('_', ' ')}* pada:\n\n1. Hari/Tgl : *${letter.hariTanggalAcara || formatDate(letter.tanggal)}*\n2. Waktu    : *${letter.waktuAcara || 'Menyesuaikan'}*\n3. Tempat   : *${letter.tempatAcara || 'Ruang BK'}*\n\nKehadiran dan dukungan Bapak/Ibu sangat berarti bagi penyelesaian masalah ananda.` + penutup;
+                        break;
+                    case 'ALIH_KASUS':
+                        textMsg = salam + `Sehubungan dengan proses pembinaan ananda, kami informasikan bahwa sekolah melakukan *Alih Tangan Kasus (Referral)* kepada pihak yang lebih berwenang, yaitu: *${letter.pihakTujuan}*.\n\nHal ini kami lakukan untuk memastikan ananda mendapatkan pendampingan yang maksimal.` + penutup;
+                        break;
+                    case 'ADVOKASI':
+                        textMsg = salam + `Kami informasikan bahwa Tim BK telah melakukan upaya *Advokasi* (pendampingan hak siswa) terkait permasalahan ananda bersama *${letter.pihakTerkait}*.\n\n1. Tujuan : *${letter.tujuanAdvokasi}*\n2. Hasil  : *${letter.hasilAdvokasi}*\n\nSemoga langkah ini dapat membantu kelancaran pendidikan ananda.` + penutup;
+                        break;
+                    case 'BERHENTI':
+                        textMsg = salam + `Kami mengonfirmasi bahwa proses administrasi *Pengunduran Diri / Berhenti* ananda dari sekolah telah kami terima dan catat pada tanggal *${formatDate(letter.tanggal)}*.\n\nTerima kasih atas kepercayaan Bapak/Ibu selama ini.` + penutup;
+                        break;
+                    default:
+                        textMsg = salam + `Berikut kami sampaikan informasi persuratan sekolah terkait layanan *${letter.type.replace('_', ' ')}* dengan nomor registrasi: ${letter.nomorSurat || '-'}.\n\nMohon untuk diperhatikan.` + penutup;
+                        break;
+                }
+
+                // encodeURIComponent memastikan format teks terbaca aman di link WA
+                const encodedMessage = encodeURIComponent(textMsg);
+                window.open(`https://wa.me/${phone}?text=${encodedMessage}`, '_blank');
+            };
+            // -----------------------------------------------------------------
+
+            const handleExportExcel = () => {
+                // 1. Fungsi kecil pelindung (escape) agar tanda kutip (") atau koma (,) di inputan guru tidak merusak kolom Excel
+                const escapeCSV = (str) => {
+                    if (str === null || str === undefined) return '""';
+                    const text = String(str);
+                    return `"${text.replace(/"/g, '""')}"`; // Ubah " jadi "" sesuai standar CSV
+                };
+
+                // 2. Header kolom Excel
+                const header = ["ID", "Jenis Surat", "Nomor Surat", "Tanggal", "Nama Siswa", "Kelas", "Keterangan/Perihal", "Pembuat"];
+                
+                // 3. Menggunakan 'filteredLetters' (Bukan 'letters') agar yang diekspor HANYA yang tampil di tabel saat ini
+                const rows = filteredLetters.map(l => [
+                    l.id, 
+                    escapeCSV(l.type.replace('_', ' ')), 
+                    escapeCSV(l.nomorSurat || '-'), 
+                    escapeCSV(formatDate(l.tanggal)), 
+                    escapeCSV(l.namaSiswa), 
+                    escapeCSV(l.kelas), 
+                    escapeCSV(l.alasan || l.permasalahan || l.perihal || l.keperluan || l.gambaranMasalah || l.alasanBerhenti || '-'), 
+                    escapeCSV(l.createdBy || '-')
+                ]);
+                
+                const csvContent = header.join(",") + "\n" + rows.map(e => e.join(",")).join("\n");
+                
+                // 4. Menggunakan Blob & BOM (\ufeff) agar Excel membaca karakter khusus dengan sempurna (UTF-8 format)
+                const blob = new Blob(["\ufeff", csvContent], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                
+                const link = document.createElement("a");
+                link.setAttribute("href", url);
+                link.setAttribute("download", `Laporan_Surat_BK_${new Date().toISOString().slice(0,10)}.csv`);
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link); // Bersihkan sisa link setelah download
+                
+                // Alert kecil sebagai pemanis
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil Diunduh!',
+                    text: `Laporan sebanyak ${filteredLetters.length} surat telah diekspor.`,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            };
+			
+			// ==========================================
+            // MESIN TRACKING & UPLOAD (FITUR BARU)
+            // ==========================================
+            const handleSaveTracking = async (type, dataObj) => {
+                setLoadingState({ isLoading: true, message: 'Menyimpan Data...' });
+                const now = new Date();
+                // Mengunci Jam ke WITA Makassar dan memberi tanda kutip agar Sheets tidak eror 1899
+                dataObj['Jam Update'] = "'" + now.toLocaleTimeString('id-ID', { timeZone: 'Asia/Makassar', hour: '2-digit', minute: '2-digit', hour12: false }).replace('.', ':');
+                
+                try {
+                    const response = await fetch(AKSARA_API_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({ action: 'saveTrackingData', payload: { type, dataObj } })
+                    });
+                    const result = await response.json();
+                    if (result.status === 'success') {
+                        Swal.fire({ icon: 'success', title: 'Sukses!', text: 'Data berhasil diamankan.', timer: 1500, showConfirmButton: false });
+                        fetchData(); // Refresh tabel otomatis
+                    } else {
+                        Swal.fire('Error', result.message, 'error');
+                    }
+                } catch (err) { Swal.fire('Error', 'Koneksi terputus.', 'error'); } 
+                finally { setLoadingState({ isLoading: false, message: '' }); }
+            };
+
+            const openFormSuratKeluar = (d = {}) => {
+                const autoResi = `AKS-${new Date().getFullYear()}-${Math.floor(Math.random()*1000).toString().padStart(3,'0')}`;
+                Swal.fire({
+                    title: d['ID Surat'] ? 'Edit Surat Keluar' : 'Catat Surat Keluar',
+                    html: `
+                        <div class="text-left space-y-3 text-sm font-sans mt-2">
+                            <div><label class="font-bold text-xs text-slate-500 uppercase">No. Resi Lacak</label><input id="tr_resi" class="w-full p-3 border border-slate-200 rounded-xl bg-slate-50 font-black tracking-widest text-blue-700" value="${d['No. Resi'] || autoResi}" readonly></div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div><label class="font-bold text-xs text-slate-500 uppercase">Tanggal Buat</label><input type="date" id="tr_tgl" class="w-full p-2 border border-slate-200 rounded-xl" value="${formatDateForInput(d['Tanggal Buat'])}"></div>
+                                <div><label class="font-bold text-xs text-slate-500 uppercase">Status</label>
+                                    <select id="tr_status" class="w-full p-2 border border-slate-200 rounded-xl font-bold text-slate-700">
+                                        <option value="PENGAJUAN" ${d['Status'] === 'PENGAJUAN' ? 'selected' : ''}>PENGAJUAN</option>
+                                        <option value="VERIFIKASI" ${d['Status'] === 'VERIFIKASI' ? 'selected' : ''}>VERIFIKASI</option>
+                                        <option value="PENOMORAN" ${d['Status'] === 'PENOMORAN' ? 'selected' : ''}>PENOMORAN</option>
+                                        <option value="SELESAI" ${d['Status'] === 'SELESAI' ? 'selected' : ''}>SELESAI</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div><label class="font-bold text-xs text-slate-500 uppercase">Nama Pemohon</label><input id="tr_nama" class="w-full p-2.5 border border-slate-200 rounded-xl" value="${d['Nama Pemohon'] || ''}" placeholder="Cth: Budi Santoso / Kelas 9A"></div>
+                            <div><label class="font-bold text-xs text-slate-500 uppercase">Jenis Dokumen</label><input id="tr_jenis" class="w-full p-2.5 border border-slate-200 rounded-xl" value="${d['Jenis Surat'] || ''}" placeholder="Cth: Surat Rekomendasi"></div>
+                            <div><label class="font-bold text-xs text-slate-500 uppercase">No. HP (WhatsApp)</label><input id="tr_hp" type="number" class="w-full p-2.5 border border-slate-200 rounded-xl" value="${d['No. HP'] || ''}" placeholder="Cth: 0852..."></div>
+                            <div><label class="font-bold text-xs text-slate-500 uppercase">Keterangan / Catatan</label><textarea id="tr_ket" class="w-full p-2 border border-slate-200 rounded-xl" rows="2" placeholder="Cth: Menunggu TTD Kepsek / Berkas kurang pas foto...">${d['Keterangan'] || ''}</textarea></div>
+                        </div>
+                    `,
+                    showCancelButton: true, confirmButtonText: 'Simpan', confirmButtonColor: '#2563eb', cancelButtonColor: '#94a3b8',
+                    customClass: { popup: 'rounded-[2rem]', confirmButton: 'rounded-xl px-6', cancelButton: 'rounded-xl px-6' },
+                    preConfirm: () => ({
+                        'ID Surat': d['ID Surat'] || '', 'No. Resi': document.getElementById('tr_resi').value, 'Tanggal Buat': document.getElementById('tr_tgl').value,
+                        'Nama Pemohon': document.getElementById('tr_nama').value, 'Jenis Surat': document.getElementById('tr_jenis').value,
+                        'Status': document.getElementById('tr_status').value, 'No. HP': document.getElementById('tr_hp').value, 'Link PDF': d['Link PDF'] || '',
+                        'Keterangan': document.getElementById('tr_ket').value
+                    })
+                }).then(res => { if(res.isConfirmed) handleSaveTracking('keluar', res.value); });
+            };
+
+            const openFormSuratMasuk = (d = {}) => {
+                Swal.fire({
+                    title: d['ID Surat'] ? 'Edit Surat Masuk' : 'Catat Surat Masuk',
+                    html: `
+                        <div class="text-left space-y-3 text-sm font-sans mt-2">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div><label class="font-bold text-xs text-slate-500 uppercase">No. Surat Asal</label><input id="tm_no" class="w-full p-2.5 border border-slate-200 rounded-xl" value="${d['No. Surat Asal'] || ''}" placeholder="Sesuai fisik surat"></div>
+                                <div><label class="font-bold text-xs text-slate-500 uppercase">Tgl Terima</label><input type="date" id="tm_tgl" class="w-full p-2.5 border border-slate-200 rounded-xl" value="${formatDateForInput(d['Tanggal Terima'])}"></div>
+                            </div>
+                            <div><label class="font-bold text-xs text-slate-500 uppercase">Instansi Pengirim</label><input id="tm_asal" class="w-full p-2.5 border border-slate-200 rounded-xl" value="${d['Asal Instansi'] || ''}" placeholder="Cth: Dinas Pendidikan"></div>
+                            <div><label class="font-bold text-xs text-slate-500 uppercase">Nama Pembawa / Kurir</label><input id="tm_pembawa" class="w-full p-2.5 border border-slate-200 rounded-xl" value="${d['Nama Pembawa'] || ''}" placeholder="Cth: Bpk. Ali"></div>
+                            <div><label class="font-bold text-xs text-slate-500 uppercase">Perihal</label><input id="tm_perihal" class="w-full p-2.5 border border-slate-200 rounded-xl" value="${d['Perihal'] || ''}"></div>
+                            <div><label class="font-bold text-xs text-slate-500 uppercase">No. HP Pengirim (WA)</label><input id="tm_hp" type="number" class="w-full p-2.5 border border-slate-200 rounded-xl" value="${d['No. HP Pengirim'] || ''}" placeholder="Agar dapat dibalas via WA"></div>
+                            <div class="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-100">
+                                <div class="col-span-2"><label class="font-bold text-xs text-purple-600 uppercase">Tindak Lanjut / Instruksi</label><input id="tm_tindak" class="w-full p-2 border border-purple-200 rounded-lg" value="${d['Tindak Lanjut'] || ''}" placeholder="Cth: Diteruskan ke Kurikulum"></div>
+                                <div class="col-span-2"><label class="font-bold text-xs text-slate-500 uppercase">Status Terkini</label>
+                                    <select id="tm_status" class="w-full p-2 border border-slate-200 rounded-lg font-bold">
+                                        <option value="TEREGISTRASI" ${d['Status'] === 'TEREGISTRASI' ? 'selected' : ''}>TEREGISTRASI</option>
+                                        <option value="TUNGGU DISPOSISI" ${d['Status'] === 'TUNGGU DISPOSISI' ? 'selected' : ''}>TUNGGU DISPOSISI</option>
+                                        <option value="DALAM TINDAKAN" ${d['Status'] === 'DALAM TINDAKAN' ? 'selected' : ''}>DALAM TINDAKAN</option>
+                                        <option value="ARSIP" ${d['Status'] === 'ARSIP' ? 'selected' : ''}>SELESAI / ARSIP</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    `,
+                    showCancelButton: true, confirmButtonText: 'Simpan', confirmButtonColor: '#059669', cancelButtonColor: '#94a3b8',
+                    customClass: { popup: 'rounded-[2rem]', confirmButton: 'rounded-xl px-6', cancelButton: 'rounded-xl px-6' },
+                    preConfirm: () => ({
+                        'ID Surat': d['ID Surat'] || '', 'No. Surat Asal': document.getElementById('tm_no').value, 'Tanggal Terima': document.getElementById('tm_tgl').value,
+                        'Asal Instansi': document.getElementById('tm_asal').value, 'Nama Pembawa': document.getElementById('tm_pembawa').value,
+                        'Perihal': document.getElementById('tm_perihal').value, 'Tindak Lanjut': document.getElementById('tm_tindak').value,
+                        'Status': document.getElementById('tm_status').value, 'No. HP Pengirim': document.getElementById('tm_hp').value
+                    })
+                }).then(res => { if(res.isConfirmed) handleSaveTracking('masuk', res.value); });
+            };
+
+            const handleUploadUI = async (dataRow) => {
+                const { value: file } = await Swal.fire({
+                    title: 'Upload Berkas Digital', text: `Upload file Scan/Foto untuk Resi: ${dataRow['No. Resi']}`,
+                    input: 'file', inputAttributes: { 'accept': 'application/pdf, image/*', 'aria-label': 'Upload file scan' },
+                    showCancelButton: true, confirmButtonText: 'Upload ke Drive', confirmButtonColor: '#2563eb'
+                });
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = async (e) => {
+                        setLoadingState({ isLoading: true, message: 'Mengirim ke Drive...' });
+                        try {
+                            // Upload file tetap lewat Apps Script + Google Drive (belum dipindah)
+                            const response = await fetch(APPS_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'uploadBerkas', payload: { base64Data: e.target.result, mimeType: file.type, fileName: `${dataRow['No. Resi']}_${file.name}` } }) });
+                            const result = await response.json();
+                            if (result.status === 'success') {
+                                const updatedData = { ...dataRow, 'Link PDF': result.fileUrl };
+                                // Simpan link hasil upload ke database Supabase (bukan Apps Script lagi)
+                                await fetch(AKSARA_API_URL, { method: 'POST', body: JSON.stringify({ action: 'saveTrackingData', payload: { type: 'keluar', dataObj: updatedData } }) });
+                                fetchData(); Swal.fire('Berhasil', 'Arsip Digital Tersimpan!', 'success');
+                            } else { Swal.fire('Gagal', result.message, 'error'); }
+                        } catch (error) { Swal.fire('Error', 'Koneksi gagal', 'error'); } 
+                        finally { setLoadingState({ isLoading: false, message: '' }); }
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+
+            const handleWA = (hp, resi, status, typeMsg, info = '') => {
+                if (!hp) return Swal.fire('Oops', 'Nomor HP tidak tersedia!', 'warning');
+                
+                // Mengubah angka dari Google Sheets menjadi Teks agar tidak Error
+                let phoneStr = String(hp);
+                let phone = phoneStr.replace(/\D/g, ''); 
+                
+                // Memulihkan angka 0 di depan jika dihilangkan oleh Google Sheets
+                if (phone.startsWith('0')) {
+                    phone = '62' + phone.slice(1);
+                } else if (phone.startsWith('8')) {
+                    phone = '62' + phone; 
+                }
+
+                let textMsg = typeMsg === 'keluar' 
+                    ? `Halo, kami dari Tata Usaha ${schoolData.namaSekolah}.\n\nMenginfokan bahwa berkas Anda dengan No. Resi: *${resi}*\nSaat ini berstatus: *${status}*.\n\nTerima kasih.`
+                    : `Halo, kami dari Tata Usaha ${schoolData.namaSekolah}.\n\nMenginfokan bahwa surat dari *${info}* telah kami terima.\nSaat ini berstatus: *${status}*.\n\nTerima kasih.`;
+                window.open(`https://wa.me/${phone}?text=${encodeURIComponent(textMsg)}`, '_blank');
+            };
+
+            const getTrkBadge = (status) => {
+                if(status === 'PENGAJUAN' || status === 'TEREGISTRASI') return 'bg-slate-100 text-slate-600 border-slate-300';
+                if(status === 'VERIFIKASI' || status === 'TUNGGU DISPOSISI') return 'bg-yellow-100 text-yellow-700 border-yellow-300';
+                if(status === 'PENOMORAN' || status === 'DALAM TINDAKAN') return 'bg-blue-100 text-blue-700 border-blue-300';
+                if(status === 'SELESAI' || status === 'ARSIP') return 'bg-emerald-100 text-emerald-700 border-emerald-300';
+                return 'bg-gray-100 text-gray-700';
+            };
+            // ==========================================
+
+            // Filtering
+            // Filtering Lanjutan
+				// --- HELPER: AMBIL DAFTAR SISWA DARI SEBUAH SURAT (MENDUKUNG SURAT KELOMPOK) ---
+            const getStudentEntriesForLetter = (l) => {
+                if (l.type === 'PERNYATAAN_KELOMPOK') {
+                    return (l.daftarSiswaPernyataan || []).filter(s => s.nama).map(s => ({ nama: s.nama, kelas: s.kelas }));
+                }
+                if (l.type === 'KOLABORASI') {
+                    return (l.daftarSiswaKolaborasi || []).filter(s => s.namaSiswa).map(s => ({ nama: s.namaSiswa, kelas: s.kelas }));
+                }
+                if (l.type === 'MEDIASI') {
+                    return [...(l.pihak1 || []), ...(l.pihak2 || [])].filter(s => s.namaSiswa).map(s => ({ nama: s.namaSiswa, kelas: s.kelas }));
+                }
+                if (l.type === 'DISPENSASI') {
+                    return (l.daftarSiswa || []).filter(s => s.nama).map(s => ({ nama: s.nama, kelas: s.kelas }));
+                }
+                if (l.type === 'BIMBINGAN_KELOMPOK') {
+                    return (l.pesertaBimbingan || []).filter(s => s.nama).map(s => ({ nama: s.nama, kelas: s.kelas }));
+                }
+                if (l.type === 'KONSELING_KELOMPOK') {
+                    return (l.klienKonseling || []).filter(s => s.nama).map(s => ({ nama: s.nama, kelas: s.kelas }));
+                }
+                return l.namaSiswa ? [{ nama: l.namaSiswa, kelas: l.kelas }] : [];
+            };
+
+            const filteredLetters = letters
+                .filter(l => {
+                    if (viewState === 'history' && historyStudent) {
+						if (historyStudent === 'Arsip Pegawai') return l.type === 'SURAT_TUGAS_GURU';
+						if (historyStudent === 'Arsip Rapat & Dinas') return l.type === 'UNDANGAN_RAPAT';
+						if (historyStudent === 'Arsip Kesiswaan') return l.type === 'DISPENSASI';
+						if (historyStudent === 'Arsip SK Kepanitiaan') return l.type === 'SK_PANITIA';
+						return historyStudent.split(' & ').some(nama => {
+							const n = nama.trim().toLowerCase();
+							return getStudentEntriesForLetter(l).some(s => s.nama && s.nama.toLowerCase() === n);
+						});
+					}
+                    
+                    // 1. Filter Menu Samping (Active Tab)
+                    if (activeTab !== 'dashboard' && l.type !== activeTab) return false;
+
+                    // 2. Filter Pencarian Teks
+                    const search = searchTerm.toLowerCase();
+                    const matchesSearch = !search || (l.namaSiswa && l.namaSiswa.toLowerCase().includes(search)) || 
+                                          (l.nomorSurat && l.nomorSurat.toLowerCase().includes(search)) ||
+                                          getStudentEntriesForLetter(l).some(s => s.nama && s.nama.toLowerCase().includes(search));
+                    if (!matchesSearch) return false;
+
+                    // 3. Filter Jenis Surat
+                    if (filterType !== 'Semua' && l.type !== filterType) return false;
+
+                    // 4. Filter Nama Guru (Pembuat)
+                    if (filterCreator !== 'Semua' && l.createdBy !== filterCreator) return false;
+
+                    // 5. Filter Rentang Tanggal
+                    const letterDate = new Date(l.tanggal);
+                    if (filterStartDate && letterDate < new Date(filterStartDate)) return false;
+                    if (filterEndDate && letterDate > new Date(filterEndDate)) return false;
+
+                    return true; // Jika lolos semua filter, tampilkan!
+                })
+                .sort((a, b) => new Date(b.tanggal) - new Date(a.tanggal));
+
+            const indexOfLastItem = currentPage * itemsPerPage;
+            const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+            const currentLetters = itemsPerPage === 'semua' ? filteredLetters : filteredLetters.slice(indexOfFirstItem, indexOfLastItem);
+            const totalPages = itemsPerPage === 'semua' ? 1 : Math.ceil(filteredLetters.length / itemsPerPage);
+            const headerDate = new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+            // Dashboard Stats Logic
+            const getDashboardStats = () => {
+                const types = [
+                    { key: 'SKORSING', label: 'Skorsing', icon: <FileWarning/>, color: 'text-red-600', bg: 'bg-red-50', border: 'border-red-200' },
+					{ key: 'SURAT_PERINGATAN', label: 'Surat Peringatan', icon: <FileWarning/>, color: 'text-red-600', bg: 'bg-red-50', border: 'border-red-200' },
+                    { key: 'PERNYATAAN', label: 'Pernyataan', icon: <FileSignature/>, color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200' },
+					{ key: 'PERNYATAAN_KELOMPOK', label: 'Pernyataan Kelompok', icon: <Users/>, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200' },
+					{ key: 'REFLEKSI', label: 'Refleksi Diri', icon: <FileSignature/>, color: 'text-yellow-600', bg: 'bg-yellow-50', border: 'border-yellow-200' },
+					{ key: 'PROBATION', label: 'Masa Percobaan', icon: <FileWarning/>, color: 'text-purple-700', bg: 'bg-purple-50', border: 'border-purple-200' },
+                    { key: 'UNDANGAN', label: 'Undangan', icon: <Mail/>, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200' },
+                    { key: 'KONTRAK', label: 'Kontrak Perilaku', icon: <FileCheck/>, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200' },
+                    { key: 'TUGAS_HOMEVISIT', label: 'Tugas H.Visit', icon: <Briefcase/>, color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200' },
+                    { key: 'LAPORAN_HOMEVISIT', label: 'Laporan H.Visit', icon: <ClipboardList/>, color: 'text-cyan-600', bg: 'bg-cyan-50', border: 'border-cyan-200' },
+					{ key: 'MEDIASI', label: 'Mediasi', icon: <Users/>, color: 'text-pink-600', bg: 'bg-pink-50', border: 'border-pink-200' },
+					{ key: 'KOLABORASI', label: 'Kolaborasi', icon: <Building2/>, color: 'text-teal-600', bg: 'bg-teal-50', border: 'border-teal-200' },
+					{ key: 'ADVOKASI', label: 'Advokasi', icon: <MessageCircle/>, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-200' },
+					{ key: 'BIMBINGAN_KELOMPOK', label: 'Bim. Kelompok', icon: <Users/>, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200' },
+					{ key: 'KONSELING_KELOMPOK', label: 'Kon. Kelompok', icon: <MessageCircle/>, color: 'text-violet-600', bg: 'bg-violet-50', border: 'border-violet-200' },
+                    { key: 'ALIH_KASUS', label: 'Alih Kasus', icon: <Share/>, color: 'text-purple-600', bg: 'bg-purple-50', border: 'border-purple-200' },
+					{ key: 'KONFERENSI_KASUS', label: 'Konf. Kasus', icon: <Users/>, color: 'text-indigo-600', bg: 'bg-indigo-50', border: 'border-indigo-200' },
+                    { key: 'SKBB', label: 'Ket. Baik', icon: <ShieldCheck/>, color: 'text-teal-600', bg: 'bg-teal-50', border: 'border-teal-200' },
+					{ key: 'BERHENTI', label: 'Berhenti/Keluar', icon: <UserMinus/>, color: 'text-gray-600', bg: 'bg-gray-50', border: 'border-gray-200' },
+					{ key: 'REKOMENDASI_STUDI', label: 'Rekomendasi', icon: <FileCheck/>, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200' },
+					{ key: 'SURAT_TUGAS_GURU', label: 'Tugas Pegawai', icon: <Briefcase/>, color: 'text-teal-600', bg: 'bg-teal-50', border: 'border-teal-200' },
+					{ key: 'BUKU_TAMU', label: 'Buku Tamu', icon: <BookOpen/>, color: 'text-sky-600', bg: 'bg-sky-50', border: 'border-sky-200' },
+					{ key: 'SK_AKTIF', label: 'Aktif Sekolah', icon: <ClipboardList/>, color: 'text-cyan-600', bg: 'bg-cyan-50', border: 'border-cyan-200' },
+					{ key: 'UNDANGAN_RAPAT', label: 'Undangan Rapat/Umum', icon: <Mail/>, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-200' },
+					{ key: 'REKOMENDASI_PINDAH', label: 'Rekom. Pindah', icon: <Share/>, color: 'text-fuchsia-600', bg: 'bg-fuchsia-50', border: 'border-fuchsia-200' },
+					{ key: 'PERMOHONAN_PINDAH', label: 'Permohonan Pindah', icon: <Share/>, color: 'text-fuchsia-600', bg: 'bg-fuchsia-50', border: 'border-fuchsia-200' },
+					{ key: 'DISPENSASI', label: 'Dispensasi', icon: <UserCheck/>, color: 'text-orange-600', bg: 'bg-orange-50', border: 'border-orange-200' },
+					{ key: 'SURAT_IZIN', label: 'Surat Izin', icon: <FileCheck/>, color: 'text-teal-600', bg: 'bg-teal-50', border: 'border-teal-200' },
+					{ key: 'IZIN_PENELITIAN', label: 'Izin Penelitian', icon: <FileCheck/>, color: 'text-emerald-600', bg: 'bg-emerald-50', border: 'border-emerald-200' },
+					{ key: 'UNDANGAN_KEGIATAN', label: 'Undangan Kegiatan', icon: <Sparkles/>, color: 'text-amber-600', bg: 'bg-amber-50', border: 'border-amber-200' },
+					{ key: 'SK_PANITIA', label: 'SK Kepanitiaan', icon: <FileSignature/>, color: 'text-purple-600', bg: 'bg-purple-50', border: 'border-purple-200' },
+                ];
+                return types.map(t => ({
+                    ...t,
+                    count: letters.filter(l => l.type === t.key).length
+                }));
+            };
+			// --- LOGIKA SMART DASHBOARD ---
+            const getRedZoneStudents = () => {
+                const problemTypes = ['SKORSING', 'PERNYATAAN', 'PERNYATAAN_KELOMPOK', 'KONTRAK', 'KONFERENSI_KASUS', 'MEDIASI', 'SURAT_PERINGATAN'];
+                const counts = {};
+                letters.forEach(l => {
+                    if(problemTypes.includes(l.type)) {
+                        getStudentEntriesForLetter(l).forEach(({ nama }) => { counts[nama] = (counts[nama] || 0) + 1; });
+                    }
+                });
+                return Object.entries(counts).map(([nama, count]) => ({ nama, count })).filter(item => item.count >= 2).sort((a,b) => b.count - a.count).slice(0, 5);
+            };
+			
+			// --- AI PREDICTIVE ANALYTICS (MESIN PERAMAL) ---
+            const getAIPredictions = () => {
+                const problemTypes = ['SKORSING', 'PERNYATAAN', 'PERNYATAAN_KELOMPOK', 'KONTRAK', 'MEDIASI', 'KONFERENSI_KASUS', 'SURAT_PERINGATAN'];
+                const studentStats = {};
+                const now = new Date();
+
+                // Membaca pola dari database
+                letters.forEach(l => {
+                    if (problemTypes.includes(l.type)) {
+                        getStudentEntriesForLetter(l).forEach(({ nama, kelas }) => {
+                            if (!studentStats[nama]) {
+                                studentStats[nama] = { counts: 0, lastDate: new Date(l.tanggal), types: [], kelas };
+                            }
+                            studentStats[nama].counts += 1;
+                            studentStats[nama].types.push(l.type);
+                            const lDate = new Date(l.tanggal);
+                            if (lDate > studentStats[nama].lastDate) {
+                                studentStats[nama].lastDate = lDate;
+                            }
+                        });
+                    }
+                });
+
+                const predictions = [];
+                Object.keys(studentStats).forEach(nama => {
+                    const stat = studentStats[nama];
+                    const daysSinceLast = Math.floor((now - stat.lastDate) / (1000 * 60 * 60 * 24));
+                    
+                    // Algoritma Penilaian Risiko Dasar (Nilai awal 5 poin, jumlah kasus x 5)
+                    let score = 5 + (stat.counts * 5); 
+                    
+                    // Jika ada kejadian berulang/baru dalam kurun waktu 7 hari, tambah 10 poin
+                    if (daysSinceLast <= 7) score += 10; 
+                    
+                    // Punya riwayat skorsing tetap tambah 15 poin
+                    if (stat.types.includes('SKORSING')) score += 15; 
+                    
+                    if (score > 98) score = 98; // Maksimal 98%
+
+                    // Hanya tampilkan jika skor mencapai 25% ke atas
+                    if (score >= 25) {
+                        let insight = "";
+                        if (daysSinceLast <= 7) insight = `Jeda pelanggaran sangat pendek (${daysSinceLast} hari lalu). Rawan terjadi eskalasi minggu ini.`;
+                        else if (stat.counts >= 3) insight = `Pola historis berulang terdeteksi (${stat.counts} kasus). Diperlukan intervensi & pendekatan preventif segera.`;
+                        else if (stat.types.includes('SKORSING')) insight = `Riwayat sanksi berat sebelumnya. Probabilitas mengulangi pelanggaran cukup tinggi.`;
+                        else insight = `Terdapat indikasi penurunan kedisiplinan beruntun. Jadwalkan pemanggilan konseling.`;
+
+                        predictions.push({ nama, kelas: stat.kelas, score, insight, daysSinceLast });
+                    }
+                });
+
+                // Urutkan dari yang paling berbahaya, ambil 4 teratas agar pas 1 baris
+                return predictions.sort((a, b) => b.score - a.score);
+            };
+
+            const getChartData = () => {
+                const stats = getDashboardStats().filter(s => s.count > 0).sort((a,b) => b.count - a.count);
+                const max = Math.max(...stats.map(s => s.count), 1);
+                return stats.map(s => ({ ...s, percentage: (s.count / max) * 100 }));
+            };
+
+            const getClassChartData = () => {
+                const counts = {};
+                letters.forEach(l => {
+                    getStudentEntriesForLetter(l).forEach(s => { if (s.kelas) counts[s.kelas] = (counts[s.kelas] || 0) + 1; });
+                });
+                // Sortir diubah menjadi berdasarkan Abjad/Angka kelas (A-Z)
+                const stats = Object.entries(counts).map(([label, count]) => ({ label, count })).sort((a, b) => a.label.localeCompare(b.label, 'id', { numeric: true }));
+                const max = Math.max(...stats.map(s => s.count), 1);
+                return stats.map(s => ({ ...s, percentage: (s.count / max) * 100 }));
+            };
+			
+			// --- FUNGSI BARU: SMART SCANNER TREN MASALAH (VERSI PRO) ---
+            const getProblemTrends = () => {
+                const counts = {};
+                letters.forEach(l => {
+                    // Gabungkan semua field teks yang mungkin berisi deskripsi masalah (ditambah gambaranMasalah untuk home visit, deskripsiPeristiwa untuk Mediasi, rincianMasalah untuk Konferensi Kasus)
+                    let text = (l.alasan || l.permasalahan || l.fokusMasalah || l.gambaranMasalah || l.deskripsiPeristiwa || l.rincianMasalah || '').toLowerCase();
+                    if (!text) return; // Lewati jika kosong
+                    
+                    let category = 'Lain-lain';
+                    
+                    // ==========================================
+                    // DATABASE KATA KUNCI (KEYWORD SCANNER)
+                    // ==========================================
+                    // 1. Kehadiran & Keterlambatan
+                    if (text.includes('terlambat') || text.includes('telat') || text.includes('kesiangan')) category = 'Sering Terlambat';
+                    else if (text.includes('alpa') || text.includes('bolos') || text.includes('tidak masuk') || text.includes('ponteng') || text.includes('cabut')) category = 'Bolos / Alpa / Kabur';
+                    else if (text.includes('pagar') || text.includes('lompat')) category = 'Melompat Pagar';
+                    
+                    // 2. Fisik & Atribut
+                    else if (text.includes('atribut') || text.includes('seragam') || text.includes('sepatu') || text.includes('rambut') || text.includes('kuku') || text.includes('topi') || text.includes('dasi') || text.includes('tato') || text.includes('tindik') || text.includes('make up') || text.includes('lipstik') || text.includes('celana ketat')) category = 'Pelanggaran Atribut & Kerapian';
+                    
+                    // 3. Kekerasan & Bullying
+                    else if (text.includes('bully') || text.includes('perundungan') || text.includes('ejek') || text.includes('palak') || text.includes('ancam') || text.includes('memeras') || text.includes('olok')) category = 'Bullying / Pemalakan / Ancaman';
+                    else if (text.includes('kelahi') || text.includes('pukul') || text.includes('ribut') || text.includes('tawuran') || text.includes('bertengkar')) category = 'Berkelahi / Tawuran';
+                    else if (text.includes('sajam') || text.includes('senjata') || text.includes('badik') || text.includes('busur')) category = 'Membawa Senjata Tajam';
+                    
+                    // 4. Zat Adiktif
+                    else if (text.includes('rokok') || text.includes('merokok') || text.includes('vape') || text.includes('pod')) category = 'Merokok / Vape';
+                    else if (text.includes('miras') || text.includes('alkohol') || text.includes('minum') || text.includes('obat') || text.includes('narkoba')) category = 'Miras / Narkoba / Zat Terlarang';
+                    
+                    // 5. Etika, Sikap & Susila
+                    else if (text.includes('melawan') || text.includes('membantah') || text.includes('kasar') || text.includes('kotor') || text.includes('sopan')) category = 'Sikap Kurang Sopan / Melawan Guru';
+                    else if (text.includes('pacaran') || text.includes('asusila') || text.includes('mesum') || text.includes('porno') || text.includes('pelecehan') || text.includes('video')) category = 'Pelanggaran Susila / Asmara / Pornografi';
+                    
+                    // 6. Akademik & Barang Bawaan
+                    else if (text.includes('hp') || text.includes('handphone') || text.includes('ponsel') || text.includes('game') || text.includes('gawai') || text.includes('mabar')) category = 'Penyalahgunaan HP / Bermain Game';
+                    else if (text.includes('tugas') || text.includes('pr ') || text.includes('contek') || text.includes('ujian') || text.includes('malas') || text.includes('tugas tidak')) category = 'Masalah Akademik / Abaikan Tugas';
+                    
+                    // 7. Lingkungan
+                    else if (text.includes('rusak') || text.includes('coret') || text.includes('vandalisme') || text.includes('sampah') || text.includes('fasilitas')) category = 'Merusak Fasilitas / Kebersihan';
+                    
+                    // 8. Fallback (Jika teksnya diketik sangat singkat/spesifik)
+                    else if (text.length < 35) category = l.alasan || l.permasalahan || l.fokusMasalah || l.gambaranMasalah || l.deskripsiPeristiwa || l.rincianMasalah;
+
+                    counts[category] = (counts[category] || 0) + 1;
+                });
+                
+                // Urutkan dari yang paling banyak terjadi, AMBIL 9 TERATAS agar layar lebih penuh
+                const stats = Object.entries(counts).map(([label, count]) => ({ label, count })).sort((a,b) => b.count - a.count).slice(0, 9);
+                const max = Math.max(...stats.map(s => s.count), 1);
+                return stats.map(s => ({ ...s, percentage: (s.count / max) * 100 }));
+            };
+			
+			// --- FITUR BARU: SMART AGENDA MENDATANG (UPDATE V3 - TATA USAHA & KESISWAAN) ---
+            const getUpcomingAgenda = () => {
+                // Mesin AI Pembaca Format Tanggal (Otomatis deteksi YYYY-MM-DD atau Teks Manual)
+                const parseDateStr = (dateStr) => {
+                    if (!dateStr) return new Date(0); 
+                    
+                    if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return new Date(dateStr);
+
+                    const str = String(dateStr).toLowerCase();
+                    const months = {'januari':0, 'februari':1, 'maret':2, 'april':3, 'mei':4, 'juni':5, 'juli':6, 'agustus':7, 'september':8, 'oktober':9, 'november':10, 'desember':11, 'jan':0, 'feb':1, 'mar':2, 'apr':3, 'mei':4, 'jun':5, 'jul':6, 'agu':7, 'sep':8, 'okt':9, 'nov':10, 'des':11};
+                    
+                    const matchText = str.match(/(\d{1,2})\s+([a-z]+)\s+(\d{4})/);
+                    if (matchText && months[matchText[2]] !== undefined) {
+                        return new Date(matchText[3], months[matchText[2]], matchText[1]);
+                    }
+                    
+                    const matchNum = str.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+                    if (matchNum) return new Date(matchNum[3], matchNum[2] - 1, matchNum[1]);
+                    
+                    return new Date(); 
+                };
+
+                const today = new Date();
+                today.setHours(0, 0, 0, 0); 
+
+                let agendaList = [];
+
+                letters.forEach(l => {
+                    let sortDate = new Date(0);
+                    let displayDate = '';
+                    let displayTime = '';
+
+                    // 1. SKORSING & PROBATION
+                    if (l.type === 'SKORSING' || l.type === 'PROBATION') {
+                        sortDate = parseDateStr(l.tanggalSelesai || l.tanggalMulai);
+                        if (sortDate < today) return; 
+                        displayDate = l.type === 'SKORSING' ? `${formatDate(l.tanggalMulai)} s.d ${formatDate(l.tanggalSelesai)}` : `Berakhir: ${formatDate(l.tanggalSelesai)}`;
+                        displayTime = l.type === 'SKORSING' ? `Masa Skorsing (${l.lamaSkorsing})` : `Masa Percobaan (${l.durasiPercobaan})`;
+                        agendaList.push({ ...l, sortDate, displayDate, displayTime });
+                    }
+                    // 2. KONTRAK
+                    else if (l.type === 'KONTRAK') {
+                        sortDate = parseDateStr(l.tanggalTinjauan || l.tanggalKontrak);
+                        if (sortDate < today) return;
+                        displayDate = `Tinjauan: ${formatDate(l.tanggalTinjauan)}`;
+                        displayTime = `Mulai: ${formatDate(l.tanggalKontrak)}`;
+                        agendaList.push({ ...l, sortDate, displayDate, displayTime });
+                    }
+                    // 3. UNDANGAN ORTU, HOMEVISIT, SURAT TUGAS, & UNDANGAN RAPAT (Tipe Agenda Tunggal)
+                    else if (l.type === 'UNDANGAN' || l.type === 'TUGAS_HOMEVISIT' || l.type === 'SURAT_TUGAS_GURU' || l.type === 'UNDANGAN_RAPAT' || l.type === 'UNDANGAN_KEGIATAN') {
+                        if (!l.hariTanggalAcara) return;
+                        sortDate = parseDateStr(l.hariTanggalAcara);
+                        if (sortDate < today) return;
+                        displayDate = l.hariTanggalAcara;
+                        displayTime = `Pukul ${l.waktuAcara || '08.00 - Selesai'}`;
+                        agendaList.push({ ...l, sortDate, displayDate, displayTime });
+                    }
+                    // 4. DISPENSASI (Tipe Kegiatan Rombongan)
+                    else if (l.type === 'DISPENSASI') {
+                        if (!l.waktuPelaksanaan) return;
+                        sortDate = parseDateStr(l.waktuPelaksanaan); // Mengambil tanggal pertama dari teks
+                        if (sortDate < today) return;
+                        displayDate = l.waktuPelaksanaan;
+                        displayTime = `Tempat: ${l.tempatKegiatan}`;
+                        agendaList.push({ ...l, sortDate, displayDate, displayTime });
+                    }
+                });
+
+                // Urutkan dari jadwal yang paling dekat harinya
+                return agendaList.sort((a, b) => a.sortDate - b.sortDate);
+            };
+			
+            // -----------------------------------------------------------
+			
+			// --- FUNGSI BARU: RENDER ISI HISTORY BIKIN WOW ---
+            const renderHistoryContent = (letter) => {
+                switch (letter.type) {
+                    case 'SKORSING':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-red-500 uppercase tracking-widest">Pelanggaran</span> {letter.alasan}</p>
+                                <p><span className="block text-[10px] font-extrabold text-red-500 uppercase tracking-widest">Masa Skorsing</span> {letter.lamaSkorsing} ({formatDate(letter.tanggalMulai)} - {formatDate(letter.tanggalSelesai)})</p>
+                            </div>
+                        );
+						case 'PROBATION':
+						return (
+							<div className="space-y-2 border-l-2 border-purple-500 pl-3 bg-purple-50 p-2 rounded">
+								<p><span className="block text-[10px] font-extrabold text-purple-700 uppercase tracking-widest">Status Pengawasan</span> Sedang dalam Masa Percobaan ({letter.durasiPercobaan})</p>
+								<p><span className="block text-[10px] font-extrabold text-red-600 uppercase tracking-widest">Sanksi Pelanggaran</span> {letter.sanksiAkhir}</p>
+							</div>
+						);
+						case 'REFLEKSI':
+						return (
+							<div className="space-y-2 border-l-2 border-yellow-400 pl-3 bg-yellow-50 p-2 rounded">
+								<p><span className="block text-[10px] font-extrabold text-yellow-600 uppercase tracking-widest">Deskripsi Peristiwa</span> {letter.deskripsiPeristiwa}</p>
+							</div>
+						);
+                    case 'PERNYATAAN':
+                        return (
+                            <div className="space-y-2">
+                                {letter.permasalahan && <p><span className="block text-[10px] font-extrabold text-orange-500 uppercase tracking-widest">Duduk Perkara</span> {letter.permasalahan}</p>}
+                                <p><span className="block text-[10px] font-extrabold text-orange-500 uppercase tracking-widest">Isi Pernyataan</span> <span className="italic">"{letter.isiPernyataan}"</span></p>
+                            </div>
+                        );
+                    case 'PERNYATAAN_KELOMPOK':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest">Siswa Terlibat</span> {(letter.daftarSiswaPernyataan || []).map(s => s.nama).filter(Boolean).join(', ') || '-'}</p>
+                                {letter.permasalahan && <p><span className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest">Duduk Perkara</span> {letter.permasalahan}</p>}
+                                <p><span className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest">Isi Pernyataan</span> <span className="italic">"{letter.isiPernyataan}"</span></p>
+                            </div>
+                        );
+                    case 'KONTRAK':
+                        return (
+                            <div className="space-y-2">
+                                <div className="grid grid-cols-2 gap-2">
+                                    <p><span className="block text-[10px] font-extrabold text-emerald-500 uppercase tracking-widest">Target Perubahan</span> {letter.tujuanPerubahan}</p>
+                                    <p><span className="block text-[10px] font-extrabold text-emerald-500 uppercase tracking-widest">Status Kontrak</span> <span className="bg-emerald-100 text-emerald-700 px-2 py-0.5 rounded shadow-sm text-xs">{letter.statusKontrak}</span></p>
+                                </div>
+                                <p><span className="block text-[10px] font-extrabold text-emerald-500 uppercase tracking-widest">Konsekuensi</span> {letter.konsekuensi}</p>
+                            </div>
+                        );
+                    case 'UNDANGAN':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-blue-500 uppercase tracking-widest">Perihal & Keperluan</span> {letter.perihal} - {letter.keperluan}</p>
+                                <p><span className="block text-[10px] font-extrabold text-blue-500 uppercase tracking-widest">Jadwal Kehadiran</span> {letter.hariTanggalAcara} | Pukul {letter.waktuAcara} di {letter.tempatAcara}</p>
+                            </div>
+                        );
+                    case 'TUGAS_HOMEVISIT':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-indigo-500 uppercase tracking-widest">Tim Home Visit</span> {letter.daftarPegawai && letter.daftarPegawai.length > 0 ? letter.daftarPegawai.map(p => p.nama).join(', ') : letter.namaPetugas}</p>
+                                <p><span className="block text-[10px] font-extrabold text-indigo-500 uppercase tracking-widest">Tujuan / Keperluan Kunjungan</span> {letter.keperluan}</p>
+                            </div>
+                        );
+                    case 'LAPORAN_HOMEVISIT':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-cyan-500 uppercase tracking-widest">Pihak Yang Ditemui</span> {letter.pihakDitemui} ({letter.statusPihakDitemui})</p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-1">
+                                    <p><span className="block text-[10px] font-extrabold text-cyan-500 uppercase tracking-widest">Hasil Pembicaraan</span> {letter.hasilPembicaraan}</p>
+                                    <p><span className="block text-[10px] font-extrabold text-cyan-500 uppercase tracking-widest">Tindak Lanjut</span> {letter.tindakLanjut}</p>
+                                </div>
+                            </div>
+                        );
+                    case 'ALIH_KASUS':
+                        return (
+                            <div className="space-y-2 border-l-2 border-fuchsia-300 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-fuchsia-500 uppercase tracking-widest">Pihak Tujuan (Referral)</span> {letter.pihakTujuan}</p>
+                                <p><span className="block text-[10px] font-extrabold text-fuchsia-500 uppercase tracking-widest">Rincian Masalah</span> {letter.rincianMasalah}</p>
+                            </div>
+                        );
+                    case 'MEDIASI':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-pink-500 uppercase tracking-widest">Pihak Ke-2 (Lawan Mediasi)</span> Siswa a.n. {letter.namaSiswa2} ({letter.kelas2})</p>
+                                <p><span className="block text-[10px] font-extrabold text-pink-500 uppercase tracking-widest">Permasalahan</span> {letter.permasalahan}</p>
+                                <p><span className="block text-[10px] font-extrabold text-pink-600 uppercase tracking-widest">Hasil Kesepakatan Damai</span> {letter.hasilMediasi}</p>
+                            </div>
+                        );
+                    case 'KONFERENSI_KASUS':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-indigo-500 uppercase tracking-widest">Topik / Permasalahan Bahasan</span> {letter.permasalahan}</p>
+                                <p><span className="block text-[10px] font-extrabold text-indigo-600 uppercase tracking-widest">Keputusan Bersama</span> {letter.hasilKonferensi}</p>
+                            </div>
+                        );
+                    case 'KOLABORASI':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-teal-500 uppercase tracking-widest">Pihak Mitra</span> {(letter.daftarPihakKolaborasi || []).map(p => p.nama).filter(Boolean).join(', ') || '-'}</p>
+                                <p><span className="block text-[10px] font-extrabold text-teal-500 uppercase tracking-widest">Topik</span> {letter.topikKolaborasi}</p>
+                                <p><span className="block text-[10px] font-extrabold text-teal-600 uppercase tracking-widest">Hasil</span> {letter.hasilKolaborasi}</p>
+                            </div>
+                        );
+                    case 'ADVOKASI':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-rose-500 uppercase tracking-widest">Advokasi Bersama</span> {letter.pihakTerkait} ({letter.statusPihakTerkait})</p>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-1">
+                                    <p><span className="block text-[10px] font-extrabold text-rose-500 uppercase tracking-widest">Tujuan</span> {letter.tujuanAdvokasi}</p>
+                                    <p><span className="block text-[10px] font-extrabold text-rose-600 uppercase tracking-widest">Hasil</span> {letter.hasilAdvokasi}</p>
+                                </div>
+                            </div>
+                        );
+                    case 'BIMBINGAN_KELOMPOK':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-emerald-500 uppercase tracking-widest">Topik Materi Bahasan</span> {letter.topikBimbingan}</p>
+                                <div className="grid grid-cols-2 gap-3 mt-1">
+                                    <p><span className="block text-[10px] font-extrabold text-emerald-500 uppercase tracking-widest">Jumlah Anggota</span> {(letter.pesertaBimbingan || []).length} Siswa</p>
+                                    <p><span className="block text-[10px] font-extrabold text-emerald-500 uppercase tracking-widest">Hasil/Tujuan</span> {letter.hasilBimbingan || letter.tujuanBimbingan}</p>
+                                </div>
+                            </div>
+                        );
+                    case 'KONSELING_KELOMPOK':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-violet-500 uppercase tracking-widest">Fokus Masalah Kelompok</span> {letter.fokusMasalah}</p>
+                                <p><span className="block text-[10px] font-extrabold text-violet-500 uppercase tracking-widest">Dinamika & Evaluasi</span> {letter.evaluasiKonseling}</p>
+                            </div>
+                        );
+                    case 'SKBB':
+                        return (
+                            <div className="space-y-2">
+                                <p><span className="block text-[10px] font-extrabold text-teal-500 uppercase tracking-widest">Keperluan Pembuatan Surat</span> {letter.keperluan}</p>
+                            </div>
+                        );
+                    case 'BERHENTI':
+                        return (
+                            <div className="space-y-2 border-l-2 border-gray-400 pl-3 bg-gray-100 p-2 rounded">
+                                <p><span className="block text-[10px] font-extrabold text-gray-600 uppercase tracking-widest">Alasan Keluar / Pindah</span> {letter.alasanBerhenti}</p>
+                            </div>
+                        );
+                    case 'BUKU_TAMU':
+                        return (
+                            <div className="space-y-2 border-l-4 border-sky-400 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-sky-600 uppercase tracking-widest">Keperluan Layanan / Curhat</span> {letter.keperluan}</p>
+                            </div>
+                        );
+						
+					case 'REKOMENDASI_STUDI':
+                        return (
+                            <div className="space-y-2 border-l-4 border-blue-500 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-blue-600 uppercase tracking-widest">Target Lanjutan Studi</span> {letter.targetStudi}</p>
+                                <p><span className="block text-[10px] font-extrabold text-blue-600 uppercase tracking-widest">Kesimpulan Rekomendasi</span> "{letter.uraianRekomendasi}"</p>
+                            </div>
+                        );
+					case 'SURAT_TUGAS_GURU':
+                        return (
+                            <div className="space-y-2 border-l-4 border-teal-500 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-teal-600 uppercase tracking-widest">Nama Kegiatan</span> {letter.namaKegiatan}</p>
+                                <p><span className="block text-[10px] font-extrabold text-teal-600 uppercase tracking-widest">Waktu & Tempat</span> {letter.hariTanggalAcara} di {letter.tempatAcara}</p>
+                                <p><span className="block text-[10px] font-extrabold text-teal-600 uppercase tracking-widest">Personel Ditugaskan</span> {(letter.daftarPegawai || []).length} Orang</p>
+                            </div>
+                        );
+					case 'SK_AKTIF':
+                        return (
+                            <div className="space-y-2 border-l-4 border-cyan-500 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-cyan-600 uppercase tracking-widest">Keperluan Surat</span> {letter.keperluan}</p>
+                                <p><span className="block text-[10px] font-extrabold text-cyan-600 uppercase tracking-widest">Tahun Pelajaran</span> Semester {letter.semesterAktif} - {letter.tahunPelajaran}</p>
+                            </div>
+                        );
+					case 'UNDANGAN_RAPAT':
+                        return (
+                            <div className="space-y-2 border-l-4 border-blue-400 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-blue-600 uppercase tracking-widest">Perihal & Tujuan</span> {letter.perihal} (Kpd: {letter.sasaranUndangan})</p>
+                                <p><span className="block text-[10px] font-extrabold text-blue-600 uppercase tracking-widest">Jadwal & Agenda</span> {letter.hariTanggalAcara} - Agenda: {letter.agendaRapat}</p>
+                            </div>
+                        );
+					case 'REKOMENDASI_PINDAH':
+                        return (
+                            <div className="space-y-2 border-l-4 border-fuchsia-500 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-fuchsia-600 uppercase tracking-widest">Tujuan Pindah</span> {letter.namaSekolahTujuan}</p>
+                                <p><span className="block text-[10px] font-extrabold text-fuchsia-600 uppercase tracking-widest">Alasan</span> {letter.alasanPindah}</p>
+                            </div>
+                        );
+					case 'PERMOHONAN_PINDAH':
+						return (
+							<div className="space-y-2 border-l-4 border-fuchsia-500 pl-3">
+								<p><span className="block text-[10px] font-extrabold text-fuchsia-600 uppercase tracking-widest">Tujuan Pindah</span> {letter.namaSekolahTujuan}</p>
+								<p><span className="block text-[10px] font-extrabold text-fuchsia-600 uppercase tracking-widest">Alasan</span> {letter.alasanPindah}</p>
+							</div>
+						);
+					case 'DISPENSASI':
+                        return (
+                            <div className="space-y-2 border-l-4 border-orange-500 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-orange-600 uppercase tracking-widest">Kegiatan</span> {letter.namaKegiatan}</p>
+                                <p><span className="block text-[10px] font-extrabold text-orange-600 uppercase tracking-widest">Waktu/Tempat</span> {letter.waktuPelaksanaan} ({letter.tempatKegiatan})</p>
+                            </div>
+                        );
+					case 'IZIN_PENELITIAN':
+                        return (
+                            <div className="space-y-2 border-l-4 border-emerald-500 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-emerald-600 uppercase tracking-widest">Kampus / Instansi</span> {letter.instansiKampus}</p>
+                                <p><span className="block text-[10px] font-extrabold text-emerald-600 uppercase tracking-widest">Judul Penelitian</span> {letter.judulPenelitian}</p>
+                            </div>
+                        );
+					case 'UNDANGAN_KEGIATAN':
+                        return (
+                            <div className="space-y-2 border-l-4 border-amber-400 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest">Kegiatan & Tujuan</span> {letter.namaKegiatan} (Kpd: {letter.sasaranUndangan})</p>
+                                <p><span className="block text-[10px] font-extrabold text-amber-600 uppercase tracking-widest">Jadwal & Tempat</span> {letter.hariTanggalAcara} di {letter.tempatAcara}</p>
+                            </div>
+                        );
+					case 'SK_PANITIA':
+                        return (
+                            <div className="space-y-2 border-l-4 border-purple-500 pl-3">
+                                <p><span className="block text-[10px] font-extrabold text-purple-600 uppercase tracking-widest">Kategori & Judul SK</span> {letter.kategoriSk} - {letter.judulSk}</p>
+                                <p><span className="block text-[10px] font-extrabold text-purple-600 uppercase tracking-widest">Jumlah Panitia</span> {(letter.daftarPanitia || []).length} Orang Personil Terlibat</p>
+                            </div>
+                        );
+					case 'SURAT_PERKEMBANGAN':
+                        return (
+                            <div className="space-y-2 border-l-4 border-emerald-500 pl-3 bg-emerald-50/50 p-2 rounded-r-lg">
+                                <p>
+                                    <span className="block text-[10px] font-extrabold text-emerald-600 uppercase tracking-widest">Cakupan Evaluasi</span> 
+                                    {
+                                        [
+                                            letter.catatanPribadi ? 'Pribadi' : '', 
+                                            letter.catatanSosial ? 'Sosial' : '', 
+                                            letter.catatanBelajar ? 'Belajar' : '', 
+                                            letter.catatanKarir ? 'Karir' : ''
+                                        ].filter(Boolean).join(', ') || 'Evaluasi Umum'
+                                    }
+                                </p>
+                                <p>
+                                    <span className="block text-[10px] font-extrabold text-emerald-600 uppercase tracking-widest">Jumlah Aspek Dinilai</span> 
+                                    {(letter.evaluasiList || []).length} Aspek Penilaian
+                                </p>
+                                <div className="mt-2 pt-2 border-t border-emerald-200/60">
+                                    <span className="block text-[10px] font-extrabold text-emerald-600 uppercase tracking-widest mb-0.5">Tindak Lanjut Utama:</span>
+                                    <p className="text-[11px] text-gray-700 italic line-clamp-2">"{letter.tindakLanjutSekolah || '-'}"</p>
+                                </div>
+                            </div>
+                        );
+						case 'SURAT_PERINGATAN':
+                        return (
+                            <div className="space-y-2 border-l-4 border-red-500 pl-3 bg-red-50/50 p-2 rounded-r-lg">
+                                <p><span className="block text-[10px] font-extrabold text-red-600 uppercase tracking-widest">{letter.tingkatPeringatan || 'Peringatan'}</span> {letter.alasanPeringatan}</p>
+                                <div className="mt-2 pt-2 border-t border-red-200/60">
+                                    <span className="block text-[10px] font-extrabold text-red-600 uppercase tracking-widest mb-0.5">Konsekuensi Mengulang:</span>
+                                    <p className="text-[11px] text-gray-700 italic">"{letter.konsekuensiPeringatan || '-'}"</p>
+                                </div>
+                            </div>
+                        );
+                    default:
+                        return (
+                            <p className="italic text-slate-500 text-sm">
+                                {letter.alasan || letter.permasalahan || letter.perihal || letter.keperluan || letter.gambaranMasalah || letter.fokusMasalah || letter.alasanBerhenti || letter.topikBimbingan || letter.latarBelakang || "Tidak ada deskripsi rinci untuk layanan ini."}
+                            </p>
+                        );
+                }
+            };
+            // ----------------------------------------------------
+
+            if (!currentUser) {
+                return <LoginView onLogin={setCurrentUser} />;
+            }
+			
+			// Memicu Mode Kiosk Layar Penuh
+			if (viewState === 'kiosk') {
+				return <KioskMode students={students} schoolData={schoolData} onExit={() => setViewState('list')} letters={letters} setLetters={setLetters} currentUser={currentUser} />;
+			}
+
+            return (
+                <div className="min-h-screen bg-gray-50 flex font-sans text-gray-800">
+                    {loadingState.isLoading && <LoadingOverlay message={loadingState.message} />}
+                    
+                    <aside className={`bg-slate-50 border-r border-slate-200 flex-col no-print sticky top-0 h-screen transition-all duration-300 hidden md:flex ${isSidebarOpen ? 'w-[280px]' : 'w-0 overflow-hidden'}`}>
+                        <SidebarContent activeTab={activeTab} setActiveTab={setActiveTab} setViewState={setViewState} currentUser={currentUser} onLogout={() => setCurrentUser(null)} />
+                    </aside>
+
+                    {isMobileMenuOpen && (
+                        <div className="fixed inset-0 bg-black/50 z-40 md:hidden no-print" onClick={() => setIsMobileMenuOpen(false)}>
+                            <div className="bg-slate-900 text-white w-64 h-full p-4" onClick={e => e.stopPropagation()}>
+                                <div className="flex justify-between items-center mb-6"><h1 className="font-bold text-lg">Menu</h1><button onClick={() => setIsMobileMenuOpen(false)}><X size={24}/></button></div>
+                                <SidebarContent activeTab={activeTab} setActiveTab={(tab) => { setActiveTab(tab); setIsMobileMenuOpen(false); }} setViewState={(view) => { setViewState(view); setIsMobileMenuOpen(false); }} currentUser={currentUser} onLogout={() => setCurrentUser(null)} />
+                            </div>
+                        </div>
+                    )}
+
+                    <main className="flex-1 overflow-hidden flex flex-col h-screen bg-slate-50">
+                        {/* HEADER DINAMIS BENTO STYLE */}
+                        {(() => {
+                            // Kamus Pintar untuk mencocokkan kode dengan Nama dan Ikon
+                            const headerMap = {
+                                'dashboard': { cat: 'Aplikasi', title: 'Dashboard Utama', icon: <LayoutDashboard size={20} className="text-blue-600"/> },
+                                'PERNYATAAN': { cat: 'Pembinaan & Disiplin', title: 'Surat Pernyataan', icon: <FileSignature size={20} className="text-orange-600"/> },
+                                'PERNYATAAN_KELOMPOK': { cat: 'Pembinaan & Disiplin', title: 'Surat Pernyataan Siswa (Kelompok)', icon: <Users size={20} className="text-amber-600"/> },
+								'REFLEKSI': { cat: 'Pembinaan & Disiplin', title: 'Surat Refleksi Diri', icon: <FileSignature size={20} className="text-yellow-600"/> },
+								'PROBATION': { cat: 'Pembinaan & Disiplin', title: 'Surat Masa Percobaan', icon: <FileWarning size={20} className="text-purple-700"/> },
+								'KARDALI': { cat: 'Instrumen Pendukung', title: 'Kartu Kendali Siswa', icon: <ClipboardList size={20} className="text-emerald-600"/> },
+								'CONSENT': { cat: 'Instrumen Pendukung', title: 'Informed Consent', icon: <FileSignature size={20} className="text-blue-600"/> },
+								'REFLEKSI_STANDALONE': { cat: 'Instrumen Pendukung', title: 'Refleksi Pasca Layanan', icon: <MessageCircle size={20} className="text-pink-600"/> },
+								'UMPAN_BALIK_ORTU': { cat: 'Instrumen Pendukung', title: 'Umpan Balik Orang Tua', icon: <ClipboardList size={20} className="text-orange-600"/> },
+								'UMPAN_BALIK_GURU': { cat: 'Instrumen Pendukung', title: 'Umpan Balik Guru / Wali Kelas', icon: <ClipboardList size={20} className="text-teal-600"/> },
+								'REFLEKSI_KELOMPOK': { cat: 'Instrumen Pendukung', title: 'Refleksi Layanan Kelompok', icon: <Users size={20} className="text-purple-600"/> },
+                                'KONTRAK': { cat: 'Pembinaan & Disiplin', title: 'Kontrak Perilaku', icon: <FileCheck size={20} className="text-emerald-600"/> },
+                                'SKORSING': { cat: 'Pembinaan & Disiplin', title: 'Surat Skorsing', icon: <FileWarning size={20} className="text-red-600"/> },
+								'SURAT_PERINGATAN': { cat: 'Pembinaan & Disiplin', title: 'Surat Peringatan', icon: <FileWarning size={20} className="text-red-600"/> },
+                                'BUKU_TAMU': { cat: 'Layanan & Konseling', title: 'Buku Tamu Harian', icon: <BookOpen size={20} className="text-sky-600"/> },
+                                'KONSELING_KELOMPOK': { cat: 'Layanan & Konseling', title: 'Konseling Kelompok', icon: <MessageCircle size={20} className="text-violet-600"/> },
+                                'BIMBINGAN_KELOMPOK': { cat: 'Layanan & Konseling', title: 'Bimbingan Kelompok', icon: <Users size={20} className="text-emerald-600"/> },
+                                'MEDIASI': { cat: 'Layanan & Konseling', title: 'Berita Acara Mediasi', icon: <Users size={20} className="text-pink-600"/> },
+                                'KOLABORASI': { cat: 'Layanan & Konseling', title: 'Berita Acara Kolaborasi', icon: <Building2 size={20} className="text-teal-600"/> },
+                                'KONFERENSI_KASUS': { cat: 'Layanan & Konseling', title: 'Konferensi Kasus', icon: <Users size={20} className="text-indigo-600"/> },
+                                'ALIH_KASUS': { cat: 'Layanan & Konseling', title: 'Alih Tangan Kasus', icon: <Share size={20} className="text-fuchsia-600"/> },
+                                'ADVOKASI': { cat: 'Layanan & Konseling', title: 'Berita Acara Advokasi', icon: <MessageCircle size={20} className="text-rose-600"/> },
+                                'UNDANGAN': { cat: 'Kemitraan & Kunjungan', title: 'Undangan Orang Tua', icon: <Mail size={20} className="text-blue-600"/> },
+                                'TUGAS_HOMEVISIT': { cat: 'Kemitraan & Kunjungan', title: 'Tugas Home Visit', icon: <Briefcase size={20} className="text-indigo-600"/> },
+                                'LAPORAN_HOMEVISIT': { cat: 'Kemitraan & Kunjungan', title: 'Laporan Home Visit', icon: <ClipboardList size={20} className="text-cyan-600"/> },
+                                'SKBB': { cat: 'Keterangan & Keluar', title: 'Ket. Berkelakuan Baik', icon: <ShieldCheck size={20} className="text-teal-600"/> },
+                                'REKOMENDASI_STUDI': { cat: 'Keterangan & Keluar', title: 'Rekomendasi Studi', icon: <FileCheck size={20} className="text-blue-600"/> },
+                                'BERHENTI': { cat: 'Keterangan & Keluar', title: 'Berhenti / Keluar', icon: <UserMinus size={20} className="text-slate-600"/> },
+								'SURAT_TUGAS_GURU': { cat: 'Keterangan & Keluar', title: 'Surat Tugas Pegawai', icon: <Briefcase size={20} className="text-teal-600"/> },
+								'SK_AKTIF': { cat: 'Keterangan & Keluar', title: 'Ket. Aktif Sekolah', icon: <ClipboardList size={20} className="text-cyan-600"/> },
+								'UNDANGAN_RAPAT': { cat: 'Tata Usaha', title: 'Undangan Rapat/Dinas', icon: <Mail size={20} className="text-blue-600"/> },
+								'REKOMENDASI_PINDAH': { cat: 'Keterangan & Keluar', title: 'Rekomendasi Pindah', icon: <Share size={20} className="text-fuchsia-600"/> },
+								'PERMOHONAN_PINDAH': { cat: 'Keterangan & Keluar', title: 'Permohonan Pindah', icon: <Share size={20} className="text-fuchsia-600"/> },
+								'DISPENSASI': { cat: 'Tata Usaha', title: 'Dispensasi Siswa', icon: <UserCheck size={20} className="text-orange-600"/> },
+								'SURAT_IZIN': { cat: 'Keterangan & Keluar', title: 'Surat Izin Siswa', icon: <FileCheck size={20} className="text-teal-600"/> },
+								'IZIN_PENELITIAN': { cat: 'Kemitraan & Kunjungan', title: 'Izin Penelitian / Observasi', icon: <FileCheck size={20} className="text-emerald-600"/> },
+								'UNDANGAN_KEGIATAN': { cat: 'Tata Usaha', title: 'Undangan Kegiatan / Event', icon: <Sparkles size={20} className="text-amber-600"/> },
+								'SURAT_PERKEMBANGAN': { cat: 'Instrumen Pendukung', title: 'Perkembangan Siswa', icon: <ClipboardList size={20} className="text-emerald-600"/> },
+								// --- MENU ARSIP TRACKING ---
+								'SURAT_MASUK': { cat: 'Pengarsipan & Lacak', title: 'Buku Surat Masuk', icon: <Inbox size={20} className="text-emerald-600"/> },
+								'SURAT_KELUAR': { cat: 'Pengarsipan & Lacak', title: 'Arsip Surat Keluar', icon: <Send size={20} className="text-blue-600"/> },
+								'SK_PANITIA': { cat: 'Pengarsipan & Lacak', title: 'Generator SK Panitia', icon: <FileSignature size={20} className="text-purple-600"/> },
+                                'SCHOOL_DATA': { cat: 'Pengaturan Sistem', title: 'Identitas Sekolah', icon: <Building2 size={20} className="text-slate-600"/> },
+                            };
+                            
+                            // Ambil data sesuai menu yang aktif
+                            const current = headerMap[activeTab] || headerMap['dashboard'];
+
+                            return (
+                                <header className="bg-white/90 backdrop-blur-xl shadow-sm px-4 py-3 md:px-6 md:py-4 flex justify-between items-center no-print flex-shrink-0 z-30 border-b border-slate-200/80 sticky top-0 transition-all duration-300">
+                                    <div className="flex items-center gap-3 md:gap-4">
+                                        
+                                        {/* Tombol Toggle Sidebar Mobile & Desktop */}
+                                        <button className="md:hidden text-slate-500 hover:text-blue-600 bg-slate-100 hover:bg-blue-50 p-2 rounded-xl transition-colors" onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}>
+                                            <Menu size={20} />
+                                        </button>
+                                        <button className="hidden md:flex text-slate-400 hover:text-blue-600 bg-slate-50 hover:bg-blue-50 border border-slate-200 p-2 rounded-xl transition-colors shadow-sm" onClick={() => setIsSidebarOpen(!isSidebarOpen)} title="Buka/Tutup Sidebar">
+                                            <SidebarOpen size={20} />
+                                        </button>
+                                        
+                                        {/* Breadcrumbs & Dynamic Title Area */}
+                                        <div className="flex items-center gap-3">
+                                            {/* Ikon Besar (Hanya muncul di laptop/tablet) */}
+                                            <div className="hidden md:flex items-center justify-center w-10 h-10 rounded-xl bg-slate-50 border border-slate-100 shadow-inner">
+                                                {current.icon}
+                                            </div>
+                                            <div className="flex flex-col">
+                                                {/* Desktop Breadcrumb (Silsilah) */}
+                                                <div className="hidden md:flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-0.5">
+                                                    <span>{current.cat}</span>
+                                                    <ChevronRight size={10} className="text-slate-300"/>
+                                                    <span className="text-blue-500">{current.title}</span>
+                                                </div>
+                                                {/* Judul Utama (Muncul di HP & Laptop) */}
+                                                <div className="font-black text-slate-800 text-lg md:text-xl flex items-center gap-2 tracking-tight">
+                                                    {current.title}
+                                                    {AKSARA_API_URL === "PASTE_URL_APPS_SCRIPT_DISINI" && <span className="text-[10px] bg-rose-100 text-rose-600 px-2 py-0.5 rounded-full border border-rose-200 font-bold tracking-wide shadow-sm">⚠️ URL DB Kosong</span>}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    {/* Right Side: Date & Profile Chip */}
+                                    <div className="flex items-center gap-4 text-right">
+                                        <div className="hidden lg:block text-right mr-2">
+                                            <p className="text-[13px] font-bold text-slate-700 tracking-wide">{headerDate}</p>
+                                            <p className="text-[9px] font-black text-emerald-500 flex justify-end items-center gap-1 mt-0.5 tracking-[0.1em] uppercase"><Cloud size={10} strokeWidth={3}/> Mappaguru Online</p>
+                                        </div>
+                                        
+                                        {/* Chip User Profil - Bentuk Kapsul Keren */}
+                                        <div className="flex items-center gap-2.5 bg-white border border-slate-200 shadow-sm pl-1.5 pr-4 py-1.5 rounded-full cursor-default hover:border-blue-300 hover:shadow-md transition-all">
+                                            <div className="w-7 h-7 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-500 text-white flex items-center justify-center font-black text-xs shadow-inner">
+                                                <User size={14} strokeWidth={2.5} />
+											</div>
+											<span className="text-sm font-bold text-slate-700 hidden sm:block tracking-wide">{currentUser.nama || currentUser.username}</span>
+										</div>
+                                    </div>
+                                </header>
+                            );
+                        })()}
+
+                        {/* MAIN CONTENT AREA - SCROLLABLE INTERNAL */}
+                        <div id="main-scroll-area" className="flex-1 overflow-y-auto p-4 md:p-6 no-print scroll-smooth relative">
+                            {viewState === 'list' && (
+                                <div className="space-y-6 pb-10 max-w-7xl mx-auto">
+                                    {activeTab === 'dashboard' && (
+                                        <div className="space-y-8 mb-8 animate-fade-in-up">
+                                            {/* 1. HERO BANNER MODERN */}
+                                            <div className="bg-gradient-to-br from-blue-700 via-blue-600 to-indigo-800 rounded-3xl p-6 md:p-8 shadow-xl shadow-blue-900/20 text-white flex flex-col md:flex-row justify-between items-center gap-6 relative overflow-hidden border border-blue-400/20">
+                                                {/* Efek Cahaya / Ornamen Latar */}
+                                                <div className="absolute -right-10 -top-10 w-48 h-48 bg-white opacity-10 rounded-full blur-3xl pointer-events-none"></div>
+                                                <div className="absolute right-1/4 -bottom-10 w-32 h-32 bg-blue-300 opacity-20 rounded-full blur-2xl pointer-events-none"></div>
+                                                
+                                                <div className="relative z-10 w-full md:w-auto text-center md:text-left">
+                                                    <h2 className="text-2xl md:text-3xl font-extrabold mb-2 tracking-tight drop-shadow-sm">Selamat Datang, {currentUser.nama || currentUser.username}! 👋</h2>
+                                                    <p className="text-blue-100 mb-6 text-sm md:text-base max-w-xl font-medium leading-relaxed">Kelola administrasi persuratan Sekolah dan rekam jejak surat Bimbingan & Konseling <strong className="text-white">{schoolData.namaSekolah}</strong> dengan lebih cepat, rapi, dan terpantau.</p>
+                                                    <div className="flex flex-wrap gap-3 justify-center md:justify-start">
+                                                        <button onClick={() => {setSelectedLetter(null); setViewState('create');}} className="bg-white text-blue-700 hover:bg-blue-50 px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-black/10 transition-all flex items-center gap-2 transform hover:-translate-y-0.5"><Plus size={18} strokeWidth={3}/> Buat Surat Baru</button>
+                                                        <button onClick={handleExportExcel} className="bg-white/10 hover:bg-white/20 backdrop-blur-md border border-white/20 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-lg transition-all flex items-center gap-2"><Download size={18}/> Export Laporan</button>
+                                                    </div>
+                                                </div>
+                                                <div className="relative z-10 bg-white/10 backdrop-blur-md border border-white/20 p-6 rounded-2xl text-center min-w-[160px] shadow-inner transform hover:scale-105 transition-transform duration-300">
+                                                    <p className="text-blue-100 text-xs font-bold uppercase tracking-widest mb-1">Total Arsip</p>
+                                                    <h3 className="text-5xl font-black drop-shadow-md tracking-tighter">{letters.length}</h3>
+                                                    <p className="text-[10px] text-blue-200 mt-2 font-medium uppercase tracking-wide">Dokumen Tersimpan</p>
+                                                </div>
+                                            </div>
+											
+											{/* FITUR ALIEN: AI EARLY WARNING SYSTEM (FULL WIDTH) */}
+                                            <div className="mb-8 animate-fade-in-up w-full">
+                                                <div className="bg-[#0f172a] p-6 md:p-8 rounded-3xl shadow-2xl border border-rose-500/20 relative overflow-hidden">
+                                                    {/* Efek Cahaya Merah Ambient */}
+                                                    <div className="absolute top-0 right-0 w-64 h-64 bg-rose-600/10 rounded-full blur-[80px] pointer-events-none animate-pulse"></div>
+                                                    <div className="absolute bottom-0 left-0 w-40 h-40 bg-orange-600/10 rounded-full blur-[60px] pointer-events-none"></div>
+                                                    
+                                                    {/* Header Radar */}
+                                                    <div className="flex items-center gap-4 mb-6 relative z-10">
+                                                        <div className="p-3 bg-rose-500/20 rounded-xl shadow-[0_0_15px_rgba(244,63,94,0.3)] animate-[pulse_2s_ease-in-out_infinite]">
+                                                            <AlertTriangle className="text-rose-400" size={26} strokeWidth={2.5}/>
+                                                        </div>
+                                                        <div>
+                                                            <h3 className="text-lg md:text-xl font-black text-white tracking-wide uppercase drop-shadow-md">Radar Prediksi Risiko (AI-Scanner)</h3>
+                                                            <p className="text-[11px] md:text-xs text-slate-400 font-medium mt-1">Memindai anomali dan probabilitas pelanggaran siswa dalam 7-14 hari ke depan berdasarkan pola database.</p>
+                                                        </div>
+                                                    </div>
+
+                                                    {/* Daftar Hasil Prediksi (Grid 4 Kolom) */}
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 relative z-10 max-h-[320px] overflow-y-auto custom-scrollbar pr-2 pb-2">
+                                                        {getAIPredictions().map((pred, i) => (
+                                                            <div key={i} className="bg-slate-800/80 backdrop-blur-sm border border-slate-700/80 hover:border-rose-500/50 p-5 rounded-2xl transition-all duration-300 group hover:-translate-y-1 hover:shadow-lg hover:shadow-rose-900/20 flex flex-col justify-between">
+                                                                <div>
+                                                                    <div className="flex justify-between items-start mb-3">
+                                                                        <div>
+                                                                            <h4 className="font-bold text-slate-200 text-sm truncate w-[130px]" title={pred.nama}>{pred.nama}</h4>
+                                                                            <span className="text-[10px] text-slate-500 font-medium bg-slate-900 px-2 py-0.5 rounded">{pred.kelas}</span>
+                                                                        </div>
+                                                                        <span className="bg-rose-500/20 text-rose-400 text-[11px] font-black px-2 py-1 rounded shadow-sm border border-rose-500/30">{pred.score}%</span>
+                                                                    </div>
+                                                                    
+                                                                    <div className="w-full bg-slate-900 rounded-full h-1.5 mb-4 overflow-hidden border border-slate-700">
+                                                                        <div className="bg-gradient-to-r from-orange-500 to-rose-500 h-full rounded-full relative" style={{ width: `${pred.score}%` }}>
+                                                                            <div className="absolute inset-0 bg-white/20 w-full h-full animate-[pulse_1s_ease-in-out_infinite]"></div>
+                                                                        </div>
+                                                                    </div>
+                                                                    
+                                                                    <p className="text-[11px] text-slate-400 italic leading-relaxed mb-4">"{pred.insight}"</p>
+                                                                </div>
+                                                                
+                                                                <button onClick={() => {setHistoryStudent(pred.nama); setViewState('history');}} className="w-full bg-slate-700/50 hover:bg-rose-600 text-slate-300 hover:text-white text-xs font-bold py-2.5 rounded-xl transition-colors flex items-center justify-center gap-2 border border-slate-600 hover:border-rose-500">
+                                                                    <Search size={14} strokeWidth={2.5}/> Investigasi Siswa
+                                                                </button>
+                                                            </div>
+                                                        ))}
+                                                        
+                                                        {getAIPredictions().length === 0 && (
+                                                            <div className="col-span-full py-10 text-center border-2 border-dashed border-slate-700/50 rounded-2xl bg-slate-800/30">
+                                                                <div className="w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mx-auto mb-3"><ShieldCheck size={32} className="text-emerald-400 opacity-80"/></div>
+                                                                <p className="text-emerald-400 font-bold text-sm tracking-wide uppercase">Zona Hijau / Aman Terkendali</p>
+                                                                <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">Sistem AI tidak mendeteksi adanya anomali atau risiko pelanggaran tinggi pada siswa berdasarkan histori data saat ini.</p>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                </div>
+                                            </div>
+											
+											{/* FITUR BARU: AGENDA MENDATANG (LIST MENYATU & SCROLL) */}
+											<div className="bg-white rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-200/60 p-5 md:p-6 mb-8 animate-fade-in-up w-full relative overflow-hidden">
+												{/* Ambient Glow Latar Agenda */}
+												<div className="absolute -top-10 -right-10 w-40 h-40 bg-emerald-400/10 rounded-full blur-[60px] pointer-events-none"></div>
+
+												<div className="flex items-center justify-between mb-5 pb-4 border-b border-slate-100 relative z-10">
+													<h3 className="text-lg font-black text-slate-800 flex items-center gap-2.5 tracking-tight">
+														<div className="p-2 bg-blue-50 text-blue-600 rounded-xl shadow-sm"><Calendar size={20}/></div> 
+														Agenda & Jadwal Terdekat
+													</h3>
+													<span className="bg-emerald-50 border border-emerald-200 text-emerald-600 text-[10px] font-black px-3 py-1.5 rounded-full uppercase tracking-widest shadow-sm flex items-center gap-1.5">
+														<span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.8)]"></span> Live Update
+													</span>
+												</div>
+												
+												{/* Pembungkus List dengan Scrollbar Maksimal Tinggi */}
+												<div className="max-h-[350px] overflow-y-auto custom-scrollbar pr-3 space-y-3 relative z-10">
+													{getUpcomingAgenda().length > 0 ? (
+														getUpcomingAgenda().map((agenda, i) => (
+															<div key={i} onClick={() => {setSelectedLetter(agenda); setViewState('detail');}} className="flex flex-col sm:flex-row sm:items-center justify-between p-4 bg-white hover:bg-slate-50 border border-slate-200 hover:border-blue-300 rounded-2xl cursor-pointer transition-all duration-300 group gap-4 shadow-sm hover:shadow-md">
+																<div className="flex items-center gap-4">
+                                                                    <div className={`w-14 h-14 rounded-[1rem] flex items-center justify-center border shadow-inner transition-all shrink-0 ${
+                                                                        agenda.type === 'UNDANGAN_RAPAT' ? 'bg-blue-50 border-blue-100 text-blue-600' : 
+                                                                        agenda.type === 'UNDANGAN_KEGIATAN' ? 'bg-amber-50 border-amber-100 text-amber-600' : 
+                                                                        agenda.type === 'DISPENSASI' ? 'bg-orange-50 border-orange-100 text-orange-600' : 
+                                                                        'bg-slate-50 border-slate-200 text-slate-400'
+                                                                    } group-hover:scale-110`}>
+                                                                        {agenda.type === 'UNDANGAN_RAPAT' ? <Mail size={24}/> : agenda.type === 'UNDANGAN_KEGIATAN' ? <Sparkles size={24}/> : agenda.type === 'DISPENSASI' ? <UserCheck size={24}/> : <Calendar size={24}/>}
+                                                                    </div>
+                                                                    <div>
+                                                                        <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                                                                            <h4 className="font-bold text-slate-800 group-hover:text-blue-700 transition-colors text-sm md:text-base">
+                                                                                {agenda.type === 'SURAT_TUGAS_GURU' || agenda.type === 'DISPENSASI' || agenda.type === 'UNDANGAN_KEGIATAN' ? agenda.namaKegiatan : 
+                                                                                 agenda.type === 'UNDANGAN_RAPAT' ? agenda.perihal : 
+                                                                                 agenda.namaSiswa}
+                                                                            </h4>
+                                                                            <span className="bg-slate-800 text-white text-[9px] px-2 py-0.5 rounded uppercase font-bold tracking-widest shadow-sm">
+                                                                                {agenda.type === 'SURAT_TUGAS_GURU' ? 'PEGAWAI' : 
+                                                                                 agenda.type === 'UNDANGAN_RAPAT' ? 'DINAS/UMUM' : 
+                                                                                 agenda.type === 'UNDANGAN_KEGIATAN' ? 'EVENT/UMUM' : 
+                                                                                 agenda.type === 'DISPENSASI' ? 'ROMBONGAN' : 
+                                                                                 `Kelas ${agenda.kelas}`}
+                                                                            </span>
+                                                                            <span className={`text-[9px] px-2 py-0.5 rounded font-black uppercase tracking-widest shadow-sm border ${getBadgeStyle(agenda.type)}`}>
+                                                                                {agenda.type.replace('_', ' ')}
+                                                                            </span>
+                                                                        </div>
+                                                                        <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold text-slate-500 mt-1">
+                                                                            <span className="flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-md border border-slate-200"><Calendar size={12} className="text-slate-400"/> {agenda.displayDate || agenda.hariTanggalAcara}</span>
+                                                                            <span className="flex items-center gap-1.5 bg-slate-100 px-2 py-1 rounded-md border border-slate-200"><Monitor size={12} className="text-slate-400"/> {agenda.displayTime || agenda.waktuAcara || '08.00 - Selesai'}</span>
+                                                                            
+                                                                            <span className="flex items-center gap-1.5 bg-indigo-50 text-indigo-700 px-2 py-1 rounded-md border border-indigo-200 shadow-sm ml-auto sm:ml-0">
+                                                                                <User size={12} strokeWidth={2.5}/> Pembuat: {agenda.namaPetugas || agenda.createdBy || '-'}
+                                                                            </span>
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+																<div className="hidden sm:flex items-center gap-2 text-xs font-black text-slate-400 group-hover:text-blue-600 transition-colors whitespace-nowrap uppercase tracking-widest bg-slate-50 group-hover:bg-blue-100 px-3 py-2 rounded-xl">
+																	Cek Detail <ChevronRight size={14} strokeWidth={3}/>
+																</div>
+															</div>
+														))
+													) : (
+														<div className="text-center py-10 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+															<div className="w-14 h-14 bg-white rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100 text-slate-300 shadow-sm">
+																<ShieldCheck size={28} strokeWidth={2}/>
+															</div>
+															<p className="text-slate-700 font-black text-sm tracking-wide">Clear! Tidak ada agenda mendatang.</p>
+															<p className="text-xs text-slate-400 mt-1.5 max-w-sm mx-auto font-medium">Jadwal Skorsing, Dispensasi, & Undangan otomatis tampil di sini.</p>
+														</div>
+													)}
+												</div>
+											</div>
+
+                                            {/* 2. STATISTIK KARTU INTERAKTIF (MODE BUKA TUTUP) */}
+                                            <details className="group mb-8 bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                                                <summary className="p-4 text-lg font-extrabold text-slate-800 flex items-center justify-between cursor-pointer list-none hover:bg-slate-50 transition-colors">
+                                                    <div className="flex items-center gap-2">
+                                                        <LayoutDashboard size={22} className="text-blue-600"/> Ringkasan Layanan
+                                                    </div>
+                                                    <div className="bg-slate-100 p-1.5 rounded-full text-slate-500 group-open:rotate-180 transition-transform duration-300">
+                                                        <ChevronDown size={18} />
+                                                    </div>
+                                                </summary>
+                                                
+                                                <div className="p-4 border-t border-slate-100 bg-slate-50/50">
+                                                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5 animate-fade-in-up">
+                                                        {getDashboardStats().map((stat) => (
+                                                            <div key={stat.key} onClick={() => {setActiveTab(stat.key); setViewState('list');}} className="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 hover:border-blue-300 hover:shadow-lg hover:shadow-blue-500/10 transition-all duration-300 group cursor-pointer relative overflow-hidden">
+                                                                <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-bl from-slate-50 to-transparent rounded-bl-full -z-0"></div>
+                                                                <div className="relative z-10">
+                                                                    <div className="flex justify-between items-start mb-4">
+                                                                        <div className={`p-3 rounded-xl ${stat.bg} ${stat.color} group-hover:scale-110 transition-transform duration-300 shadow-sm border ${stat.border}`}>
+                                                                            {React.cloneElement(stat.icon, { size: 24, strokeWidth: 2.5 })}
+                                                                        </div>
+                                                                        <span className="text-3xl font-black text-slate-700 tracking-tight">{stat.count}</span>
+                                                                    </div>
+                                                                    <div>
+                                                                        <p className="text-sm font-bold text-slate-700 group-hover:text-blue-700 transition-colors">{stat.label}</p>
+                                                                        <p className="text-[10px] text-slate-400 mt-1 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all transform -translate-x-2 group-hover:translate-x-0 duration-300 font-semibold">Lihat arsip <ChevronRight size={12} strokeWidth={3}/></p>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            </details>
+                                      
+											{/* 3. NEW FEATURE: GRAFIK & EARLY WARNING SYSTEM */}
+											  <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-8">
+												   {/* KIRI: GRAFIK DISTRIBUSI LAYANAN */}
+												   <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden">
+													   <h3 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2"><BarChart2 className="text-blue-600"/> Grafik Layanan Terbanyak</h3>
+													   <div className="space-y-5 relative z-10 max-h-[260px] overflow-y-auto custom-scrollbar pr-3">
+															{getChartData().map((data, i) => (
+															   <div key={i} className="group">
+																   <div className="flex justify-between text-xs font-bold text-slate-600 mb-1.5">
+																	   <span className="uppercase tracking-wider group-hover:text-blue-600 transition-colors">{data.label}</span>
+																	   <span className="bg-slate-100 px-2 py-0.5 rounded text-[10px]">{data.count} Berkas</span>
+																   </div>
+																   <div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden shadow-inner">
+																	   {/* Progress Bar Pintar */}
+																	   <div className={`h-3 rounded-full bg-gradient-to-r from-blue-400 to-indigo-500 shadow-sm relative`} style={{ width: `${data.percentage}%`, transition: 'width 1.5s ease-in-out' }}>
+																		   <div className="absolute inset-0 bg-white/20 w-full h-full animate-[pulse_2s_ease-in-out_infinite]"></div>
+																	   </div>
+																   </div>
+															   </div>
+														   ))}
+														   {getChartData().length === 0 && <p className="text-sm text-slate-400 italic text-center py-4 border-2 border-dashed rounded-xl">Belum ada data grafik.</p>}
+													   </div>
+												   </div>
+												   
+												   {/* TENGAH: GRAFIK TOP KELAS */}
+													<div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden">
+														<h3 className="text-lg font-bold text-slate-800 mb-6 flex items-center gap-2"><PieChart className="text-emerald-600"/> Top Kelas Teraktif</h3>
+														<div className="space-y-5 relative z-10 max-h-[260px] overflow-y-auto custom-scrollbar pr-3">
+															{getClassChartData().map((data, i) => (
+																<div key={i} className="group">
+																	<div className="flex justify-between text-xs font-bold text-slate-600 mb-1.5">
+																		<span className="uppercase tracking-wider group-hover:text-emerald-600 transition-colors">Kelas {data.label}</span>
+																		<span className="bg-slate-100 px-2 py-0.5 rounded text-[10px]">{data.count} Kasus/Layanan</span>
+																	</div>
+																	<div className="w-full bg-slate-100 rounded-full h-3 overflow-hidden shadow-inner">
+																		{/* Progress Bar Pintar - Warna Hijau */}
+																		<div className={`h-3 rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 shadow-sm relative`} style={{ width: `${data.percentage}%`, transition: 'width 1.5s ease-in-out' }}>
+																			<div className="absolute inset-0 bg-white/20 w-full h-full animate-[pulse_2s_ease-in-out_infinite]"></div>
+																		</div>
+																	</div>
+																</div>
+															))}
+															{getClassChartData().length === 0 && <p className="text-sm text-slate-400 italic text-center py-4 border-2 border-dashed rounded-xl">Belum ada data kelas.</p>}
+														</div>
+													</div>
+
+												   {/* KANAN: EARLY WARNING SYSTEM (RED ZONE) */}
+													<div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-slate-200 relative overflow-hidden">
+														<div className="absolute top-0 right-0 w-32 h-32 bg-red-50 rounded-bl-full -z-0"></div>
+														<h3 className="text-lg font-bold text-slate-800 mb-1 flex items-center gap-2 relative z-10"><AlertTriangle className="text-red-500 animate-bounce"/> Siswa Pantauan Khusus (Red Zone)</h3>
+														<p className="text-xs text-slate-500 mb-6 relative z-10">Terdeteksi berulang kali menerima surat pelanggaran / masalah (≥ 2 kali).</p>
+														<div className="space-y-3 relative z-10">
+															{getRedZoneStudents().map((student, i) => (
+																<div key={i} onClick={() => {setHistoryStudent(student.nama); setViewState('history');}} className="flex items-center justify-between p-3 bg-white rounded-xl border border-slate-200 hover:border-red-300 hover:bg-red-50 hover:shadow-md transition-all cursor-pointer transform hover:-translate-y-0.5">
+																	<div className="flex items-center gap-3">
+																		<div className="w-8 h-8 rounded-full bg-red-100 text-red-600 flex items-center justify-center font-bold text-sm shadow-sm">{i+1}</div>
+																		<span className="font-bold text-slate-700 text-sm">{student.nama}</span>
+																	</div>
+																	<span className="bg-red-600 shadow-md text-white text-[10px] font-bold px-3 py-1.5 rounded-full flex items-center gap-1">{student.count} Kasus <ChevronRight size={12}/></span>
+																</div>
+															))}
+															{getRedZoneStudents().length === 0 && (
+																<div className="p-8 text-center border-2 border-dashed border-emerald-200 rounded-2xl bg-emerald-50 text-emerald-600 flex flex-col items-center justify-center h-[200px]">
+																	<ShieldCheck size={40} className="mb-3 opacity-80"/>
+																	<p className="font-bold text-sm">Aman Terkendali</p>
+																	<p className="text-xs mt-1">Belum ada siswa yang masuk zona pantauan.</p>
+																</div>
+															)}
+														</div>
+													</div>
+												</div>
+
+												{/* 5. TREN TOPIK MASALAH (FULL WIDTH) */}
+												<div className="mt-6 mb-8 animate-fade-in-up w-full">
+													<div className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-slate-200/80 relative overflow-hidden">
+														{/* Dekorasi Background */}
+														<div className="absolute top-0 right-0 w-64 h-64 bg-rose-50 rounded-bl-full -z-0 pointer-events-none"></div>
+														<div className="absolute bottom-0 left-0 w-40 h-40 bg-orange-50 rounded-tr-full -z-0 pointer-events-none"></div>
+														
+														<div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 relative z-10">
+															<h3 className="text-lg font-black text-slate-800 flex items-center gap-2.5 tracking-tight">
+																<div className="p-2 bg-rose-50 text-rose-600 rounded-xl shadow-sm border border-rose-100"><FileWarning size={20}/></div> 
+																Tren Topik Masalah & Pelanggaran
+															</h3>
+															<span className="bg-slate-50 text-slate-500 text-[10px] font-bold px-3 py-1.5 rounded-lg border border-slate-200 shadow-sm uppercase tracking-widest">
+																Tingkat Kerawanan Tertinggi
+															</span>
+														</div>
+														
+														<div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 relative z-10">
+															{getProblemTrends().map((data, i) => (
+																<div key={i} className="group flex flex-col justify-between bg-white border border-slate-200/60 p-4 sm:p-5 rounded-2xl shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:shadow-[0_10px_25px_rgba(225,29,72,0.1)] hover:border-rose-300 transition-all duration-300 transform hover:-translate-y-1">
+																	<div className="flex items-start gap-3.5 mb-5">
+																		{/* Indikator Kerawanan (1: Merah/Bahaya, 2: Oranye/Peringatan, 3: Kuning/Waspada) */}
+																		<div className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow-sm border ${
+																			i === 0 ? 'bg-gradient-to-br from-rose-500 to-red-700 text-white border-red-600 shadow-rose-500/30' : 
+																			i === 1 ? 'bg-gradient-to-br from-orange-500 to-orange-700 text-white border-orange-600 shadow-orange-500/30' : 
+																			i === 2 ? 'bg-gradient-to-br from-amber-400 to-amber-600 text-white border-amber-500 shadow-amber-500/30' : 
+																			'bg-slate-100 text-slate-500 border-slate-200 group-hover:bg-rose-50 group-hover:text-rose-600 group-hover:border-rose-200'
+																		} transition-colors`}>
+																			#{i+1}
+																		</div>
+																		
+																		{/* Judul Masalah */}
+																		<h4 className="text-sm font-bold text-slate-700 leading-snug group-hover:text-rose-600 transition-colors pt-1" style={{ wordBreak: 'break-word' }}>
+																			{data.label}
+																		</h4>
+																	</div>
+																	
+																	<div className="mt-auto">
+																		<div className="flex justify-between items-end mb-2">
+																			<span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest flex items-center gap-1"><AlertTriangle size={10} className="text-rose-500"/> Intensitas</span>
+																			<div className="flex items-center gap-2">
+																				<span className="text-slate-800 font-black text-sm group-hover:text-rose-600 transition-colors">{data.count} <span className="text-[10px] font-bold text-slate-500">Kasus</span></span>
+																				<span className="bg-rose-50 text-rose-600 px-2 py-0.5 rounded text-[10px] font-black border border-rose-100">{Math.round(data.percentage)}%</span>
+																			</div>
+																		</div>
+																		<div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden border border-slate-200/50 shadow-inner">
+																			{/* Bar Animasi Mengikuti Level Kerawanan */}
+																			<div className={`h-full rounded-full ${
+																				i === 0 ? 'bg-gradient-to-r from-rose-500 to-red-600' : 
+																				i === 1 ? 'bg-gradient-to-r from-orange-400 to-orange-600' : 
+																				i === 2 ? 'bg-gradient-to-r from-amber-400 to-amber-500' : 
+																				'bg-gradient-to-r from-slate-400 to-slate-500'
+																			} relative`} style={{ width: `${data.percentage}%`, transition: 'width 1.5s ease-in-out' }}>
+																				<div className="absolute inset-0 bg-white/20 w-full h-full animate-[pulse_2s_ease-in-out_infinite]"></div>
+																			</div>
+																		</div>
+																	</div>
+																</div>
+															))}
+															
+															{getProblemTrends().length === 0 && (
+																<div className="col-span-full">
+																	<div className="py-12 flex flex-col items-center justify-center text-center border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50">
+																		<ShieldCheck size={36} className="text-slate-300 mb-3"/>
+																		<p className="text-sm font-bold text-slate-600">Sistem Bersih</p>
+																		<p className="text-xs text-slate-400 mt-1">Belum ada data permasalahan atau pelanggaran yang tercatat.</p>
+																	</div>
+																</div>
+															)}
+														</div>
+													</div>
+												</div>
+											</div>
+                                    )}
+
+                                    {/* PANEL FILTER GLASSMORPHISM */}
+                                    <div className="bg-white/80 backdrop-blur-xl border border-slate-200/60 shadow-lg shadow-slate-200/40 rounded-2xl p-4 mb-6 sticky top-2 z-20 animate-fade-in-up">
+                                        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+                                            <div className="relative w-full md:w-80 group">
+                                                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                                    <Search className="h-5 w-5 text-gray-400 group-hover:text-blue-500 transition-colors" />
+                                                </div>
+                                                <input type="text" placeholder="Cari nama siswa atau nomor surat..." className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white transition-all text-sm font-medium" value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} />
+                                            </div>
+                                            <div className="flex gap-2 w-full md:w-auto">
+                                                <button onClick={fetchData} className="bg-white border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-600 p-2.5 rounded-xl flex items-center justify-center gap-2 shadow-sm transition-all transform hover:-translate-y-0.5" title="Refresh Data"><RotateCcw size={18} /></button>
+                                                <button onClick={() => {setSelectedLetter(null); setViewState('create');}} className="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl flex items-center justify-center gap-2 shadow-md shadow-blue-500/30 transition-all transform hover:-translate-y-0.5 flex-1 md:flex-none font-bold text-sm"><Plus size={18} strokeWidth={3} /> Buat Surat Baru</button>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex flex-wrap gap-3 items-end border-t border-slate-100 pt-3">
+                                            <div className="flex items-center gap-2 mr-2 text-slate-400"><Filter size={16}/> <span className="text-xs font-bold uppercase tracking-wider">Filter:</span></div>
+                                            <div className="flex-1 min-w-[140px]">
+                                                <select value={filterType} onChange={(e) => setFilterType(e.target.value)} className="w-full p-2 text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer hover:bg-white transition-colors">
+                                                    {letterTypesList.map(t => <option key={t} value={t}>{t === 'Semua' ? 'Semua Layanan / Surat' : t.replace('_', ' ')}</option>)}
+                                                </select>
+                                            </div>
+                                            <div className="flex-1 min-w-[130px]">
+                                                <select value={filterCreator} onChange={(e) => setFilterCreator(e.target.value)} className="w-full p-2 text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer hover:bg-white transition-colors">
+                                                    {uniqueCreators.map(c => <option key={c} value={c}>{c === 'Semua' ? 'Semua Guru BK' : c}</option>)}
+                                                </select>
+                                            </div>
+                                            <div className="flex flex-wrap gap-2 flex-[2] min-w-[200px]">
+                                                <input type="date" value={filterStartDate} onChange={(e) => setFilterStartDate(e.target.value)} className="flex-1 p-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" title="Dari Tanggal" />
+                                                <span className="text-slate-400 self-center">-</span>
+                                                <input type="date" value={filterEndDate} onChange={(e) => setFilterEndDate(e.target.value)} className="flex-1 p-2 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" title="Sampai Tanggal" />
+                                            </div>
+                                            <div>
+                                                <button onClick={() => { setFilterType('Semua'); setFilterCreator('Semua'); setFilterStartDate(''); setFilterEndDate(''); setSearchTerm(''); }} className="px-4 py-2 bg-slate-100 hover:bg-rose-100 hover:text-rose-600 text-slate-600 rounded-lg text-xs font-bold transition-colors shadow-sm" title="Reset Semua Filter">
+                                                    Reset
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* SCROLLABLE TABLE CONTAINER (ULTRA-MODERN EXCLUSIVE + ZEBRA & COLORED HEADER) */}
+                                    <div className="relative bg-gradient-to-br from-white/80 to-white/40 backdrop-blur-3xl rounded-[2.5rem] shadow-[0_8px_40px_-12px_rgba(0,0,0,0.08)] border border-white flex flex-col min-h-[70vh] md:min-h-[80vh] max-h-[calc(100vh-90px)] md:max-h-[calc(100vh-100px)] overflow-hidden animate-fade-in-up p-2 md:p-4">
+                                        
+                                        {/* Ambient Glow di belakang tabel */}
+                                        <div className="absolute top-0 left-0 w-64 h-64 bg-blue-400/10 rounded-full blur-[80px] pointer-events-none"></div>
+                                        <div className="absolute bottom-0 right-0 w-64 h-64 bg-purple-400/10 rounded-full blur-[80px] pointer-events-none"></div>
+
+                                        {/* Table Toolbar Atas - Floating Pills */}
+                                        <div className="px-4 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10 shrink-0 mb-2">
+                                            <div className="flex items-center gap-3 bg-white/60 backdrop-blur-md px-4 py-2 rounded-full border border-slate-200/50 shadow-sm">
+                                                <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Tampilkan</span>
+                                                <select value={itemsPerPage} onChange={(e) => setItemsPerPage(e.target.value === 'semua' ? 'semua' : Number(e.target.value))} className="bg-transparent text-slate-800 text-xs font-bold focus:outline-none cursor-pointer">
+                                                    <option value={5}>5 Entri</option>
+                                                    <option value={10}>10 Entri</option>
+                                                    <option value={20}>20 Entri</option>
+                                                    <option value={50}>50 Entri</option>
+                                                    <option value="semua">Semua Entri</option>
+                                                </select>
+                                            </div>
+                                            <div className="bg-slate-900/5 backdrop-blur-md border border-slate-900/10 px-5 py-2 rounded-full flex items-center gap-3 shadow-inner">
+                                                <span className="relative flex h-2.5 w-2.5">
+                                                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                                                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500"></span>
+                                                </span>
+                                                <span className="text-[11px] font-bold text-slate-600 uppercase tracking-widest"><span className="text-slate-900 font-black text-sm">{filteredLetters.length}</span> Dokumen Tersimpan</span>
+                                            </div>
+                                        </div>
+
+                                        {/* Area Tabel Utama */}
+                                        <div className="overflow-auto flex-1 custom-scrollbar relative z-10 px-2">
+                                            <table className="w-full text-left min-w-[900px] border-separate border-spacing-y-2">
+                                                <thead className="sticky top-0 z-20">
+                                                    {/* HEADER BERWARNA MEWAH */}
+                                                    <tr className="bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 shadow-md">
+                                                        <th className="px-6 py-4 text-[10px] font-extrabold text-white uppercase tracking-[0.2em] w-48 rounded-l-2xl">Kategori Dokumen</th>
+                                                        <th className="px-6 py-4 text-[10px] font-extrabold text-blue-50 uppercase tracking-[0.2em]">Identitas & Pembuat</th>
+                                                        <th className="px-6 py-4 text-[10px] font-extrabold text-blue-50 uppercase tracking-[0.2em]">Tujuan Surat</th>
+                                                        <th className="px-6 py-4 text-[10px] font-extrabold text-blue-50 uppercase tracking-[0.2em] w-40">Tanggal Surat</th>
+                                                        <th className="px-6 py-4 text-[10px] font-extrabold text-white uppercase tracking-[0.2em] text-center w-[220px] rounded-r-2xl">Aksi Cepat</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-slate-100 bg-white">
+                                                    {currentLetters.length > 0 ? (
+                                                        currentLetters.map((letter) => (
+                                                            /* ZEBRA STRIPING: Ganjil Putih, Genap Biru Muda Lembut */
+                                                            <tr key={letter.id} className="group odd:bg-white even:bg-sky-50/40 hover:!bg-blue-50/80 shadow-[0_4px_15px_rgba(0,0,0,0.02)] hover:shadow-[0_8px_25px_rgba(59,130,246,0.15)] transition-all duration-300 transform hover:-translate-y-0.5">
+                                                                <td className="px-6 py-3 align-middle rounded-l-2xl border border-transparent group-hover:border-blue-100">
+                                                                    <div className="flex items-center gap-2">
+                                                                        <div className="w-1.5 h-1.5 rounded-full bg-blue-500 opacity-0 group-hover:opacity-100 transition-opacity duration-300 shadow-[0_0_8px_rgba(59,130,246,0.8)]"></div>
+                                                                        <span className={`px-2 py-1 rounded-lg text-[9px] font-black whitespace-nowrap uppercase tracking-widest ${getBadgeStyle(letter.type)} bg-opacity-20`}>
+                                                                            {letter.type.replace('_', ' ')}
+                                                                        </span>
+                                                                    </div>
+                                                                </td>
+                                                                <td className="px-6 py-3 align-middle border-t border-b border-transparent group-hover:border-blue-100">
+                                                                    <div className="text-[11px] text-slate-800 font-bold group-hover:text-blue-700 transition-colors flex items-center gap-2">
+                                                                        {letter.nomorSurat || 'Tanpa Nomor Surat'}
+                                                                    </div>
+                                                                    <div className="text-[9px] text-slate-400 flex items-center gap-1 mt-1 font-bold uppercase tracking-widest">
+                                                                        Oleh: <span className="text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded flex items-center gap-1 border border-indigo-200 shadow-sm"><User size={9} strokeWidth={3}/> {letter.createdBy || 'SYSTEM'}</span>
+                                                                    </div>
+                                                                </td>
+                                                                <td className="px-6 py-3 align-middle border-t border-b border-transparent group-hover:border-blue-100">
+                                                                    <div className="flex items-center gap-3">
+                                                                        {/* AVATAR IKON SISWA */}
+                                                                        <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-50 to-indigo-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100 shadow-sm group-hover:scale-110 group-hover:from-blue-500 group-hover:to-indigo-600 group-hover:text-white transition-all duration-300">
+                                                                            <User size={14} strokeWidth={2.5} />
+                                                                        </div>
+                                                                        <div>
+                                                                            <div className="font-bold text-[11px] text-slate-800 group-hover:text-blue-700 transition-colors tracking-wide">
+                                                                            {letter.type === 'SURAT_TUGAS_GURU' ? (letter.daftarPegawai && letter.daftarPegawai.length > 0 ? letter.daftarPegawai[0].nama + (letter.daftarPegawai.length > 1 ? ` (+${letter.daftarPegawai.length - 1} lainnya)` : '') : 'Belum ada pegawai') : 
+                                                                             letter.type === 'DISPENSASI' ? (letter.daftarSiswa && letter.daftarSiswa.length > 0 ? letter.daftarSiswa[0].nama + (letter.daftarSiswa.length > 1 ? ` (+${letter.daftarSiswa.length - 1} lainnya)` : '') : 'Belum ada siswa') : 
+                                                                             letter.type === 'PERNYATAAN_KELOMPOK' ? (letter.daftarSiswaPernyataan && letter.daftarSiswaPernyataan.length > 0 ? letter.daftarSiswaPernyataan[0].nama + (letter.daftarSiswaPernyataan.length > 1 ? ` (+${letter.daftarSiswaPernyataan.length - 1} lainnya)` : '') : 'Belum ada siswa') : 
+                                                                             letter.type === 'BIMBINGAN_KELOMPOK' ? (letter.pesertaBimbingan && letter.pesertaBimbingan.length > 0 ? letter.pesertaBimbingan[0].nama + (letter.pesertaBimbingan.length > 1 ? ` (+${letter.pesertaBimbingan.length - 1} lainnya)` : '') : 'Belum ada peserta') : 
+                                                                             letter.type === 'KONSELING_KELOMPOK' ? (letter.klienKonseling && letter.klienKonseling.length > 0 ? letter.klienKonseling[0].nama + (letter.klienKonseling.length > 1 ? ` (+${letter.klienKonseling.length - 1} lainnya)` : '') : 'Belum ada klien') : 
+                                                                             letter.type === 'KOLABORASI' ? (letter.daftarPihakKolaborasi && letter.daftarPihakKolaborasi.length > 0 ? letter.daftarPihakKolaborasi[0].nama + (letter.daftarPihakKolaborasi.length > 1 ? ` (+${letter.daftarPihakKolaborasi.length - 1} lainnya)` : '') : 'Belum ada pihak') : 
+                                                                             letter.type === 'IZIN_PENELITIAN' ? (letter.daftarPeneliti && letter.daftarPeneliti.length > 0 ? letter.daftarPeneliti[0].nama + (letter.daftarPeneliti.length > 1 ? ` (+${letter.daftarPeneliti.length - 1} lainnya)` : '') : 'Belum ada peneliti') : 
+                                                                             letter.type === 'SK_PANITIA' ? letter.kategoriSk : (letter.type === 'UNDANGAN_RAPAT' || letter.type === 'UNDANGAN_KEGIATAN') ? letter.sasaranUndangan : letter.type === 'MEDIASI' ? [...(letter.pihak1 || []), ...(letter.pihak2 || [])].map(s => s.namaSiswa).filter(Boolean).join(' & ') || letter.namaSiswa || 'Siswa Tidak Diketahui' : (letter.namaSiswa || 'Siswa Tidak Diketahui')}
+                                                                        </div>
+                                                                        <div className="text-slate-500 text-[9px] mt-0.5 font-black tracking-widest uppercase">
+                                                                            {letter.type === 'DISPENSASI' ? 'ROMBONGAN / TIM' : 
+                                                                             letter.type === 'PERNYATAAN_KELOMPOK' ? 'PERNYATAAN KELOMPOK' : 
+                                                                             letter.type === 'BIMBINGAN_KELOMPOK' ? 'BIMBINGAN KELOMPOK' : 
+                                                                             letter.type === 'KONSELING_KELOMPOK' ? 'KONSELING KELOMPOK' : 
+                                                                             letter.type === 'KOLABORASI' ? 'KOLABORASI' : 
+                                                                             letter.type === 'SURAT_TUGAS_GURU' ? 'PEGAWAI / GURU' : 
+                                                                             letter.type === 'IZIN_PENELITIAN' ? 'TIM PENELITI' : 
+                                                                             letter.type === 'SK_PANITIA' ? 'KEPANITIAAN' : (letter.type === 'UNDANGAN_RAPAT' || letter.type === 'UNDANGAN_KEGIATAN') ? 'UMUM / DINAS' : `KELAS ${letter.kelas || '-'}`}
+                                                                        </div>
+                                                                        </div>
+                                                                    </div>
+                                                                </td>
+                                                                <td className="px-6 py-3 align-middle border-t border-b border-transparent group-hover:border-blue-100">
+                                                                    <div className="flex items-center gap-2 text-slate-600 text-[10px] font-bold group-hover:text-slate-800 transition-colors">
+                                                                        <div className="p-1 bg-white shadow-sm border border-slate-100 rounded-md group-hover:bg-blue-50 group-hover:text-blue-600 transition-colors"><Calendar size={12}/></div>
+                                                                        {formatDate(letter.tanggal)}
+                                                                    </div>
+                                                                </td>
+                                                                <td className="px-6 py-3 align-middle rounded-r-2xl border border-transparent group-hover:border-blue-100">
+                                                                    {/* Action Bar - COLORFUL & BIGGER ICONS DENGAN GEMBOK DEWA */}
+																	<div className="flex items-center justify-center bg-white p-1.5 rounded-full border border-slate-200/80 w-fit mx-auto opacity-90 group-hover:opacity-100 transition-all duration-300 shadow-sm group-hover:shadow-md gap-1">
+																		
+																		{/* Tombol Lihat (Mata) */}
+																		<button onClick={() => checkAccess(letter, () => {setSelectedLetter(letter); setViewState('detail');})} className="p-2 text-blue-600 bg-blue-50 hover:bg-blue-600 hover:text-white rounded-full transition-all transform hover:scale-110 hover:shadow-md" title="Lihat & Cetak PDF"><Eye size={16} strokeWidth={2.5}/></button>
+																		
+																		{/* Tombol Edit (Pensil) */}
+																		<button onClick={() => checkAccess(letter, () => {setSelectedLetter(letter); setViewState('edit');})} className="p-2 text-amber-600 bg-amber-50 hover:bg-amber-600 hover:text-white rounded-full transition-all transform hover:scale-110 hover:shadow-md" title="Edit Surat"><Edit size={16} strokeWidth={2.5}/></button>
+																		
+																		{/* Tombol Kirim WA (Logo Pesan) */}
+																		<button onClick={() => checkAccess(letter, () => handleSendWA(letter))} className="p-2 text-emerald-600 bg-emerald-50 hover:bg-emerald-500 hover:text-white rounded-full transition-all transform hover:scale-110 hover:shadow-md" title="Kirim WA"><MessageCircle size={16} strokeWidth={2.5}/></button>
+																		
+																		{/* Tombol Riwayat (Logo Jam) */}
+																		<button onClick={() => checkAccess(letter, () => {setHistoryStudent(letter.type === 'SK_PANITIA' ? 'Arsip SK Kepanitiaan' : letter.type === 'SURAT_TUGAS_GURU' ? 'Arsip Pegawai' : letter.type === 'UNDANGAN_RAPAT' ? 'Arsip Rapat & Dinas' : letter.type === 'DISPENSASI' ? 'Arsip Kesiswaan' : letter.type === 'MEDIASI' ? [...(letter.pihak1 || []), ...(letter.pihak2 || [])].map(s => s.namaSiswa).filter(Boolean).join(' & ') || letter.namaSiswa : letter.type === 'PERNYATAAN_KELOMPOK' ? (letter.daftarSiswaPernyataan || []).map(s => s.nama).filter(Boolean).join(' & ') || 'Pernyataan Kelompok' : letter.type === 'BIMBINGAN_KELOMPOK' ? (letter.pesertaBimbingan || []).map(s => s.nama).filter(Boolean).join(' & ') || 'Bimbingan Kelompok' : letter.type === 'KONSELING_KELOMPOK' ? (letter.klienKonseling || []).map(s => s.nama).filter(Boolean).join(' & ') || 'Konseling Kelompok' : letter.type === 'KOLABORASI' ? (letter.daftarSiswaKolaborasi || []).map(s => s.namaSiswa).filter(Boolean).join(' & ') || letter.namaSiswa : letter.namaSiswa); setViewState('history');})} className="p-2 text-purple-600 bg-purple-50 hover:bg-purple-600 hover:text-white rounded-full transition-all transform hover:scale-110 hover:shadow-md" title="Buka Riwayat"><History size={16} strokeWidth={2.5}/></button>
+																		
+																		<div className="w-[2px] h-6 bg-slate-200 mx-0.5 rounded-full"></div>
+																		
+																		{/* Tombol Hapus (Tong Sampah) */}
+																		<button onClick={() => checkAccess(letter, () => handleDelete(letter.id))} className="p-2 text-red-600 bg-red-50 hover:bg-red-600 hover:text-white rounded-full transition-all transform hover:scale-110 hover:shadow-md" title="Hapus Surat"><Trash2 size={16} strokeWidth={2.5}/></button>
+
+																	</div>
+                                                                </td>
+                                                            </tr>
+                                                        ))
+                                                    ) : (
+                                                        <tr>
+                                                            <td colSpan="5" className="py-20 text-center rounded-2xl bg-white/50">
+                                                                <div className="flex flex-col items-center justify-center gap-4">
+                                                                    <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center border-2 border-dashed border-slate-200 shadow-sm transform -rotate-6"><Search size={28} className="text-slate-300"/></div>
+                                                                    <div>
+                                                                        <p className="font-black text-slate-700 text-base tracking-tight">Tidak ada data ditemukan</p>
+                                                                        <p className="text-[11px] font-medium text-slate-400 mt-1 max-w-sm mx-auto leading-relaxed">Belum ada dokumen untuk kategori ini atau kata kunci yang dicari tidak cocok.</p>
+                                                                    </div>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    )}
+                                                </tbody>
+                                            </table>
+                                        </div>
+
+                                        {/* Pagination Footer - Glass Pill */}
+                                        {itemsPerPage !== 'semua' && totalPages > 1 && (
+                                            <div className="px-4 py-3 flex items-center justify-center md:justify-between relative z-10 shrink-0 mt-2">
+                                                <div className="hidden md:block text-[10px] font-black text-slate-400 uppercase tracking-widest bg-white/60 px-4 py-2 rounded-full shadow-sm border border-slate-100">
+                                                    Hal <span className="text-blue-600 mx-1">{currentPage}</span> / {totalPages}
+                                                </div>
+                                                <div className="flex gap-2 bg-white/60 backdrop-blur-md p-1.5 rounded-full border border-slate-200/60 shadow-sm">
+                                                    <button onClick={() => setCurrentPage(p => Math.max(p - 1, 1))} disabled={currentPage === 1} className="px-5 py-2 rounded-full bg-white text-slate-600 hover:text-blue-600 hover:shadow-md disabled:opacity-50 disabled:hover:shadow-none disabled:hover:text-slate-600 transition-all font-bold text-xs flex items-center gap-1.5">
+                                                        <ChevronLeft size={14} strokeWidth={3} /> Kembali
+                                                    </button>
+                                                    <button onClick={() => setCurrentPage(p => Math.min(p + 1, totalPages))} disabled={currentPage === totalPages} className="px-5 py-2 rounded-full bg-white text-slate-600 hover:text-blue-600 hover:shadow-md disabled:opacity-50 disabled:hover:shadow-none disabled:hover:text-slate-600 transition-all font-bold text-xs flex items-center gap-1.5">
+                                                        Selanjutnya <ChevronRight size={14} strokeWidth={3} />
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+							
+							{/* ======================================================== */}
+							{/* MENU BARU: ARSIP SURAT KELUAR */}
+							{/* ======================================================== */}
+							{viewState === 'surat_keluar' && (
+								<div className="space-y-6 max-w-7xl mx-auto animate-fade-in-up pb-10">
+									{/* Header Arsip - Gradient Mewah */}
+									<div className="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 md:p-8 rounded-[2rem] shadow-lg flex flex-col md:flex-row justify-between items-center text-white relative overflow-hidden gap-4">
+										<div className="absolute right-0 top-0 w-48 h-48 bg-white opacity-10 rounded-full blur-3xl"></div>
+										<div className="relative z-10 text-center md:text-left">
+											<h2 className="text-2xl font-black mb-1 flex items-center justify-center md:justify-start gap-2"><Send size={24}/> Arsip Surat Keluar</h2>
+											<p className="text-blue-100 text-sm font-medium">Manajemen dokumen, upload scan PDF asli, dan pantau status resi tracking.</p>
+										</div>
+										<button onClick={() => openFormSuratKeluar()} className="relative z-10 bg-white text-blue-700 hover:bg-blue-50 font-black px-6 py-3.5 rounded-2xl shadow-md transition-all flex items-center gap-2 transform hover:-translate-y-1">
+											<Plus size={20} strokeWidth={3}/> Catat Surat Baru
+										</button>
+									</div>
+
+									{/* Tabel Data (Zebra & Hover Effect) */}
+									<div className="bg-white rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-200/60 p-2 overflow-hidden">
+										<div className="overflow-x-auto custom-scrollbar">
+											<table className="w-full min-w-[900px] text-left border-separate border-spacing-y-2">
+												<thead>
+													<tr className="bg-slate-50/80 text-slate-500 text-[10px] uppercase tracking-widest font-black">
+														<th className="p-4 rounded-l-2xl">No. Resi & Waktu</th>
+														<th className="p-4">Identitas Pemohon</th>
+														<th className="p-4">Jenis Dokumen</th>
+														<th className="p-4 text-center">Status Berkas</th>
+														<th className="p-4 text-center">File Digital</th>
+														<th className="p-4 text-center rounded-r-2xl">Aksi</th>
+													</tr>
+												</thead>
+												<tbody className="divide-y divide-slate-100">
+													{suratKeluar.length > 0 ? suratKeluar.map((tr, i) => (
+														<tr key={i} className="group hover:bg-blue-50/80 transition-colors bg-white">
+															<td className="p-4 rounded-l-2xl border border-transparent group-hover:border-blue-100">
+																<div className="font-black text-slate-800 text-sm tracking-wide">{tr['No. Resi']}</div>
+																<div className="text-[10px] text-slate-500 font-bold mt-1 flex items-center gap-1"><Clock size={10}/> {formatDate(tr['Tanggal Buat'])} - {formatJam(tr['Jam Update'])}</div>
+															</td>
+															<td className="p-4 border-t border-b border-transparent group-hover:border-blue-100">
+																<div className="font-bold text-sm text-slate-700">{tr['Nama Pemohon']}</div>
+																<div className="text-[10px] text-slate-400 font-bold mt-1.5 flex items-center gap-1.5"><div className="w-4 h-4 bg-slate-200 rounded-full flex items-center justify-center text-slate-500"><MessageCircle size={10}/></div> {tr['No. HP'] || 'Tanpa No. HP'}</div>
+															</td>
+															<td className="p-4 border-t border-b border-transparent group-hover:border-blue-100">
+																<div className="font-bold text-xs text-blue-600">{tr['Jenis Surat']}</div>
+																{tr['Keterangan'] && (
+																	<div className="text-[10px] text-slate-500 font-medium mt-1 leading-snug bg-slate-50 p-1.5 rounded-lg border border-slate-100 inline-block">
+																		<span className="font-bold text-slate-400">Note:</span> {tr['Keterangan']}
+																	</div>
+																)}
+															</td>
+															<td className="p-4 text-center border-t border-b border-transparent group-hover:border-blue-100">
+																<span className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest border shadow-sm inline-block w-32 ${getTrkBadge(tr['Status'])}`}>{tr['Status']}</span>
+															</td>
+															<td className="p-4 text-center border-t border-b border-transparent group-hover:border-blue-100">
+																{tr['Link PDF'] ? (
+																	<a href={tr['Link PDF']} target="_blank" className="inline-block text-[11px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 rounded-xl px-4 py-2 hover:bg-emerald-500 hover:text-white transition-all shadow-sm">Buka Dokumen</a>
+																) : (
+																	<button onClick={() => handleUploadUI(tr)} className="text-[11px] font-bold text-slate-400 border-2 border-dashed border-slate-300 rounded-xl px-4 py-2 hover:border-blue-500 hover:bg-blue-50 hover:text-blue-600 transition-all flex items-center gap-2 mx-auto">
+																		<Cloud size={16}/> Upload Scan
+																	</button>
+																)}
+															</td>
+															<td className="p-4 rounded-r-2xl border border-transparent group-hover:border-blue-100">
+																<div className="flex items-center justify-center gap-1.5">
+																	<button onClick={() => openFormSuratKeluar(tr)} className="p-2 bg-amber-50 text-amber-600 rounded-xl hover:bg-amber-500 hover:text-white transition-colors" title="Ubah Status & Jam"><Edit size={16}/></button>
+																	<button onClick={() => handleWA(tr['No. HP'], tr['No. Resi'], tr['Status'], 'keluar')} className="p-2 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-500 hover:text-white transition-colors" title="Kirim Update via WA"><MessageCircle size={16}/></button>
+																</div>
+															</td>
+														</tr>
+													)) : (
+														<tr><td colSpan="6" className="p-10 text-center text-slate-400 font-bold italic">Belum ada data arsip surat keluar.</td></tr>
+													)}
+												</tbody>
+											</table>
+										</div>
+									</div>
+								</div>
+							)}
+
+							{/* ======================================================== */}
+							{/* MENU BARU: BUKU SURAT MASUK */}
+							{/* ======================================================== */}
+							{viewState === 'surat_masuk' && (
+								<div className="space-y-6 max-w-7xl mx-auto animate-fade-in-up pb-10">
+									{/* Header Surat Masuk */}
+									<div className="bg-gradient-to-r from-emerald-500 to-teal-600 p-6 md:p-8 rounded-[2rem] shadow-lg flex flex-col md:flex-row justify-between items-center text-white relative overflow-hidden gap-4">
+										<div className="absolute left-0 top-0 w-48 h-48 bg-white opacity-10 rounded-full blur-3xl"></div>
+										<div className="relative z-10 text-center md:text-left">
+											<h2 className="text-2xl font-black mb-1 flex items-center justify-center md:justify-start gap-2"><Inbox size={24}/> Buku Surat Masuk Umum</h2>
+											<p className="text-emerald-100 text-sm font-medium">Catat surat masuk, pantau instruksi pimpinan (disposisi), dan konfirmasi ke pengirim.</p>
+										</div>
+										<button onClick={() => openFormSuratMasuk()} className="relative z-10 bg-white text-emerald-700 hover:bg-emerald-50 font-black px-6 py-3.5 rounded-2xl shadow-md transition-all flex items-center gap-2 transform hover:-translate-y-1">
+											<Plus size={20} strokeWidth={3}/> Catat Surat Masuk
+										</button>
+									</div>
+
+									{/* Tabel Data */}
+									<div className="bg-white rounded-[2rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-200/60 p-2 overflow-hidden">
+										<div className="overflow-x-auto custom-scrollbar">
+											<table className="w-full min-w-[900px] text-left border-separate border-spacing-y-2">
+												<thead>
+													<tr className="bg-slate-50/80 text-slate-500 text-[10px] uppercase tracking-widest font-black">
+														<th className="p-4 rounded-l-2xl w-48">No. Surat Asal & Tgl</th>
+														<th className="p-4">Instansi & Nama Pembawa</th>
+														<th className="p-4">Perihal Surat</th>
+														<th className="p-4 text-center">Status Disposisi</th>
+														<th className="p-4 text-center rounded-r-2xl">Aksi Cepat</th>
+													</tr>
+												</thead>
+												<tbody className="divide-y divide-slate-100">
+													{suratMasuk.length > 0 ? suratMasuk.map((tm, i) => (
+														<tr key={i} className="group hover:bg-emerald-50/80 transition-colors bg-white">
+															<td className="p-4 rounded-l-2xl border border-transparent group-hover:border-emerald-100">
+																<div className="font-black text-slate-800 text-xs">{tm['No. Surat Asal'] || 'TANPA NOMOR'}</div>
+																<div className="text-[10px] text-slate-500 font-bold mt-1 flex items-center gap-1"><Clock size={10}/> Terima: {formatDate(tm['Tanggal Terima'])} - {formatJam(tm['Jam Update'])}</div>
+															</td>
+															<td className="p-4 border-t border-b border-transparent group-hover:border-emerald-100">
+																<div className="font-bold text-sm text-slate-700">{tm['Asal Instansi']}</div>
+																<div className="text-[10px] text-slate-500 mt-1.5 font-bold flex items-center gap-1.5"><div className="w-4 h-4 bg-slate-200 rounded-full flex items-center justify-center text-slate-500"><User size={10}/></div> {tm['Nama Pembawa']}</div>
+															</td>
+															<td className="p-4 border-t border-b border-transparent group-hover:border-emerald-100 font-bold text-xs text-slate-600">
+																{tm['Perihal']}
+															</td>
+															<td className="p-4 text-center border-t border-b border-transparent group-hover:border-emerald-100">
+																<span className={`px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-widest border shadow-sm inline-block w-36 ${getTrkBadge(tm['Status'])}`}>{tm['Status']}</span>
+																{tm['Tindak Lanjut'] && <div className="text-[9px] font-bold text-purple-600 mt-2 bg-purple-50 px-2 py-1 rounded inline-block max-w-[150px] truncate" title={tm['Tindak Lanjut']}>Disposisi: {tm['Tindak Lanjut']}</div>}
+															</td>
+															<td className="p-4 rounded-r-2xl border border-transparent group-hover:border-emerald-100">
+																<div className="flex items-center justify-center gap-1.5">
+																	<button onClick={() => openFormSuratMasuk(tm)} className="p-2 bg-amber-50 text-amber-600 rounded-xl hover:bg-amber-500 hover:text-white transition-colors" title="Isi Disposisi / Ubah Status"><Edit size={16}/></button>
+																	<button onClick={() => handleWA(tm['No. HP Pengirim'], tm['No. Surat Asal'], tm['Status'], 'masuk', tm['Asal Instansi'])} className="p-2 bg-emerald-50 text-emerald-600 rounded-xl hover:bg-emerald-500 hover:text-white transition-colors" title="Infokan Balasan ke Pengirim via WA"><MessageCircle size={16}/></button>
+																</div>
+															</td>
+														</tr>
+													)) : (
+														<tr><td colSpan="5" className="p-10 text-center text-slate-400 font-bold italic">Belum ada data buku surat masuk.</td></tr>
+													)}
+												</tbody>
+											</table>
+										</div>
+									</div>
+								</div>
+							)}
+                            
+                            {/* TRACK RECORD VIEW - TIMELINE INTERAKTIF */}
+                            {viewState === 'history' && (
+                                <div className="space-y-6 max-w-4xl mx-auto animate-fade-in-up pb-10">
+                                    <div className="bg-gradient-to-r from-purple-700 via-purple-600 to-indigo-700 p-6 md:p-8 rounded-3xl shadow-xl shadow-purple-900/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-white sticky top-2 z-20 overflow-hidden border border-purple-400/30">
+                                        {/* Ornamen Abstrak */}
+                                        <div className="absolute right-0 top-0 w-32 h-32 bg-white opacity-10 rounded-bl-full pointer-events-none"></div>
+                                        <div className="relative z-10">
+                                            <h2 className="text-sm font-bold text-purple-200 uppercase tracking-widest mb-1 flex items-center gap-2"><History size={16}/> Laporan Riwayat Layanan / Masalah</h2>
+                                            <p className="text-3xl font-black drop-shadow-md">{historyStudent}</p>
+                                        </div>
+                                        <div className="relative z-10">
+                                            <button onClick={() => {setHistoryStudent(null); setViewState('list');}} className="px-5 py-2.5 bg-white/20 hover:bg-white/30 backdrop-blur-md rounded-xl text-sm font-bold transition-all shadow-lg flex items-center gap-2 border border-white/30 transform hover:-translate-y-0.5"><ArrowLeft size={18}/> Kembali ke Daftar</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-10">
+                                        <div className="relative border-l-4 border-slate-100 ml-4 md:ml-8 space-y-10 py-4">
+                                            {filteredLetters.length > 0 ? filteredLetters.map((letter, index) => (
+                                                <div key={letter.id} className="relative pl-6 md:pl-10 group">
+                                                    {/* Titik / Node Timeline */}
+                                                    <div className="absolute -left-[14px] top-1.5 w-6 h-6 rounded-full bg-slate-200 border-4 border-white shadow-sm group-hover:scale-125 group-hover:bg-purple-500 group-hover:border-purple-100 transition-all duration-300 z-10"></div>
+                                                    
+                                                    {/* Kartu Konten */}
+                                                    <div className="bg-white hover:bg-purple-50/50 p-6 rounded-2xl border border-slate-200 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden group-hover:border-purple-200">
+                                                        <div className="flex flex-wrap justify-between items-start gap-3 mb-4">
+                                                            <span className={`px-3 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wide border shadow-sm ${getBadgeStyle(letter.type)}`}>
+                                                                {letter.type.replace('_', ' ')}
+                                                            </span>
+                                                            <div className="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 shadow-inner">
+                                                                <Calendar size={14} className="text-slate-400"/> {formatDate(letter.tanggal)}
+                                                            </div>
+                                                        </div>
+                                                        <p className="font-mono text-[11px] text-slate-400 mb-3 bg-slate-50 inline-block px-2 py-1 rounded border border-slate-100">Ref: {letter.nomorSurat || '-'}</p>
+                                                        <div className="text-sm text-slate-700 bg-slate-50/50 p-4 rounded-xl border border-slate-100 whitespace-pre-line leading-relaxed font-medium">
+                                                            {/* Otomatis mengambil isi uraian dari berbagai jenis surat */}
+                                                            {renderHistoryContent(letter)}
+                                                        </div>
+                                                        <div className="mt-4 pt-4 border-t border-slate-100 text-[11px] text-slate-500 font-semibold flex items-center gap-1.5">
+                                                            <div className="w-5 h-5 rounded-full bg-slate-200 flex items-center justify-center text-slate-600"><User size={10}/></div>
+                                                            Guru BK / Pembuat: <span className="text-purple-600">{letter.createdBy || '-'}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )) : (
+                                                <div className="pl-10 pb-4">
+                                                    <div className="bg-slate-50 border border-slate-200 border-dashed rounded-2xl p-8 text-center text-slate-400 flex flex-col items-center gap-3">
+                                                        <ShieldCheck size={40} className="text-emerald-300"/>
+                                                        <div>
+                                                            <p className="font-bold text-slate-600">Catatan Bersih</p>
+                                                            <p className="text-xs mt-1">Belum ada riwayat layanan atau pelanggaran yang tercatat untuk siswa ini.</p>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+							
+							{viewState === 'refleksi_kelompok' && (
+								<div className="max-w-3xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-purple-100 text-purple-600 rounded-xl"><Users size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Form Refleksi Kelompok</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Cetak kosong untuk diisi tulisan tangan oleh anggota kelompok.</p>
+											</div>
+										</div>
+										
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8 border-t border-slate-100 pt-6">
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Jenis Layanan</label>
+												<select value={refleksiKelData.jenisLayanan} onChange={e => setRefleksiKelData({...refleksiKelData, jenisLayanan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700">
+													<option value="Bimbingan Kelompok">Bimbingan Kelompok</option>
+													<option value="Konseling Kelompok">Konseling Kelompok</option>
+												</select>
+											</div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Topik / Masalah Bahasan</label><input type="text" value={refleksiKelData.topik} onChange={e => setRefleksiKelData({...refleksiKelData, topik: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Contoh: Bahaya Bullying" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tempat Layanan</label><input type="text" value={refleksiKelData.tempatLayanan} onChange={e => setRefleksiKelData({...refleksiKelData, tempatLayanan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tanggal Layanan</label><input type="text" value={refleksiKelData.tanggalLayanan} onChange={e => setRefleksiKelData({...refleksiKelData, tanggalLayanan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Guru BK</label><input type="text" value={refleksiKelData.namaKonselor} onChange={e => setRefleksiKelData({...refleksiKelData, namaKonselor: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tempat TTD (Kota)</label><input type="text" value={refleksiKelData.tempatTtd} onChange={e => setRefleksiKelData({...refleksiKelData, tempatTtd: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Contoh: Sinjai" /></div>
+										</div>
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-purple-600/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK LEMBAR KELOMPOK</button>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{viewState === 'refleksi_standalone' && (
+								<div className="max-w-3xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-pink-100 text-pink-600 rounded-xl"><MessageCircle size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Form Lembar Refleksi</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Cetak dan berikan ke siswa setelah sesi layanan selesai.</p>
+											</div>
+										</div>
+										
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8 border-t border-slate-100 pt-6">
+											<div className="relative">
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Siswa (Ketik / Cari)</label>
+												<input type="text" value={refleksiData.namaSiswa} onChange={(e) => {
+													setRefleksiData({...refleksiData, namaSiswa: e.target.value});
+													if (e.target.value.length > 2) {
+														setFilteredRefleksiStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(e.target.value.toLowerCase())));
+														setShowRefleksiSuggestions(true);
+													} else { setShowRefleksiSuggestions(false); }
+												}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-pink-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama siswa..." />
+												{showRefleksiSuggestions && (
+													<div className="absolute z-50 w-full bg-white shadow-xl rounded-xl border border-slate-200 mt-1 max-h-40 overflow-y-auto custom-scrollbar">
+														{filteredRefleksiStudents.map((s, idx) => (
+															<div key={idx} className="p-3 hover:bg-pink-50 cursor-pointer border-b border-slate-100 last:border-0" onClick={() => {
+																setRefleksiData({...refleksiData, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas'], nisn: s['NISN']});
+																setShowRefleksiSuggestions(false);
+															}}>
+																<strong className="text-slate-700">{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+															</div>
+														))}
+													</div>
+												)}
+											</div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Kelas</label><input type="text" value={refleksiData.kelas} onChange={e => setRefleksiData({...refleksiData, kelas: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" /></div>
+											
+											<div className="md:col-span-2 grid grid-cols-2 gap-5">
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tempat / Kota</label><input type="text" value={refleksiData.tempat} onChange={e => setRefleksiData({...refleksiData, tempat: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Contoh: Sinjai" /></div>
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Konselor / Guru BK</label><input type="text" value={refleksiData.namaKonselor} onChange={e => setRefleksiData({...refleksiData, namaKonselor: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" /></div>
+												<div className="col-start-2"><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NIP Guru BK</label><input type="text" value={refleksiData.nipKonselor} onChange={e => setRefleksiData({...refleksiData, nipKonselor: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" placeholder="NIP. ..." /></div>
+											</div>
+										</div>
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-pink-600 hover:bg-pink-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-pink-600/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK LEMBAR REFLEKSI</button>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{viewState === 'umpan_balik_ortu' && (
+								<div className="max-w-3xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-orange-100 text-orange-600 rounded-xl"><ClipboardList size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Form Umpan Balik Orang Tua</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Cetak dan berikan ke orang tua setelah menerima layanan BK.</p>
+											</div>
+										</div>
+										
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8 border-t border-slate-100 pt-6">
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Orang Tua / Wali</label>
+												<input type="text" value={umpanBalikData.namaOrangTua} onChange={e => setUmpanBalikData({...umpanBalikData, namaOrangTua: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama orang tua..." />
+											</div>
+											<div className="relative">
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Siswa (Ketik / Cari)</label>
+												<input type="text" value={umpanBalikData.namaSiswa} onChange={(e) => {
+													setUmpanBalikData({...umpanBalikData, namaSiswa: e.target.value});
+													if (e.target.value.length > 2) {
+														setFilteredUmpanBalikStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(e.target.value.toLowerCase())));
+														setShowUmpanBalikSuggestions(true);
+													} else { setShowUmpanBalikSuggestions(false); }
+												}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama siswa..." />
+												{showUmpanBalikSuggestions && (
+													<div className="absolute z-50 w-full bg-white shadow-xl rounded-xl border border-slate-200 mt-1 max-h-40 overflow-y-auto custom-scrollbar">
+														{filteredUmpanBalikStudents.map((s, idx) => (
+															<div key={idx} className="p-3 hover:bg-orange-50 cursor-pointer border-b border-slate-100 last:border-0" onClick={() => {
+																setUmpanBalikData({...umpanBalikData, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas']});
+																setShowUmpanBalikSuggestions(false);
+															}}>
+																<strong className="text-slate-700">{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+															</div>
+														))}
+													</div>
+												)}
+											</div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Kelas</label><input type="text" value={umpanBalikData.kelas} onChange={e => setUmpanBalikData({...umpanBalikData, kelas: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700" /></div>
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Jenis Layanan BK</label>
+												<select value={umpanBalikData.jenisLayanan} onChange={e => setUmpanBalikData({...umpanBalikData, jenisLayanan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-orange-200 outline-none font-semibold text-slate-700">
+													<option value="Konsultasi Orang Tua / Wali">Konsultasi Orang Tua / Wali</option>
+													<option value="Pemanggilan Orang Tua">Pemanggilan Orang Tua</option>
+													<option value="Home Visit (Kunjungan Rumah)">Home Visit (Kunjungan Rumah)</option>
+													<option value="Mediasi / Konferensi Kasus">Mediasi / Konferensi Kasus</option>
+													<option value="Lainnya">Lainnya...</option>
+												</select>
+											</div>
+											
+											<div className="md:col-span-2 grid grid-cols-2 gap-5">
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tempat / Kota TTD</label><input type="text" value={umpanBalikData.tempat} onChange={e => setUmpanBalikData({...umpanBalikData, tempat: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700" placeholder="Contoh: Sinjai" /></div>
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tanggal TTD</label><input type="text" value={umpanBalikData.tanggalLayanan} onChange={e => setUmpanBalikData({...umpanBalikData, tanggalLayanan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700" /></div>
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Konselor / Guru BK</label><input type="text" value={umpanBalikData.namaKonselor} onChange={e => setUmpanBalikData({...umpanBalikData, namaKonselor: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700" /></div>
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NIP Guru BK</label><input type="text" value={umpanBalikData.nipKonselor} onChange={e => setRefleksiData ? setUmpanBalikData({...umpanBalikData, nipKonselor: e.target.value}) : null} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700" placeholder="NIP. ..." /></div>
+											</div>
+										</div>
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-orange-600 hover:bg-orange-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-orange-600/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK UMPAN BALIK</button>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{viewState === 'umpan_balik_guru' && (
+								<div className="max-w-3xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-teal-100 text-teal-600 rounded-xl"><ClipboardList size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Form Umpan Balik Guru / Wali Kelas</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Cetak dan berikan ke Guru Mata Pelajaran atau Wali Kelas untuk evaluasi kolaborasi.</p>
+											</div>
+										</div>
+										
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8 border-t border-slate-100 pt-6">
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Guru / Wali Kelas</label>
+												<input type="text" value={umpanBalikGuruData.namaGuru} onChange={e => setUmpanBalikGuruData({...umpanBalikGuruData, namaGuru: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama Guru / Wali Kelas..." />
+											</div>
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NIP Guru / Wali Kelas</label>
+												<input type="text" value={umpanBalikGuruData.nipGuru} onChange={e => setUmpanBalikGuruData({...umpanBalikGuruData, nipGuru: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-200 outline-none font-semibold text-slate-700" placeholder="NIP Guru (atau isi -)..." />
+											</div>
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Jabatan / Guru Mapel</label>
+												<input type="text" value={umpanBalikGuruData.jabatan} onChange={e => setUmpanBalikGuruData({...umpanBalikGuruData, jabatan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-200 outline-none font-semibold text-slate-700" placeholder="Contoh: Wali Kelas XI MIPA 1 / Guru Fisika" />
+											</div>
+											<div className="relative">
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Siswa (Ketik / Cari)</label>
+												<input type="text" value={umpanBalikGuruData.namaSiswa} onChange={(e) => {
+													setUmpanBalikGuruData({...umpanBalikGuruData, namaSiswa: e.target.value});
+													if (e.target.value.length > 2) {
+														setFilteredUmpanBalikGuruStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(e.target.value.toLowerCase())));
+														setShowUmpanBalikGuruSuggestions(true);
+													} else { setShowUmpanBalikGuruSuggestions(false); }
+												}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama siswa..." />
+												{showUmpanBalikGuruSuggestions && (
+													<div className="absolute z-50 w-full bg-white shadow-xl rounded-xl border border-slate-200 mt-1 max-h-40 overflow-y-auto custom-scrollbar">
+														{filteredUmpanBalikGuruStudents.map((s, idx) => (
+															<div key={idx} className="p-3 hover:bg-teal-50 cursor-pointer border-b border-slate-100 last:border-0" onClick={() => {
+																setUmpanBalikGuruData({...umpanBalikGuruData, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas']});
+																setShowUmpanBalikGuruSuggestions(false);
+															}}>
+																<strong className="text-slate-700">{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+															</div>
+														))}
+													</div>
+												)}
+											</div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Kelas</label><input type="text" value={umpanBalikGuruData.kelas} onChange={e => setUmpanBalikGuruData({...umpanBalikGuruData, kelas: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700" /></div>
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Jenis Layanan / Kolaborasi</label>
+												<select value={umpanBalikGuruData.jenisLayanan} onChange={e => setUmpanBalikGuruData({...umpanBalikGuruData, jenisLayanan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-200 outline-none font-semibold text-slate-700">
+													<option value="Konferensi Kasus / Kasus Khusus">Konferensi Kasus / Kasus Khusus</option>
+													<option value="Konsultasi Guru Mata Pelajaran / Wali Kelas">Konsultasi Guru Mata Pelajaran / Wali Kelas</option>
+													<option value="Kolaborasi Penanganan Perilaku Siswa">Kolaborasi Penanganan Perilaku Siswa</option>
+													<option value="Observasi Perkembangan Pasca Layanan">Observasi Perkembangan Pasca Layanan</option>
+													<option value="Lainnya">Lainnya...</option>
+												</select>
+											</div>
+											
+											<div className="md:col-span-2 grid grid-cols-2 gap-5">
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tempat / Kota TTD</label><input type="text" value={umpanBalikGuruData.tempat} onChange={e => setUmpanBalikGuruData({...umpanBalikGuruData, tempat: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700" /></div>
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tanggal TTD</label><input type="text" value={umpanBalikGuruData.tanggalLayanan} onChange={e => setUmpanBalikGuruData({...umpanBalikGuruData, tanggalLayanan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700" /></div>
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Konselor / Guru BK</label><input type="text" value={umpanBalikGuruData.namaKonselor} onChange={e => setUmpanBalikGuruData({...umpanBalikGuruData, namaKonselor: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700" /></div>
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NIP Guru BK</label><input type="text" value={umpanBalikGuruData.nipKonselor} onChange={e => setUmpanBalikGuruData({...umpanBalikGuruData, nipKonselor: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-700" /></div>
+											</div>
+										</div>
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-teal-600 hover:bg-teal-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-teal-600/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK UMPAN BALIK GURU</button>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{viewState === 'consent' && (
+								<div className="max-w-3xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-blue-100 text-blue-600 rounded-xl"><FileSignature size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Form Persetujuan Konseling</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Informed Consent: Cetak sebelum sesi konseling individual dimulai.</p>
+											</div>
+										</div>
+										
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8 border-t border-slate-100 pt-6">
+											<div className="relative">
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Siswa (Ketik / Cari)</label>
+												<input type="text" value={consentData.namaSiswa} onChange={(e) => {
+													setConsentData({...consentData, namaSiswa: e.target.value});
+													if (e.target.value.length > 2) {
+														setFilteredConsentStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(e.target.value.toLowerCase())));
+														setShowConsentSuggestions(true);
+													} else { setShowConsentSuggestions(false); }
+												}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama klien..." />
+												{showConsentSuggestions && (
+													<div className="absolute z-50 w-full bg-white shadow-xl rounded-xl border border-slate-200 mt-1 max-h-40 overflow-y-auto custom-scrollbar">
+														{filteredConsentStudents.map((s, idx) => (
+															<div key={idx} className="p-3 hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-0" onClick={() => {
+																setConsentData({...consentData, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas'], nisn: s['NISN']});
+																setShowConsentSuggestions(false);
+															}}>
+																<strong className="text-slate-700">{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+															</div>
+														))}
+													</div>
+												)}
+											</div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Kelas</label><input type="text" value={consentData.kelas} onChange={e => setConsentData({...consentData, kelas: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NISN</label><input type="text" value={consentData.nisn} onChange={e => setConsentData({...consentData, nisn: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tempat / Kota</label><input type="text" value={consentData.tempat} onChange={e => setConsentData({...consentData, tempat: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Contoh: Sinjai" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Konselor / Guru BK</label><input type="text" value={consentData.namaKonselor} onChange={e => setConsentData({...consentData, namaKonselor: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Nama Guru BK" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NIP Guru BK</label><input type="text" value={consentData.nipKonselor} onChange={e => setConsentData({...consentData, nipKonselor: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" placeholder="NIP. ........................." /></div>
+										</div>
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-blue-600/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK LEMBAR PERSETUJUAN</button>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{viewState === 'kardali' && (
+								<div className="max-w-3xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-emerald-100 text-emerald-600 rounded-xl"><ClipboardList size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Form Cetak Kartu Kendali</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Fitur Standalone: Data tidak masuk ke database riwayat, langsung cetak kertas.</p>
+											</div>
+										</div>
+										
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8 border-t border-slate-100 pt-6">
+											<div className="relative">
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Siswa (Ketik / Cari)</label>
+												<input type="text" value={kardaliData.namaSiswa} onChange={(e) => {
+													setKardaliData({...kardaliData, namaSiswa: e.target.value});
+													if (e.target.value.length > 2) {
+														setFilteredKardaliStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(e.target.value.toLowerCase())));
+														setShowKardaliSuggestions(true);
+													} else { setShowKardaliSuggestions(false); }
+												}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama siswa..." />
+												{showKardaliSuggestions && (
+													<div className="absolute z-50 w-full bg-white shadow-xl rounded-xl border border-slate-200 mt-1 max-h-40 overflow-y-auto custom-scrollbar">
+														{filteredKardaliStudents.map((s, idx) => (
+															<div key={idx} className="p-3 hover:bg-emerald-50 cursor-pointer border-b border-slate-100 last:border-0" onClick={() => {
+																setKardaliData({...kardaliData, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas'], nisn: s['NISN']});
+																setShowKardaliSuggestions(false);
+															}}>
+																<strong className="text-slate-700">{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+															</div>
+														))}
+														{filteredKardaliStudents.length === 0 && <div className="p-3 text-gray-400 italic text-sm">Siswa tidak ditemukan</div>}
+													</div>
+												)}
+											</div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Kelas</label><input type="text" value={kardaliData.kelas} onChange={e => setKardaliData({...kardaliData, kelas: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NISN</label><input type="text" value={kardaliData.nisn} onChange={e => setKardaliData({...kardaliData, nisn: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Periode Monitoring</label><input type="text" value={kardaliData.periode} onChange={e => setKardaliData({...kardaliData, periode: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl" placeholder="Misal: 10 - 15 Februari 2026" /></div>
+										</div>
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-emerald-600 hover:bg-emerald-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-emerald-600/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK KARTU</button>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{viewState === 'observasi' && (
+								<div className="max-w-3xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-blue-100 text-blue-600 rounded-xl"><Eye size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Form Angket Observasi (Ceklist)</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Cetak kosong, diisi dengan tulisan tangan untuk durasi 1 bulan.</p>
+											</div>
+										</div>
+										
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8 border-t border-slate-100 pt-6">
+											<div className="relative">
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Siswa (Ketik / Cari)</label>
+												<input type="text" value={observasiData.namaSiswa} onChange={(e) => {
+													setObservasiData({...observasiData, namaSiswa: e.target.value});
+													if (e.target.value.length > 2) {
+														setFilteredObservasiStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(e.target.value.toLowerCase())));
+														setShowObservasiSuggestions(true);
+													} else { setShowObservasiSuggestions(false); }
+												}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama siswa..." />
+												{showObservasiSuggestions && (
+													<div className="absolute z-50 w-full bg-white shadow-xl rounded-xl border border-slate-200 mt-1 max-h-40 overflow-y-auto custom-scrollbar">
+														{filteredObservasiStudents.map((s, idx) => (
+															<div key={idx} className="p-3 hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-0" onClick={() => {
+																setObservasiData({...observasiData, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas'], nisn: s['NISN'], jenisKelamin: s['Jenis Kelamin'] || 'Laki-laki'});
+																setShowObservasiSuggestions(false);
+															}}>
+																<strong className="text-slate-700">{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+															</div>
+														))}
+													</div>
+												)}
+											</div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Kelas</label><input type="text" value={observasiData.kelas} onChange={e => setObservasiData({...observasiData, kelas: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NISN</label><input type="text" value={observasiData.nisn} onChange={e => setObservasiData({...observasiData, nisn: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Jenis Kelamin</label>
+												<select value={observasiData.jenisKelamin} onChange={e => setObservasiData({...observasiData, jenisKelamin: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+													<option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option>
+												</select>
+											</div>
+
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Semester</label><input type="text" value={observasiData.semester} onChange={e => setObservasiData({...observasiData, semester: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" placeholder="Contoh: Genap" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tahun Ajaran</label><input type="text" value={observasiData.tahunAjaran} onChange={e => setObservasiData({...observasiData, tahunAjaran: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											<div className="md:col-span-2"><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Bulan Pelaksanaan Observasi</label><input type="text" value={observasiData.bulanPelaksanaan} onChange={e => setObservasiData({...observasiData, bulanPelaksanaan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-blue-700" placeholder="Contoh: Maret 2026" /></div>
+											
+											{/* TANDA TANGAN PEJABAT */}
+											<div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5 border-t border-slate-100 pt-5 mt-2">
+												<div>
+													<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Pilih Penandatangan (Pejabat)</label>
+													<select onChange={(e) => {
+														const off = officials.find(o => o['Nama Pejabat'] === e.target.value);
+														if (off) setObservasiData({...observasiData, penandaTangan: off['Nama Pejabat'], nipPenandaTangan: off['NIP'], statusIdPenandaTangan: off['Status'] || 'NIP', jabatan: off['Jabatan']});
+													}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+														<option value="">-- Pilih Pejabat Sekolah --</option>
+														{officials.map((o, i) => <option key={i} value={o['Nama Pejabat']}>{o['Jabatan']} - {o['Nama Pejabat']}</option>)}
+													</select>
+												</div>
+												<div className="grid grid-cols-2 gap-3">
+													<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tempat TTD</label><input type="text" value={observasiData.tempat} onChange={e => setObservasiData({...observasiData, tempat: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+													<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tanggal TTD</label><input type="text" value={observasiData.tanggalLayanan} onChange={e => setObservasiData({...observasiData, tanggalLayanan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+												</div>
+											</div>
+
+										</div>
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-blue-600/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK LEMBAR OBSERVASI</button>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{viewState === 'wawancara' && (
+								<div className="max-w-3xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-blue-100 text-blue-600 rounded-xl"><MessageCircle size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Form Angket Wawancara</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Ketik daftar pertanyaan, cetak, dan isi respon siswa secara manual.</p>
+											</div>
+										</div>
+										
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8 border-t border-slate-100 pt-6">
+											{/* BIODATA SISWA */}
+											<div className="relative">
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Siswa (Ketik / Cari)</label>
+												<input type="text" value={wawancaraData.namaSiswa} onChange={(e) => {
+													setWawancaraData({...wawancaraData, namaSiswa: e.target.value});
+													if (e.target.value.length > 2) {
+														setFilteredWawancaraStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(e.target.value.toLowerCase())));
+														setShowWawancaraSuggestions(true);
+													} else { setShowWawancaraSuggestions(false); }
+												}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama siswa..." />
+												{showWawancaraSuggestions && (
+													<div className="absolute z-50 w-full bg-white shadow-xl rounded-xl border border-slate-200 mt-1 max-h-40 overflow-y-auto custom-scrollbar">
+														{filteredWawancaraStudents.map((s, idx) => (
+															<div key={idx} className="p-3 hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-0" onClick={() => {
+																setWawancaraData({...wawancaraData, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas'], nisn: s['NISN'], jenisKelamin: s['Jenis Kelamin'] || 'Laki-laki'});
+																setShowWawancaraSuggestions(false);
+															}}>
+																<strong className="text-slate-700">{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+															</div>
+														))}
+													</div>
+												)}
+											</div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Kelas</label><input type="text" value={wawancaraData.kelas} onChange={e => setWawancaraData({...wawancaraData, kelas: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NISN</label><input type="text" value={wawancaraData.nisn} onChange={e => setWawancaraData({...wawancaraData, nisn: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Jenis Kelamin</label>
+												<select value={wawancaraData.jenisKelamin} onChange={e => setWawancaraData({...wawancaraData, jenisKelamin: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+													<option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option>
+												</select>
+											</div>
+
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Semester</label><input type="text" value={wawancaraData.semester} onChange={e => setWawancaraData({...wawancaraData, semester: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" placeholder="Contoh: Genap" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tahun Ajaran</label><input type="text" value={wawancaraData.tahunAjaran} onChange={e => setWawancaraData({...wawancaraData, tahunAjaran: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tanggal Pelaksanaan Wawancara</label><input type="date" value={wawancaraData.tanggalWawancara} onChange={e => setWawancaraData({...wawancaraData, tanggalWawancara: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Lokasi Wawancara</label><input type="text" value={wawancaraData.lokasiWawancara} onChange={e => setWawancaraData({...wawancaraData, lokasiWawancara: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" placeholder="Contoh: Ruang BK / Ruang Kelas" /></div>
+											
+											{/* DAFTAR PERTANYAAN DINAMIS */}
+											<div className="md:col-span-2 border-t border-slate-100 pt-5 mt-2">
+												<div className="flex justify-between items-center mb-4">
+													<label className="block text-sm font-bold text-gray-800 uppercase tracking-wider border-l-4 border-blue-500 pl-2">Daftar Pertanyaan Wawancara</label>
+													<button type="button" onClick={handleAddPertanyaanWawancara} className="bg-blue-100 text-blue-700 hover:bg-blue-600 hover:text-white px-4 py-2 rounded-lg text-xs font-bold transition-colors">
+														+ Tambah Pertanyaan
+													</button>
+												</div>
+												
+												<div className="space-y-3">
+													{wawancaraData.pertanyaan.map((tanya, idx) => (
+														<div key={idx} className="flex items-start gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+															<span className="bg-blue-500 text-white w-8 h-8 rounded-lg flex items-center justify-center font-bold shrink-0">{idx + 1}</span>
+															<textarea 
+																value={tanya} 
+																onChange={(e) => handleChangePertanyaanWawancara(idx, e.target.value)} 
+																className="w-full p-2 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-200 outline-none text-sm" 
+																rows="2" 
+																placeholder="Ketik topik atau pertanyaan di sini..." 
+															/>
+															{wawancaraData.pertanyaan.length > 1 && (
+																<button type="button" onClick={() => handleRemovePertanyaanWawancara(idx)} className="text-red-500 hover:bg-red-100 p-2 rounded-lg transition-colors shrink-0">
+																	<Trash2 size={18}/>
+																</button>
+															)}
+														</div>
+													))}
+												</div>
+											</div>
+
+											{/* TANDA TANGAN PEJABAT */}
+											<div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5 border-t border-slate-100 pt-5 mt-2">
+												<div>
+													<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Pilih Penandatangan (Pejabat)</label>
+													<select onChange={(e) => {
+														const off = officials.find(o => o['Nama Pejabat'] === e.target.value);
+														if (off) setWawancaraData({...wawancaraData, penandaTangan: off['Nama Pejabat'], nipPenandaTangan: off['NIP'], statusIdPenandaTangan: off['Status'] || 'NIP', jabatan: off['Jabatan']});
+													}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+														<option value="">-- Pilih Pejabat Sekolah --</option>
+														{officials.map((o, i) => <option key={i} value={o['Nama Pejabat']}>{o['Jabatan']} - {o['Nama Pejabat']}</option>)}
+													</select>
+												</div>
+												<div className="grid grid-cols-2 gap-3">
+													<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tempat TTD</label><input type="text" value={wawancaraData.tempat} onChange={e => setWawancaraData({...wawancaraData, tempat: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+													<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tanggal TTD</label><input type="text" value={wawancaraData.tanggalLayanan} onChange={e => setWawancaraData({...wawancaraData, tanggalLayanan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+												</div>
+											</div>
+
+										</div>
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-blue-600/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK LEMBAR WAWANCARA</button>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{viewState === 'anekdot' && (
+								<div className="max-w-3xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-amber-100 text-amber-600 rounded-xl"><ClipboardList size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Form Catatan Anekdotal</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Cetak lembar rekam jejak perilaku/peristiwa insidental siswa.</p>
+											</div>
+										</div>
+										
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8 border-t border-slate-100 pt-6">
+											{/* BIODATA SISWA */}
+											<div className="relative">
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Siswa (Ketik / Cari)</label>
+												<input type="text" value={anekdotData.namaSiswa} onChange={(e) => {
+													setAnekdotData({...anekdotData, namaSiswa: e.target.value});
+													if (e.target.value.length > 2) {
+														setFilteredAnekdotStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(e.target.value.toLowerCase())));
+														setShowAnekdotSuggestions(true);
+													} else { setShowAnekdotSuggestions(false); }
+												}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-amber-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama siswa..." />
+												{showAnekdotSuggestions && (
+													<div className="absolute z-50 w-full bg-white shadow-xl rounded-xl border border-slate-200 mt-1 max-h-40 overflow-y-auto custom-scrollbar">
+														{filteredAnekdotStudents.map((s, idx) => (
+															<div key={idx} className="p-3 hover:bg-amber-50 cursor-pointer border-b border-slate-100 last:border-0" onClick={() => {
+																setAnekdotData({...anekdotData, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas'], nisn: s['NISN'], jenisKelamin: s['Jenis Kelamin'] || 'Laki-laki'});
+																setShowAnekdotSuggestions(false);
+															}}>
+																<strong className="text-slate-700">{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+															</div>
+														))}
+													</div>
+												)}
+											</div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Kelas</label><input type="text" value={anekdotData.kelas} onChange={e => setAnekdotData({...anekdotData, kelas: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NISN</label><input type="text" value={anekdotData.nisn} onChange={e => setAnekdotData({...anekdotData, nisn: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Jenis Kelamin</label>
+												<select value={anekdotData.jenisKelamin} onChange={e => setAnekdotData({...anekdotData, jenisKelamin: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+													<option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option>
+												</select>
+											</div>
+
+											{/* DATA KEJADIAN */}
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tanggal Kejadian</label><input type="date" value={anekdotData.tanggalKejadian} onChange={e => setAnekdotData({...anekdotData, tanggalKejadian: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-amber-700" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Waktu Kejadian</label><input type="text" value={anekdotData.waktuKejadian} onChange={e => setAnekdotData({...anekdotData, waktuKejadian: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-amber-700" placeholder="Misal: Jam Istirahat Ke-2" /></div>
+											<div className="md:col-span-2"><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Lokasi / Tempat Kejadian</label><input type="text" value={anekdotData.lokasiKejadian} onChange={e => setAnekdotData({...anekdotData, lokasiKejadian: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-amber-700" placeholder="Misal: Kantin Sekolah, Koridor Kelas, dll" /></div>
+
+											{/* OBSERVER */}
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Observer (Pencatat)</label><input type="text" value={anekdotData.namaObserver} onChange={e => setAnekdotData({...anekdotData, namaObserver: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Jabatan Observer</label><input type="text" value={anekdotData.jabatanObserver} onChange={e => setAnekdotData({...anekdotData, jabatanObserver: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" placeholder="Misal: Guru BK / Wali Kelas" /></div>
+
+											{/* PENGESAHAN */}
+											<div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5 border-t border-slate-100 pt-5 mt-2">
+												<div>
+													<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Mengetahui (Pimpinan)</label>
+													<select onChange={(e) => {
+														const off = officials.find(o => o['Nama Pejabat'] === e.target.value);
+														if (off) setAnekdotData({...anekdotData, penandaTangan: off['Nama Pejabat'], nipPenandaTangan: off['NIP'], statusIdPenandaTangan: off['Status'] || 'NIP', jabatan: off['Jabatan']});
+													}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+														<option value="">-- Pilih Pejabat Sekolah --</option>
+														{officials.map((o, i) => <option key={i} value={o['Nama Pejabat']}>{o['Jabatan']} - {o['Nama Pejabat']}</option>)}
+													</select>
+												</div>
+												<div className="grid grid-cols-2 gap-3">
+													<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tempat TTD</label><input type="text" value={anekdotData.tempat} onChange={e => setAnekdotData({...anekdotData, tempat: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+													<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tanggal TTD</label><input type="text" value={anekdotData.tanggalLaporan} onChange={e => setAnekdotData({...anekdotData, tanggalLaporan: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+												</div>
+											</div>
+
+										</div>
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-amber-600 hover:bg-amber-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-amber-600/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK CATATAN ANEKDOT</button>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{viewState === 'tinggal_kelas' && (
+								<div className="max-w-5xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-red-100 text-red-600 rounded-xl"><FileWarning size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Berita Acara Tinggal Kelas</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Cetak 2 Lembar/Siswa (Lembar Penetapan & Tabel Daftar Tanda Tangan)</p>
+											</div>
+										</div>
+										
+										{/* BAGIAN A: INFORMASI UMUM & PEJABAT */}
+										<div className="bg-slate-50 p-5 rounded-2xl border border-slate-200 mt-6 mb-6">
+											<h4 className="font-bold text-sm text-slate-800 mb-4 border-b border-slate-200 pb-2">A. Dasar Keputusan & Pejabat Sekolah</h4>
+											<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+												<div className="md:col-span-2"><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase">Dasar Keputusan (Konsideran)</label><input type="text" value={tinggalKelasData.dasarKeputusan} onChange={e => setTinggalKelasData({...tinggalKelasData, dasarKeputusan: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl font-semibold" placeholder="Contoh: Hasil Rapat Pleno Dewan Guru..." /></div>
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase">Tempat TTD</label><input type="text" value={tinggalKelasData.tempat} onChange={e => setTinggalKelasData({...tinggalKelasData, tempat: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl font-semibold" /></div>
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase">Tanggal TTD</label><input type="text" value={tinggalKelasData.tanggalLaporan} onChange={e => setTinggalKelasData({...tinggalKelasData, tanggalLaporan: e.target.value})} className="w-full p-3 border border-slate-200 rounded-xl font-semibold" /></div>
+												
+												<div className="md:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-slate-200 pt-4 mt-2">
+													<div>
+														<label className="block text-xs font-bold text-red-600 mb-1.5 uppercase">Kepala Sekolah (Lembar 1 & 2)</label>
+														<select onChange={(e) => { const off = officials.find(o => o['Nama Pejabat'] === e.target.value); if (off) setTinggalKelasData({...tinggalKelasData, kepsekNama: off['Nama Pejabat'], kepsekNip: off['NIP'], kepsekStatusId: off['Status'] || 'NIP', kepsekJabatan: off['Jabatan'] || 'Kepala Sekolah'}); }} className="w-full p-3 bg-white border border-red-200 rounded-xl font-semibold">
+															<option value="">-- Pilih Pejabat --</option>
+															{officials.map((o, i) => <option key={i} value={o['Nama Pejabat']}>{o['Jabatan']} - {o['Nama Pejabat']}</option>)}
+														</select>
+													</div>
+													<div>
+														<label className="block text-xs font-bold text-blue-600 mb-1.5 uppercase">Wakasek Kesiswaan (Lembar 2)</label>
+														<select onChange={(e) => { const off = officials.find(o => o['Nama Pejabat'] === e.target.value); if (off) setTinggalKelasData({...tinggalKelasData, wakasekNama: off['Nama Pejabat'], wakasekNip: off['NIP'], wakasekStatusId: off['Status'] || 'NIP', wakasekJabatan: off['Jabatan'] || 'Wakasek Kesiswaan'}); }} className="w-full p-3 bg-white border border-blue-200 rounded-xl font-semibold">
+															<option value="">-- Pilih Pejabat --</option>
+															{officials.map((o, i) => <option key={i} value={o['Nama Pejabat']}>{o['Jabatan']} - {o['Nama Pejabat']}</option>)}
+														</select>
+													</div>
+													<div>
+														<label className="block text-xs font-bold text-emerald-600 mb-1.5 uppercase">Guru BK / Konselor (Lembar 2)</label>
+														<select onChange={(e) => { const off = officials.find(o => o['Nama Pejabat'] === e.target.value); if (off) setTinggalKelasData({...tinggalKelasData, guruBKNama: off['Nama Pejabat'], guruBKNip: off['NIP'], guruBKStatusId: off['Status'] || 'NIP', guruBKJabatan: off['Jabatan'] || 'Guru Bimbingan dan Konseling'}); }} className="w-full p-3 bg-white border border-emerald-200 rounded-xl font-semibold">
+															<option value="">-- Pilih Pejabat --</option>
+															{officials.map((o, i) => <option key={i} value={o['Nama Pejabat']}>{o['Jabatan']} - {o['Nama Pejabat']}</option>)}
+														</select>
+													</div>
+												</div>
+											</div>
+										</div>
+
+										{/* BAGIAN B: DAFTAR SISWA (DINAMIS & AUTOFILL) */}
+										<div className="flex justify-between items-center mb-4">
+											<h4 className="font-bold text-sm text-slate-800">B. Data Siswa & Rincian Kasus</h4>
+											<button onClick={() => setTinggalKelasData({...tinggalKelasData, siswaList: [...tinggalKelasData.siswaList, {namaSiswa: '', nisn: '', kelas: '', jenisKelamin: 'Laki-laki', alasan: '', kinerja: '', rekomendasi: '', namaOrangTua: '', noHpOrangTua: '', waliKelasNama: '', waliKelasNip: '', waliMuridNama: '', waliMuridNip: ''}]})} className="bg-blue-100 text-blue-700 hover:bg-blue-600 hover:text-white px-4 py-2 rounded-xl text-xs font-bold transition-all">+ Tambah Siswa</button>
+										</div>
+										
+										<div className="space-y-6">
+											{tinggalKelasData.siswaList.map((siswa, idx) => (
+												<div key={idx} className="border-2 border-slate-100 rounded-2xl p-5 relative bg-white shadow-sm">
+													<div className="absolute -top-4 -left-4 bg-red-600 text-white w-8 h-8 rounded-full flex items-center justify-center font-black border-4 border-white shadow-sm">{idx + 1}</div>
+													{tinggalKelasData.siswaList.length > 1 && (
+														<button onClick={() => { const newList = [...tinggalKelasData.siswaList]; newList.splice(idx, 1); setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="absolute -top-4 -right-4 bg-red-100 text-red-600 w-8 h-8 rounded-full flex items-center justify-center hover:bg-red-600 hover:text-white border-4 border-white transition-colors shadow-sm"><Trash2 size={14}/></button>
+													)}
+													
+													<div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+														{/* BOKS PENCARIAN & IDENTITAS */}
+														<div className="md:col-span-2 grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+															<div className="col-span-1 md:col-span-2 relative">
+																<label className="block text-[10px] font-bold text-blue-600 uppercase">Nama Siswa (Ketik & Pilih)</label>
+																<input type="text" value={siswa.namaSiswa} onChange={(e) => { 
+																	const val = e.target.value;
+																	const newList = [...tinggalKelasData.siswaList]; 
+																	newList[idx].namaSiswa = val; 
+																	setTinggalKelasData({...tinggalKelasData, siswaList: newList});
+																	if (val.length > 2) {
+																		setFilteredTinggalKelasStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(val.toLowerCase())));
+																		setShowTinggalKelasSuggestions(idx);
+																	} else { setShowTinggalKelasSuggestions(null); }
+																}} className="w-full mt-1 p-2.5 bg-white border border-blue-200 rounded-lg text-sm font-bold" placeholder="Ketik nama untuk Autofill..." />
+																
+																{showTinggalKelasSuggestions === idx && (
+																	<div className="absolute z-50 w-full bg-white shadow-xl rounded-xl border border-slate-200 mt-1 max-h-40 overflow-y-auto custom-scrollbar">
+																		{filteredTinggalKelasStudents.map((s, sIdx) => (
+																			<div key={sIdx} className="p-3 hover:bg-blue-50 cursor-pointer border-b border-slate-100 last:border-0" onClick={() => {
+																				const newList = [...tinggalKelasData.siswaList];
+																				newList[idx].namaSiswa = s['Nama Lengkap']; newList[idx].nisn = s['NISN'] || '-';
+																				newList[idx].kelas = s['Kelas']; newList[idx].jenisKelamin = s['Jenis Kelamin'] || 'Laki-laki';
+																				newList[idx].namaOrangTua = s['Nama Ayah'] || s['Nama Ibu'] || s['Nama Wali'] || '';
+																				newList[idx].noHpOrangTua = s['No HP Ortu'] || s['No HP'] || '';
+																				
+																				// Logika Cerdas Tarik Data Wali Kelas (Membaca semua variasi nama kolom)
+																				if (classes && classes.length > 0) {
+																					const klsData = classes.find(c => c['Kelas'] === s['Kelas'] || c['Nama Kelas'] === s['Kelas'] || c.namaKelas === s['Kelas'] || c.kelas === s['Kelas']);
+																					if (klsData) {
+																						newList[idx].waliKelasNama = klsData['Wali Kelas'] || klsData['Nama Wali Kelas'] || klsData.waliKelas || klsData.namaWaliKelas || '';
+																						newList[idx].waliKelasNip = klsData['NIP Wali Kelas'] || klsData['NIP'] || klsData.nipWaliKelas || klsData.nip || '';
+																					}
+																				}
+																				setTinggalKelasData({...tinggalKelasData, siswaList: newList});
+																				setShowTinggalKelasSuggestions(null);
+																			}}>
+																				<strong className="text-slate-700">{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+																			</div>
+																		))}
+																	</div>
+																)}
+															</div>
+															<div><label className="block text-[10px] font-bold text-gray-500 uppercase">NISN</label><input type="text" value={siswa.nisn} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].nisn = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-2.5 border border-slate-200 bg-white rounded-lg text-sm" /></div>
+															<div className="grid grid-cols-2 gap-2">
+																<div><label className="block text-[10px] font-bold text-gray-500 uppercase">Kelas</label><input type="text" value={siswa.kelas} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].kelas = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-2.5 border border-slate-200 bg-white rounded-lg text-sm" /></div>
+																<div><label className="block text-[10px] font-bold text-gray-500 uppercase">Kelamin</label><select value={siswa.jenisKelamin} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].jenisKelamin = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-2.5 border border-slate-200 bg-white rounded-lg text-sm px-1"><option value="Laki-laki">L</option><option value="Perempuan">P</option></select></div>
+															</div>
+														</div>
+														
+														{/* BOKS WALI KELAS & ORANG TUA */}
+														<div className="grid grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+															<div><label className="block text-[10px] font-bold text-gray-500 uppercase">Nama Wali Kelas</label><input type="text" value={siswa.waliKelasNama} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].waliKelasNama = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-2 border border-slate-200 rounded-lg text-sm font-semibold" /></div>
+															<div><label className="block text-[10px] font-bold text-gray-500 uppercase">NIP Wali Kelas</label><input type="text" value={siswa.waliKelasNip} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].waliKelasNip = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-2 border border-slate-200 rounded-lg text-sm" /></div>
+														</div>
+														<div className="grid grid-cols-2 gap-3 bg-white p-3 rounded-xl border border-slate-200 shadow-sm">
+															<div><label className="block text-[10px] font-bold text-gray-500 uppercase">Ortu Kandung (Tanpa NIP)</label><input type="text" value={siswa.namaOrangTua} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].namaOrangTua = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-2 border border-slate-200 rounded-lg text-sm font-semibold" placeholder="Nama Ayah/Ibu" /></div>
+															<div><label className="block text-[10px] font-bold text-gray-500 uppercase">No. HP Orang Tua</label><input type="text" value={siswa.noHpOrangTua} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].noHpOrangTua = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-2 border border-slate-200 rounded-lg text-sm" placeholder="08..." /></div>
+														</div>
+
+														{/* BOKS WALI MURID (PEGAWAI) */}
+														<div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4 bg-indigo-50 p-4 rounded-xl border border-indigo-100">
+															<div><label className="block text-[10px] font-bold text-indigo-700 uppercase">Nama Wali Murid (Pegawai/Guru - Opsional)</label><input type="text" value={siswa.waliMuridNama} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].waliMuridNama = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-2.5 bg-white border border-indigo-200 rounded-lg text-sm" placeholder="Isi jika siswa memiliki Wali Murid di sekolah..." /></div>
+															<div><label className="block text-[10px] font-bold text-indigo-700 uppercase">NIP Wali Murid (Pegawai/Guru)</label><input type="text" value={siswa.waliMuridNip} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].waliMuridNip = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-2.5 bg-white border border-indigo-200 rounded-lg text-sm" placeholder="NIP..." /></div>
+														</div>
+
+														{/* BOKS ANALISIS BK */}
+														<div className="md:col-span-2"><label className="block text-[10px] font-bold text-gray-600 uppercase border-l-2 border-red-500 pl-2">A. Alasan Tinggal Kelas</label><textarea rows="2" value={siswa.alasan} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].alasan = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm leading-relaxed" placeholder="Misal: Kehadiran hanya 65%, tidak tuntas pada 5 mata pelajaran..." /></div>
+														<div className="md:col-span-2"><label className="block text-[10px] font-bold text-gray-600 uppercase border-l-2 border-blue-500 pl-2">B. Rekam Jejak Kinerja & Pembinaan BK</label><textarea rows="2" value={siswa.kinerja} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].kinerja = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm leading-relaxed" placeholder="Misal: Telah dilakukan 3x pemanggilan orang tua, 1x home visit, namun..." /></div>
+														<div className="md:col-span-2"><label className="block text-[10px] font-bold text-gray-600 uppercase border-l-2 border-emerald-500 pl-2">C. Rekomendasi Tindak Lanjut Tahun Depan</label><textarea rows="2" value={siswa.rekomendasi} onChange={(e) => { const newList = [...tinggalKelasData.siswaList]; newList[idx].rekomendasi = e.target.value; setTinggalKelasData({...tinggalKelasData, siswaList: newList}); }} className="w-full mt-1 p-3 border border-slate-200 rounded-xl text-sm leading-relaxed" placeholder="Misal: Siswa diwajibkan mengikuti konseling intensif 1x seminggu di semester awal..." /></div>
+													</div>
+												</div>
+											))}
+										</div>
+
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-slate-800 hover:bg-slate-900 text-white px-8 py-3.5 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-slate-800/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK {tinggalKelasData.siswaList.length} BERITA ACARA</button>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{viewState === 'pengantar_kelas' && (
+								<div className="max-w-3xl mx-auto animate-fade-in-up pb-10">
+									<div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-6 md:p-8">
+										<div className="flex items-center gap-3 mb-2">
+											<div className="p-3 bg-teal-100 text-teal-600 rounded-xl"><UserCheck size={24}/></div>
+											<div>
+												<h2 className="text-xl font-black text-slate-800 tracking-tight">Form Surat Pengantar Masuk Kelas</h2>
+												<p className="text-xs text-slate-500 font-medium mt-0.5">Cetak slip izin masuk kelas setelah siswa selesai dibina/ditangani.</p>
+											</div>
+										</div>
+										
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-8 border-t border-slate-100 pt-6">
+											{/* BIODATA SISWA */}
+											<div className="relative">
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Nama Siswa (Ketik / Cari)</label>
+												<input type="text" value={pengantarData.namaSiswa} onChange={(e) => {
+													setPengantarData({...pengantarData, namaSiswa: e.target.value});
+													if (e.target.value.length > 2) {
+														setFilteredPengantarStudents(students.filter(s => s['Nama Lengkap'].toLowerCase().includes(e.target.value.toLowerCase())));
+														setShowPengantarSuggestions(true);
+													} else { setShowPengantarSuggestions(false); }
+												}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-teal-200 outline-none font-semibold text-slate-700" placeholder="Ketik nama siswa..." />
+												{showPengantarSuggestions && (
+													<div className="absolute z-50 w-full bg-white shadow-xl rounded-xl border border-slate-200 mt-1 max-h-40 overflow-y-auto custom-scrollbar">
+														{filteredPengantarStudents.map((s, idx) => (
+															<div key={idx} className="p-3 hover:bg-teal-50 cursor-pointer border-b border-slate-100 last:border-0" onClick={() => {
+																setPengantarData({...pengantarData, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas'], nisn: s['NISN'], jenisKelamin: s['Jenis Kelamin'] || 'Laki-laki'});
+																setShowPengantarSuggestions(false);
+															}}>
+																<strong className="text-slate-700">{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+															</div>
+														))}
+													</div>
+												)}
+											</div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Kelas</label><input type="text" value={pengantarData.kelas} onChange={e => setPengantarData({...pengantarData, kelas: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">NISN</label><input type="text" value={pengantarData.nisn} onChange={e => setPengantarData({...pengantarData, nisn: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											<div>
+												<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Jenis Kelamin</label>
+												<select value={pengantarData.jenisKelamin} onChange={e => setPengantarData({...pengantarData, jenisKelamin: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+													<option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option>
+												</select>
+											</div>
+
+											{/* DATA PELAKSANAAN */}
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Hari / Tanggal</label><input type="text" value={pengantarData.hariTanggal} onChange={e => setPengantarData({...pengantarData, hariTanggal: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-teal-700" placeholder="Misal: Senin, 16 Juni 2026" /></div>
+											<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Jam Pelajaran Ke-</label><input type="text" value={pengantarData.jamPelajaran} onChange={e => setPengantarData({...pengantarData, jamPelajaran: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-teal-700" placeholder="Misal: 1 - 2" /></div>
+											
+											{/* ALASAN PENGANTAR */}
+											<div className="md:col-span-2 border-t border-slate-100 pt-5 mt-2">
+												<label className="block text-xs font-bold text-gray-600 mb-2 uppercase tracking-wider">Keterangan / Alasan Surat Pengantar</label>
+												<div className="space-y-2">
+													{[
+														"Terlambat datang ke sekolah (Telah didata / dibina)",
+														"Selesai mengikuti layanan Bimbingan dan Konseling (BK)",
+														"Selesai mengikuti pembinaan indisipliner / Kesiswaan",
+														"Selesai melaksanakan tugas sekolah / kepanitiaan / OSIS",
+														"Selesai penanganan medis ringan / istirahat di UKS",
+														"Baru kembali dari izin keluar lingkungan sekolah",
+														"Lainnya"
+													].map((alasan, idx) => (
+														<label key={idx} className="flex items-center gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200 cursor-pointer hover:bg-teal-50 hover:border-teal-200 transition-colors">
+															<input 
+																type="radio" 
+																name="alasanPengantar" 
+																value={alasan} 
+																checked={pengantarData.alasan === alasan}
+																onChange={(e) => setPengantarData({...pengantarData, alasan: e.target.value})}
+																className="w-4 h-4 text-teal-600 focus:ring-teal-500" 
+															/>
+															<span className="text-sm font-semibold text-gray-700">{alasan}</span>
+														</label>
+													))}
+												</div>
+												{pengantarData.alasan === 'Lainnya' && (
+													<input type="text" value={pengantarData.alasanLainnya} onChange={e => setPengantarData({...pengantarData, alasanLainnya: e.target.value})} className="w-full mt-3 p-3 bg-white border border-teal-300 rounded-xl font-semibold focus:ring-2 focus:ring-teal-200 outline-none" placeholder="Ketik alasan spesifik lainnya..." />
+												)}
+											</div>
+
+											{/* PENGESAHAN */}
+											<div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5 border-t border-slate-100 pt-5 mt-2">
+												<div>
+													<label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Pilih Penandatangan (Petugas/Guru)</label>
+													<select onChange={(e) => {
+														const off = officials.find(o => o['Nama Pejabat'] === e.target.value);
+														if (off) setPengantarData({...pengantarData, namaPetugas: off['Nama Pejabat'], nipPetugas: off['NIP'], statusIdPetugas: off['Status'] || 'NIP', jabatanPetugas: off['Jabatan']});
+													}} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+														<option value="">-- Pilih Pejabat Sekolah --</option>
+														{officials.map((o, i) => <option key={i} value={o['Nama Pejabat']}>{o['Jabatan']} - {o['Nama Pejabat']}</option>)}
+													</select>
+												</div>
+												<div><label className="block text-xs font-bold text-gray-600 mb-1.5 uppercase tracking-wider">Tempat TTD</label><input type="text" value={pengantarData.tempat} onChange={e => setPengantarData({...pengantarData, tempat: e.target.value})} className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl font-semibold" /></div>
+											</div>
+
+										</div>
+										<div className="flex justify-end mt-8">
+											<button onClick={() => window.print()} className="bg-teal-600 hover:bg-teal-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 font-black shadow-lg shadow-teal-600/30 transition-all transform hover:-translate-y-1"><Printer size={20}/> CETAK SURAT PENGANTAR</button>
+										</div>
+									</div>
+								</div>
+							)}
+                            
+                            {viewState === 'school_settings' && (
+                                <SettingsView 
+                                    schoolData={schoolData} 
+                                    onSaveSchoolData={handleSaveSchoolData} 
+                                    onCancel={() => setViewState('list')} 
+                                />
+                            )}
+                            {(viewState === 'create' || viewState === 'edit') && (
+                                <LetterForm 
+                                    initialData={selectedLetter} 
+                                    onSave={handleSaveLetter} 
+                                    onCancel={() => {setViewState('list'); setSelectedLetter(null);}} 
+                                    currentUser={currentUser}
+                                    students={students}
+                                    classes={classes}
+                                    officials={officials}
+                                    schoolData={schoolData}
+									skTemplates={skTemplates}
+                                />
+                            )}
+                            
+                            {viewState === 'detail' && selectedLetter && (
+                                <div className="flex flex-col h-full bg-gray-100">
+                                    <div className="mb-4 flex justify-between items-center bg-white p-4 shadow-sm border-b border-gray-200 sticky top-0 z-20">
+                                        <button onClick={() => {setViewState('list'); setSelectedLetter(null);}} className="flex items-center gap-2 text-gray-600 hover:text-gray-900 bg-gray-50 hover:bg-gray-100 px-4 py-2 rounded-lg transition-colors"><ArrowLeft size={20} /> Kembali</button>
+                                        <div className="flex gap-2">
+                                            <div className="hidden md:flex items-center gap-2 text-xs text-gray-500 bg-gray-50 px-3 py-2 rounded-lg border border-gray-200">
+                                                <span>Dibuat: <strong>{selectedLetter.createdBy || '?'}</strong></span>
+                                                {selectedLetter.lastEditedBy && <span>| Edit: <strong>{selectedLetter.lastEditedBy}</strong></span>}
+                                            </div>
+                                            <button onClick={() => window.print()} className="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg flex items-center gap-2 shadow-sm transition-colors"><Printer size={20} /> Cetak PDF</button>
+                                        </div>
+                                    </div>
+                                    <div className="flex-1 overflow-auto p-4 flex justify-center bg-gray-100">
+                                        <LetterContent data={selectedLetter} schoolData={schoolData} isPreview={true} />
+                                    </div>
+                                </div>
+                            )}
+                        </div>
+						
+						{/* Footer Identitas Pencipta - Internal App Content */}
+						<footer className="mt-auto py-10 border-t border-slate-200/50 flex flex-col items-center justify-center bg-slate-50/80 no-print">
+							<div className="flex items-center gap-3 mb-2">
+								<div className="h-[1px] w-10 bg-slate-300"></div>
+								<p className="text-[10px] font-black text-slate-500 tracking-[3px] uppercase">
+									Aksara Project
+								</p>
+								<div className="h-[1px] w-10 bg-slate-300"></div>
+							</div>
+							<p className="text-[11px] font-bold text-slate-600 tracking-wide">
+								Muhammad Hasratul - Developer & Founder
+							</p>
+							<p className="text-[10px] text-slate-400 mt-1">
+								© {new Date().getFullYear()} Mappaguru Online. Hak cipta dilindungi undang-undang.
+							</p>
+						</footer>
+						
+						{/* TOMBOL LIFT SCROLL (NAIK/TURUN) */}
+                        <div className="fixed bottom-6 right-6 md:bottom-8 md:right-8 flex flex-col gap-3 z-[60] no-print">
+                            <button onClick={() => {
+                                const el = document.getElementById('main-scroll-area');
+                                if (el) el.scrollTo({ top: 0, behavior: 'smooth' });
+                            }} className="bg-blue-600 hover:bg-blue-500 text-white p-3 md:p-3.5 rounded-full shadow-lg shadow-blue-600/30 transition-all transform hover:-translate-y-1 hover:scale-110 border border-blue-400 group" title="Kembali ke Atas">
+                                <ArrowUp size={22} strokeWidth={3} className="group-hover:-translate-y-1 transition-transform" />
+                            </button>
+                            
+                            <button onClick={() => {
+                                const el = document.getElementById('main-scroll-area');
+                                if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+                            }} className="bg-slate-700 hover:bg-slate-600 text-white p-3 md:p-3.5 rounded-full shadow-lg shadow-slate-900/30 transition-all transform hover:translate-y-1 hover:scale-110 border border-slate-500 group" title="Ke Paling Bawah">
+                                <ArrowDown size={22} strokeWidth={3} className="group-hover:translate-y-1 transition-transform" />
+                            </button>
+                        </div>
+						
+                    </main>
+					
+					{/* FITUR COMMAND PALETTE (PENCARIAN KILAT) - MUNCUL DENGAN CTRL+K */}
+                    {isCmdOpen && (
+                        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-start justify-center pt-[10vh] px-4" onClick={() => setIsCmdOpen(false)}>
+                            <div className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden animate-fade-in-up" onClick={e => e.stopPropagation()}>
+                                <div className="flex items-center px-4 py-3 border-b border-slate-100 bg-slate-50/50">
+                                    <Search className="text-blue-500 mr-3 animate-pulse" size={24} />
+                                    <input autoFocus type="text" placeholder="Ketik nama siswa atau NISN..." value={cmdQuery} onChange={(e) => setCmdQuery(e.target.value)} className="flex-1 bg-transparent border-none outline-none text-lg font-bold text-slate-800 placeholder-slate-400" />
+                                    <div className="flex items-center gap-2">
+                                        <span className="text-[10px] text-slate-400 font-medium tracking-widest hidden sm:block">PINTASAN CEPAT</span>
+                                        <button onClick={() => setIsCmdOpen(false)} className="bg-slate-200 text-slate-600 text-[10px] px-2 py-1 rounded font-bold hover:bg-red-500 hover:text-white transition-colors">ESC</button>
+                                    </div>
+                                </div>
+                                
+                                <div className="max-h-[60vh] overflow-y-auto p-2 custom-scrollbar">
+                                    {cmdQuery.length < 2 && (
+                                        <div className="text-center py-10">
+                                            <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-3 text-slate-400"><Search size={24}/></div>
+                                            <p className="text-sm text-slate-500 font-medium">Ketik minimal 2 huruf untuk memunculkan tombol jalan pintas...</p>
+                                        </div>
+                                    )}
+                                    {cmdQuery.length >= 2 && students.filter(s => s['Nama Lengkap'].toLowerCase().includes(cmdQuery.toLowerCase()) || String(s['NISN']).includes(cmdQuery)).slice(0, 6).map((s, idx) => (
+                                        <div key={idx} className="p-4 hover:bg-blue-50/80 rounded-xl group transition-colors border border-transparent hover:border-blue-100 mb-1 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                            <div>
+                                                <h4 className="font-bold text-slate-800 text-sm">{s['Nama Lengkap']}</h4>
+                                                <p className="text-xs text-slate-500 font-medium mt-0.5">Kelas {s['Kelas']} • NISN: {s['NISN']}</p>
+                                            </div>
+                                            <div className="flex gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity overflow-x-auto pb-1 sm:pb-0 hide-scrollbar">
+                                                <button onClick={() => { setHistoryStudent(s['Nama Lengkap']); setViewState('history'); setIsCmdOpen(false); }} className="px-3 py-1.5 bg-purple-100 text-purple-700 hover:bg-purple-600 hover:text-white rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-sm"><History size={14}/> Riwayat</button>
+                                                <button onClick={() => { setSelectedLetter(null); setActiveTab('SKORSING'); setFormData(prev => ({...prev, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas']})); setViewState('create'); setIsCmdOpen(false); }} className="px-3 py-1.5 bg-red-100 text-red-700 hover:bg-red-600 hover:text-white rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-sm"><FileWarning size={14}/> Skorsing</button>
+                                                <button onClick={() => { setSelectedLetter(null); setActiveTab('UNDANGAN'); setFormData(prev => ({...prev, namaSiswa: s['Nama Lengkap'], kelas: s['Kelas']})); setViewState('create'); setIsCmdOpen(false); }} className="px-3 py-1.5 bg-blue-100 text-blue-700 hover:bg-blue-600 hover:text-white rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1.5 whitespace-nowrap shadow-sm"><Mail size={14}/> Panggil Ortu</button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    {cmdQuery.length >= 2 && students.filter(s => s['Nama Lengkap'].toLowerCase().includes(cmdQuery.toLowerCase()) || String(s['NISN']).includes(cmdQuery)).length === 0 && (
+                                        <p className="text-center text-sm text-rose-500 font-medium py-8 bg-rose-50 rounded-xl mt-2">Data siswa "{cmdQuery}" tidak ditemukan di database.</p>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* HIDDEN PRINT AREA */}
+                    {viewState === 'detail' && selectedLetter && (<div className="print-area hidden"><LetterContent data={selectedLetter} schoolData={schoolData} isPreview={false} /></div>)}
+					{viewState === 'refleksi_kelompok' && (
+						<div className="print-area hidden bg-white text-black p-[8mm_15mm] w-[215mm] min-h-[330mm] box-border" style={{ fontFamily: 'var(--font-cetak)', fontSize: '10.5pt' }}>
+							{/* KOP DIRAPATKAN */}
+							<div className="border-b-4 border-double border-black pb-1 mb-3 flex items-center justify-between">
+								<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData.logoKiri ? <img src={schoolData.logoKiri} alt="Logo" className="max-h-full max-w-full object-contain" /> : null}</div>
+								<div className="text-center flex-1 px-2">
+									<h2 className="font-bold text-[11pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+									<h2 className="font-bold text-[11pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+									{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[11pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+									<h2 className="font-bold text-[12pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+									<h2 className="font-bold text-[11pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+									<p className="text-[9pt] italic mt-0.5 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+								</div>
+								<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData.logoKanan ? <img src={schoolData.logoKanan} alt="Logo" className="max-h-full max-w-full object-contain" /> : null}</div>
+							</div>
+
+							<div className="text-center mb-3">
+								<h3 className="font-bold underline text-[11.5pt] uppercase tracking-wider">LEMBAR REFLEKSI LAYANAN KELOMPOK</h3>
+								<p className="text-[9.5pt] font-bold uppercase">({refleksiKelData.jenisLayanan})</p>
+							</div>
+
+							{/* BAGIAN A: INFORMASI (DIRAPATKAN) */}
+							<p className="mb-1 text-justify leading-none font-bold bg-gray-100 p-1 border border-black text-[10pt]">A. INFORMASI LAYANAN</p>
+							<table className="w-full mb-2 text-[10pt]">
+								<tbody>
+									<tr><td className="w-40 py-0.5">Topik / Masalah</td><td>: <strong>{refleksiKelData.topik || '........................................................................'}</strong></td></tr>
+									<tr><td className="py-0.5">Tempat, Tanggal</td><td>: {refleksiKelData.tempatLayanan}, {refleksiKelData.tanggalLayanan}</td></tr>
+									<tr><td className="py-0.5">Guru Bimbingan & Konseling</td><td>: {refleksiKelData.namaKonselor}</td></tr>
+								</tbody>
+							</table>
+
+							{/* BAGIAN B: IDENTITAS (DIRAPATKAN) */}
+							<p className="mb-1 text-justify leading-none font-bold bg-gray-100 p-1 border border-black text-[10pt]">B. IDENTITAS ANGGOTA KELOMPOK</p>
+							<table className="w-full mb-2 text-[10pt]">
+								<tbody>
+									<tr><td className="w-40 py-0.5">Nama Lengkap</td><td>: ..........................................................................................................</td></tr>
+									<tr><td className="py-0.5">NISN / Kelas</td><td>: .................................................... / ....................................................</td></tr>
+									<tr><td className="py-0.5">Jenis Kelamin</td><td>: Laki-laki / Perempuan <em>(Coret yang tidak perlu)</em></td></tr>
+								</tbody>
+							</table>
+
+							{/* BAGIAN C: EVALUASI */}
+							<p className="mb-1 text-justify leading-none font-bold bg-gray-100 p-1 border border-black text-[10pt]">C. EVALUASI PROSES & HASIL</p>
+							
+							<p className="mb-1 mt-1.5 text-[10pt] font-bold">1. Skala Pemahaman & Perasaan</p>
+							<p className="mb-1 text-[9.5pt] leading-tight text-gray-700 italic text-justify">Lingkari angka: Seberapa bermanfaat materi hari ini? (1 = Kurang, 5 = Sangat Baik)</p>
+							<div className="flex justify-around items-center border border-black p-1 mb-2.5 font-bold text-[11pt]">
+								<span>[ 1 ]</span><span>[ 2 ]</span><span>[ 3 ]</span><span>[ 4 ]</span><span>[ 5 ]</span>
+							</div>
+
+							<p className="mb-1 text-[10pt] font-bold">2. Dinamika Kelompok</p>
+							<p className="mb-1 text-[9.5pt] leading-tight text-gray-700 italic text-justify">Beri tanda silang (X) atau centang (V) pada kotak yang sesuai:</p>
+							<table className="w-full border-collapse border border-black mb-3 text-[10pt]">
+								<tbody>
+								<tr><td className="border border-black p-1 w-10 text-center text-[11pt] font-bold">[ &nbsp; ]</td><td className="border border-black p-1">Saya merasa aman dan nyaman saat berbicara di dalam kelompok ini.</td></tr>
+								<tr><td className="border border-black p-1 text-center text-[11pt] font-bold">[ &nbsp; ]</td><td className="border border-black p-1">Teman-teman kelompok mendengarkan dan menghargai pendapat saya.</td></tr>
+								<tr><td className="border border-black p-1 text-center text-[11pt] font-bold">[ &nbsp; ]</td><td className="border border-black p-1">Saya mendapatkan wawasan/solusi baru dari pengalaman teman yang lain.</td></tr>
+								<tr><td className="border border-black p-1 text-center text-[11pt] font-bold">[ &nbsp; ]</td><td className="border border-black p-1">Kami saling mendukung untuk memecahkan masalah bersama.</td></tr>
+								<tr><td className="border border-black p-1 text-center text-[11pt] font-bold">[ &nbsp; ]</td><td className="border border-black p-1">Kegiatan hari ini membantu saya memahami diri sendiri dan orang lain lebih baik.</td></tr>
+							</tbody>
+							</table>
+
+							<p className="mb-1 text-[10pt] font-bold">3. Pesan & Rencana Tindakan</p>
+							{/* Tinggi ditambah menjadi h-32 agar siswa lebih leluasa menulis */}
+							<div className="w-full border border-black h-32 p-2 mb-3"></div>
+
+							{/* Tanda Tangan Dipadatkan */}
+							<div className="flex justify-end mt-1 px-8 text-[10pt]" style={{ pageBreakInside: 'avoid' }}>
+								<div className="text-center min-w-[200px]">
+									<p className="mb-12 text-gray-800">{refleksiKelData.tempatTtd || '..........'}, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}<br/>Anggota Kelompok,</p>
+									<p className="font-bold underline text-slate-900">( ......................................................... )</p>
+								</div>
+							</div>
+						</div>
+					)}
+					{viewState === 'refleksi_standalone' && (
+						<div className="print-area hidden bg-white text-black p-[10mm_15mm] w-[215mm] min-h-[330mm] box-border" style={{ fontFamily: 'var(--font-cetak)', fontSize: '11pt' }}>
+							<div className="border-b-4 border-double border-black pb-2 mb-3 flex items-center justify-between">
+								<div className="w-[2.2cm] h-[2.2cm] flex items-center justify-center shrink-0">{schoolData.logoKiri ? <img src={schoolData.logoKiri} alt="Logo" className="max-h-full max-w-full object-contain" /> : null}</div>
+								<div className="text-center flex-1 px-2">
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+									{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+									<h2 className="font-bold text-[13pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+									<p className="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+								</div>
+								<div className="w-[2.2cm] h-[2.2cm] flex items-center justify-center shrink-0">{schoolData.logoKanan ? <img src={schoolData.logoKanan} alt="Logo" className="max-h-full max-w-full object-contain" /> : null}</div>
+							</div>
+
+							<div className="text-center mb-4">
+								<h3 className="font-bold underline text-[12pt] uppercase tracking-wider">LEMBAR REFLEKSI SISWA</h3>
+								<p className="text-[10pt] font-bold">(EVALUASI PASCA LAYANAN)</p>
+							</div>
+
+							<table className="w-full mb-3 text-[10.5pt]">
+								<tbody>
+									<tr><td className="w-32 py-0.5">Nama Siswa</td><td>: <strong>{refleksiData.namaSiswa}</strong></td></tr>
+									<tr><td className="py-0.5">Kelas</td><td>: {refleksiData.kelas}</td></tr>
+									<tr><td className="py-0.5">Hari, Tanggal</td><td>: ..................................................................</td></tr>
+								</tbody>
+							</table>
+
+							<p className="mb-1 text-justify leading-snug font-bold">A. Skala Perasaan</p>
+							<p className="mb-2 text-justify leading-snug text-[10pt]">Beri tanda silang (X) atau centang (V) pada angka yang paling menggambarkan perasaanmu. (1 = Sangat Buruk/Sedih, 5 = Sangat Baik/Lega)</p>
+							<table className="w-full border-collapse border border-black mb-4 text-[10.5pt]">
+								<tbody>
+									<tr>
+										<td className="border border-black p-1.5 bg-gray-50 w-1/2"><strong>Sebelum</strong> mengikuti layanan BK:</td>
+										<td className="border border-black p-1.5 text-center">[ ] 1 &nbsp;&nbsp;&nbsp; [ ] 2 &nbsp;&nbsp;&nbsp; [ ] 3 &nbsp;&nbsp;&nbsp; [ ] 4 &nbsp;&nbsp;&nbsp; [ ] 5</td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1.5 bg-gray-50"><strong>Sesudah</strong> mengikuti layanan BK:</td>
+										<td className="border border-black p-1.5 text-center">[ ] 1 &nbsp;&nbsp;&nbsp; [ ] 2 &nbsp;&nbsp;&nbsp; [ ] 3 &nbsp;&nbsp;&nbsp; [ ] 4 &nbsp;&nbsp;&nbsp; [ ] 5</td>
+									</tr>
+								</tbody>
+							</table>
+
+							<p className="mb-1 text-justify leading-snug font-bold">B. Evaluasi Pemahaman & Sikap</p>
+							<p className="mb-2 text-justify leading-snug text-[10pt]">Beri tanda silang (X) atau centang (V) pada kotak yang sesuai dengan apa yang kamu alami hari ini:</p>
+							<table className="w-full border-collapse border border-black mb-4 text-[10.5pt]">
+								<tbody>
+									{/* Kolom w-12 dan spasi &nbsp; ditambah agar kotak centangnya lebih lebar dan lega */}
+									<tr><td className="border border-black p-1.5 w-12 text-center text-[12pt] font-bold">[ &nbsp;&nbsp; ]</td><td className="border border-black p-1.5">Saya merasa lebih tenang dan lega setelah bercerita kepada Guru BK.</td></tr>
+									<tr><td className="border border-black p-1.5 text-center text-[12pt] font-bold">[ &nbsp;&nbsp; ]</td><td className="border border-black p-1.5">Saya merasa didengarkan, dipahami, dan dihargai tanpa dihakimi.</td></tr>
+									<tr><td className="border border-black p-1.5 text-center text-[12pt] font-bold">[ &nbsp;&nbsp; ]</td><td className="border border-black p-1.5">Saya mendapatkan pandangan atau solusi baru atas masalah yang saya hadapi.</td></tr>
+									<tr><td className="border border-black p-1.5 text-center text-[12pt] font-bold">[ &nbsp;&nbsp; ]</td><td className="border border-black p-1.5">Saya mengetahui dengan jelas langkah apa yang harus saya lakukan setelah ini.</td></tr>
+									<tr><td className="border border-black p-1.5 text-center text-[12pt] font-bold">[ &nbsp;&nbsp; ]</td><td className="border border-black p-1.5">Saya berkomitmen untuk menerapkan rencana atau nasihat yang telah disepakati bersama.</td></tr>
+								</tbody>
+							</table>
+
+							<p className="mb-1 text-justify leading-snug font-bold">C. Pesan & Kesan Singkat</p>
+							{/* Tinggi kotak ditambah menjadi h-32 dan teks bayangan dihapus */}
+							<div className="w-full border border-black h-32 p-2 mb-4">
+								{/* Kotak dibiarkan kosong agar siswa leluasa menulis */}
+							</div>
+
+							<div className="flex justify-between items-start mt-2 px-4 text-[10.5pt]" style={{ pageBreakInside: 'avoid' }}>
+								<div className="text-center min-w-[220px]">
+									<p className="mt-[1.4rem] mb-16 text-gray-800">Siswa yang Bersangkutan,</p>
+									<p className="font-bold underline text-slate-900">{refleksiData.namaSiswa || '..................................................'}</p>
+								</div>
+								<div className="text-center min-w-[220px]">
+									<p className="mb-1 text-gray-700">{refleksiData.tempat || '..........'}, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+									<p className="mb-16 text-gray-800">Guru Bimbingan dan Konseling,</p>
+									<p className="font-bold underline text-slate-900">{refleksiData.namaKonselor || '..................................................'}</p>
+									<p className="text-[10pt]">{refleksiData.statusIdKonselor || 'NIP'}. {refleksiData.nipKonselor || '..................................................'}</p>
+								</div>
+							</div>
+						</div>
+					)}
+					{viewState === 'umpan_balik_ortu' && (
+						<div className="print-area hidden bg-white text-black p-[8mm_12mm] w-[215mm] min-h-[330mm] box-border mx-auto" style={{ fontFamily: 'var(--font-cetak)', fontSize: '10.5pt' }}>
+							{/* Kop Surat Otomatis */}
+							<div className="border-b-[3px] border-double border-black pb-1 mb-2 flex items-center justify-between">
+								<div className="w-[1.8cm] h-[1.8cm] flex items-center justify-center shrink-0">{schoolData?.logoKiri ? <img src={schoolData.logoKiri} className="max-h-full max-w-full object-contain" /> : null}</div>
+								<div className="text-center flex-1 px-2 leading-tight">
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+									{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+									<h2 className="font-bold text-[13pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+									<p className="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+								</div>
+								<div className="w-[1.8cm] h-[1.8cm] flex items-center justify-center shrink-0">{schoolData?.logoKanan ? <img src={schoolData.logoKanan} className="max-h-full max-w-full object-contain" /> : null}</div>
+							</div>
+
+							<div className="text-center mb-2">
+								<h3 className="font-bold underline text-[11.5pt] uppercase tracking-wide">UMPAN BALIK LAYANAN BK (ORANG TUA/WALI)</h3>
+							</div>
+
+							<p className="mb-2 text-justify leading-snug text-[10pt]">Sebagai bagian dari komitmen peningkatan mutu layanan Bimbingan dan Konseling di sekolah, kami mohon kesediaan Bapak/Ibu untuk memberikan evaluasi jujur atas layanan yang baru saja diterima.</p>
+
+							<h4 className="font-bold text-[10.5pt] mb-1">A. IDENTITAS LAYANAN</h4>
+							<table className="w-full mb-2 text-[10.5pt] leading-tight">
+								<tbody>
+									<tr><td className="w-[180px] py-0.5">Nama Orang Tua/Wali</td><td className="w-4">:</td><td className="font-bold">{umpanBalikData.namaOrangTua || '...................................................'}</td></tr>
+									<tr><td className="py-0.5">Nama Siswa / Kelas</td><td>:</td><td className="font-bold">{umpanBalikData.namaSiswa || '...........................................'} / {umpanBalikData.kelas || '.......'}</td></tr>
+									<tr><td className="py-0.5">Jenis Layanan BK</td><td>:</td><td>{umpanBalikData.jenisLayanan}</td></tr>
+									<tr><td className="py-0.5">Nama Guru BK / Konselor</td><td>:</td><td>{umpanBalikData.namaKonselor || '...................................................'}</td></tr>
+								</tbody>
+							</table>
+
+							<h4 className="font-bold text-[10.5pt] mb-1">B. EVALUASI LAYANAN (Berilah tanda ✓ pada kolom yang sesuai)</h4>
+							<table className="w-full border-collapse border border-black mb-0.5 text-[9.5pt]">
+								<thead>
+									<tr className="bg-gray-100">
+										<th className="border border-black p-1 w-8 text-center" rowSpan="2">No</th>
+										<th className="border border-black p-1 text-center" rowSpan="2">Pernyataan Evaluasi (Dari Sudut Pandang Orang Tua)</th>
+										<th className="border border-black p-1 text-center" colSpan="4">Skala Penilaian</th>
+									</tr>
+									<tr className="bg-gray-100">
+										<th className="border border-black p-1 w-8 text-center">1</th>
+										<th className="border border-black p-1 w-8 text-center">2</th>
+										<th className="border border-black p-1 w-8 text-center">3</th>
+										<th className="border border-black p-1 w-8 text-center">4</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td className="border border-black p-1 text-center font-bold">1</td>
+										<td className="border border-black p-1 leading-snug"><strong>Penerimaan & Kenyamanan:</strong> Guru BK menyambut dengan ramah dan membuat saya merasa dihargai dan nyaman saat berdiskusi.</td>
+										<td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1 text-center font-bold">2</td>
+										<td className="border border-black p-1 leading-snug"><strong>Pemahaman Masalah:</strong> Penjelasan dari Guru BK mengenai kondisi/perkembangan anak di sekolah sangat jelas dan mudah dipahami.</td>
+										<td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1 text-center font-bold">3</td>
+										<td className="border border-black p-1 leading-snug"><strong>Kerahasiaan:</strong> Saya percaya bahwa masalah atau informasi terkait anak/keluarga saya dijaga kerahasiaannya dengan baik oleh Guru BK.</td>
+										<td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1 text-center font-bold">4</td>
+										<td className="border border-black p-1 leading-snug"><strong>Solusi & Manfaat:</strong> Solusi, saran, atau rencana tindak lanjut yang disepakati sangat realistis dan bermanfaat bagi kebaikan anak saya.</td>
+										<td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td>
+									</tr>
+								</tbody>
+							</table>
+							<p className="text-[8.5pt] italic mb-2 text-right">Keterangan: 1 (Sangat Kurang), 2 (Kurang), 3 (Baik), 4 (Sangat Baik)</p>
+
+							<h4 className="font-bold text-[10.5pt] mb-1">C. KESAN, PESAN & KOMITMEN (Diisi Tulis Tangan)</h4>
+							<div className="mb-2 text-[10pt]">
+								<p className="mb-0.5 text-justify"><strong>1. Kesan / Perasaan setelah berkonsultasi dengan Tim BK:</strong></p>
+								<div className="border-b border-black border-dashed h-5 w-full mb-0.5"></div>
+								<div className="border-b border-black border-dashed h-5 w-full mb-1"></div>
+								
+								<p className="mb-0.5 text-justify mt-1.5"><strong>2. Komitmen Orang Tua / Tindak lanjut pengawasan di rumah:</strong> <br/><em>"Setelah layanan ini, komitmen saya untuk membantu anak di rumah adalah..."</em></p>
+								<div className="border-b border-black border-dashed h-5 w-full mb-0.5"></div>
+								<div className="border-b border-black border-dashed h-5 w-full mb-1"></div>
+								
+								<p className="mb-0.5 text-justify mt-1.5"><strong>3. Kritik / Saran untuk perbaikan layanan BK di masa mendatang:</strong></p>
+								<div className="border-b border-black border-dashed h-5 w-full mb-0.5"></div>
+								<div className="border-b border-black border-dashed h-5 w-full mb-1"></div>
+							</div>
+
+							<div className="flex justify-between items-end mt-4 px-6 text-center text-[10.5pt]" style={{ pageBreakInside: 'avoid' }}>
+								<div className="min-w-[200px]">
+									<p className="mb-14">Mengetahui,<br/>Guru BK / Konselor,</p>
+									<p className="font-bold underline">{umpanBalikData.namaKonselor || '.........................................'}</p>
+									<p className="text-[9.5pt]">{umpanBalikData.nipKonselor ? `${umpanBalikData.statusIdKonselor || 'NIP'}. ${umpanBalikData.nipKonselor}` : 'NIP. .........................................'}</p>
+								</div>
+								<div className="min-w-[200px]">
+									<p className="mb-14">{umpanBalikData.tempat || SUPERAPP_KOTA()}, {umpanBalikData.tanggalLayanan}<br/>Orang Tua / Wali Siswa,</p>
+									<p className="font-bold underline">{umpanBalikData.namaOrangTua || '.........................................'}</p>
+									<p className="text-[9.5pt]">&nbsp;</p>
+								</div>
+							</div>
+						</div>
+					)}
+					{viewState === 'umpan_balik_guru' && (
+						<div className="print-area hidden bg-white text-black p-[8mm_12mm] w-[215mm] min-h-[330mm] box-border mx-auto" style={{ fontFamily: 'var(--font-cetak)', fontSize: '10.5pt' }}>
+							{/* Kop Surat Otomatis */}
+							<div className="border-b-[3px] border-double border-black pb-1 mb-2 flex items-center justify-between">
+								<div className="w-[1.8cm] h-[1.8cm] flex items-center justify-center shrink-0">{schoolData?.logoKiri ? <img src={schoolData.logoKiri} className="max-h-full max-w-full object-contain" /> : null}</div>
+								<div className="text-center flex-1 px-2 leading-tight">
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+									{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+									<h2 className="font-bold text-[13pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+									<p className="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+								</div>
+								<div className="w-[1.8cm] h-[1.8cm] flex items-center justify-center shrink-0">{schoolData?.logoKanan ? <img src={schoolData.logoKanan} className="max-h-full max-w-full object-contain" /> : null}</div>
+							</div>
+
+							<div className="text-center mb-2">
+								<h3 className="font-bold underline text-[11.5pt] uppercase tracking-wide">UMPAN BALIK LAYANAN BK (GURU / WALI KELAS)</h3>
+							</div>
+
+							<p className="mb-2 text-justify leading-snug text-[10pt]">Sebagai bagian dari komitmen peningkatan mutu kolaborasi layanan Bimbingan dan Konseling di sekolah, kami mohon kesediaan Bapak/Ibu Rekan Sejawat Guru/Wali Kelas untuk memberikan umpan balik evaluasi atas kolaborasi layanan yang telah dilaksanakan.</p>
+
+							<h4 className="font-bold text-[10.5pt] mb-1">A. IDENTITAS LAYANAN KOLABORASI</h4>
+							<table className="w-full mb-2 text-[10.5pt] leading-tight">
+								<tbody>
+									<tr><td className="w-[180px] py-0.5">Nama Guru / Wali Kelas</td><td className="w-4">:</td><td className="font-bold">{umpanBalikGuruData.namaGuru || '...................................................'}</td></tr>
+									<tr><td className="py-0.5">Jabatan / Guru Mapel</td><td>:</td><td>{umpanBalikGuruData.jabatan || '...................................................'}</td></tr>
+									<tr><td className="py-0.5">Nama Siswa / Kelas</td><td>:</td><td className="font-bold">{umpanBalikGuruData.namaSiswa || '...........................................'} / {umpanBalikGuruData.kelas || '.......'}</td></tr>
+									<tr><td className="py-0.5">Jenis Layanan / Kolaborasi</td><td>:</td><td>{umpanBalikGuruData.jenisLayanan}</td></tr>
+									<tr><td className="py-0.5">Nama Guru BK / Konselor</td><td>:</td><td>{umpanBalikGuruData.namaKonselor || '...................................................'}</td></tr>
+								</tbody>
+							</table>
+
+							<h4 className="font-bold text-[10.5pt] mb-1">B. EVALUASI DAN PERKEMBANGAN (Berilah tanda ✓ pada kolom yang sesuai)</h4>
+							<table className="w-full border-collapse border border-black mb-0.5 text-[9.5pt]">
+								<thead>
+									<tr className="bg-gray-100">
+										<th className="border border-black p-1 w-8 text-center" rowSpan="2">No</th>
+										<th className="border border-black p-1 text-center" rowSpan="2">Pernyataan Evaluasi (Dari Sudut Pandang Guru / Wali Kelas)</th>
+										<th className="border border-black p-1 text-center" colSpan="4">Skala Penilaian</th>
+									</tr>
+									<tr className="bg-gray-100">
+										<th className="border border-black p-1 w-8 text-center">1</th>
+										<th className="border border-black p-1 w-8 text-center">2</th>
+										<th className="border border-black p-1 w-8 text-center">3</th>
+										<th className="border border-black p-1 w-8 text-center">4</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td className="border border-black p-1 text-center font-bold">1</td>
+										<td className="border border-black p-1 leading-snug"><strong>Pemahaman Masalah:</strong> Setelah berdiskusi/berkolaborasi dengan Guru BK, saya menjadi lebih paham mengenai kondisi dan latar belakang masalah siswa.</td>
+										<td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1 text-center font-bold">2</td>
+										<td className="border border-black p-1 leading-snug"><strong>Kualitas Solusi:</strong> Solusi atau rencana tindak lanjut yang disepakati bersama Guru BK sangat realistis dan dapat diterapkan di lingkungan kelas/sekolah.</td>
+										<td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1 text-center font-bold">3</td>
+										<td className="border border-black p-1 leading-snug"><strong>Perubahan Perilaku (Observasi):</strong> Siswa menunjukkan perubahan perilaku, sikap, atau kestabilan emosi yang lebih positif di dalam kelas setelah menerima layanan BK.</td>
+										<td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1 text-center font-bold">4</td>
+										<td className="border border-black p-1 leading-snug"><strong>Perkembangan Belajar (Observasi):</strong> Siswa menunjukkan peningkatan motivasi, fokus, tanggung jawab tugas, atau tingkat kedisiplinan belajar di kelas.</td>
+										<td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td><td className="border border-black p-1"></td>
+									</tr>
+								</tbody>
+							</table>
+							<p className="text-[8.5pt] italic mb-2 text-right">Keterangan: 1 (Sangat Kurang), 2 (Kurang), 3 (Baik), 4 (Sangat Baik)</p>
+
+							<h4 className="font-bold text-[10.5pt] mb-1">C. OBSERVASI & RENCANA TINDAK LANJUT (Diisi Tulis Tangan)</h4>
+							<div className="mb-2 text-[10pt]">
+								<p className="mb-0.5 text-justify"><strong>1. Catatan Observasi Guru terkait perkembangan spesifik siswa saat ini:</strong></p>
+								<div className="border-b border-black border-dashed h-5 w-full mb-0.5"></div>
+								<div className="border-b border-black border-dashed h-5 w-full mb-1"></div>
+								
+								<p className="mb-0.5 text-justify mt-1.5"><strong>2. Rencana Tindak Lanjut / Bentuk pendampingan guru di kelas selanjutnya:</strong></p>
+								<div className="border-b border-black border-dashed h-5 w-full mb-0.5"></div>
+								<div className="border-b border-black border-dashed h-5 w-full mb-1"></div>
+								
+								<p className="mb-0.5 text-justify mt-1.5"><strong>3. Kritik / Saran untuk perbaikan kolaborasi layanan BK ke depan:</strong></p>
+								<div className="border-b border-black border-dashed h-5 w-full mb-0.5"></div>
+								<div className="border-b border-black border-dashed h-5 w-full mb-1"></div>
+							</div>
+
+							<div className="flex justify-between items-end mt-4 px-6 text-center text-[10.5pt]" style={{ pageBreakInside: 'avoid' }}>
+								<div className="min-w-[200px]">
+									<p className="mb-14">Guru BK / Konselor,</p>
+									<p className="font-bold underline">{umpanBalikGuruData.namaKonselor || '.........................................'}</p>
+									<p className="text-[9.5pt]">{umpanBalikGuruData.nipKonselor ? `${umpanBalikGuruData.statusIdKonselor || 'NIP'}. ${umpanBalikGuruData.nipKonselor}` : 'NIP. .........................................'}</p>
+								</div>
+								<div className="min-w-[200px]">
+									<p className="mb-14">{umpanBalikGuruData.tempat || SUPERAPP_KOTA()}, {umpanBalikGuruData.tanggalLayanan}<br/>Guru / Wali Kelas,</p>
+									<p className="font-bold underline">{umpanBalikGuruData.namaGuru || '.........................................'}</p>
+									<p className="text-[9.5pt]">{umpanBalikGuruData.nipGuru ? `${umpanBalikGuruData.statusIdGuru || 'NIP'}. ${umpanBalikGuruData.nipGuru}` : 'NIP. .........................................'}</p>
+								</div>
+							</div>
+						</div>
+					)}
+					{viewState === 'consent' && (
+						<div className="print-area hidden bg-white text-black p-[10mm_15mm] w-[215mm] min-h-[330mm] box-border" style={{ fontFamily: 'var(--font-cetak)', fontSize: '11pt' }}>
+							<div className="border-b-4 border-double border-black pb-2 mb-4 flex items-center justify-between">
+								<div className="w-[2.2cm] h-[2.2cm] flex items-center justify-center shrink-0">{schoolData.logoKiri ? <img src={schoolData.logoKiri} alt="Logo" className="max-h-full max-w-full object-contain" /> : null}</div>
+								<div className="text-center flex-1 px-2">
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+									{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+									<h2 className="font-bold text-[13pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+									<p className="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+								</div>
+								<div className="w-[2.2cm] h-[2.2cm] flex items-center justify-center shrink-0">{schoolData.logoKanan ? <img src={schoolData.logoKanan} alt="Logo" className="max-h-full max-w-full object-contain" /> : null}</div>
+							</div>
+
+							<div className="text-center mb-4">
+								<h3 className="font-bold underline text-[12pt] uppercase tracking-wider">LEMBAR PERSETUJUAN LAYANAN KONSELING</h3>
+								<p className="text-[10pt] font-bold">(INFORMED CONSENT)</p>
+							</div>
+
+							<table className="w-full mb-3 text-[10.5pt]">
+								<tbody>
+									<tr><td className="w-32 py-0.5">Nama Siswa / Klien</td><td>: <strong>{consentData.namaSiswa}</strong></td></tr>
+									<tr><td className="py-0.5">Kelas</td><td>: {consentData.kelas}</td></tr>
+									<tr><td className="py-0.5">NISN</td><td>: {consentData.nisn || '-'}</td></tr>
+								</tbody>
+							</table>
+
+							<p className="mb-3 text-justify leading-snug text-[10.5pt]">
+								Ananda yang berbahagia, layanan konseling adalah ruang aman bagi kamu untuk berbagi, bertumbuh, dan menemukan solusi atas tantangan yang sedang dihadapi. Sebelum kita memulai, silakan baca dan pahami hak serta kewajibanmu di bawah ini demi kenyamanan dan keberhasilan proses kita bersama:
+							</p>
+
+							<table className="w-full border-collapse border border-black mb-4 text-[10.5pt]">
+								<thead>
+									<tr className="bg-gray-100">
+										<th className="border border-black p-1 w-8 text-center">No</th>
+										<th className="border border-black p-1 text-center">Poin Kesepakatan & Pernyataan Klien</th>
+										<th className="border border-black p-1 w-24 text-center">Paraf<br/>Siswa</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<td className="border border-black p-1.5 text-center align-top font-bold">1</td>
+										<td className="border border-black p-1.5 text-justify align-top"><strong>Kesukarelaan:</strong> Saya datang mengikuti sesi ini dengan penuh kesadaran dan tanpa paksaan dari pihak manapun untuk tujuan pengembangan diri.</td>
+										<td className="border border-black p-1.5"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1.5 text-center align-top font-bold">2</td>
+										<td className="border border-black p-1.5 text-justify align-top"><strong>Kerahasiaan Mutlak:</strong> Saya memahami bahwa segala cerita saya akan dijaga kerahasiaannya oleh Guru BK, dan tidak akan disampaikan kepada orang lain tanpa izin saya.</td>
+										<td className="border border-black p-1.5"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1.5 text-center align-top font-bold">3</td>
+										<td className="border border-black p-1.5 text-justify align-top"><strong>Pengecualian Rahasia:</strong> Saya mengerti kerahasiaan dapat dibuka <strong>hanya jika</strong> terdapat ancaman bahaya terhadap nyawa saya atau orang lain di sekitar saya.</td>
+										<td className="border border-black p-1.5"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1.5 text-center align-top font-bold">4</td>
+										<td className="border border-black p-1.5 text-justify align-top"><strong>Kejujuran & Keterbukaan:</strong> Saya bersedia menyampaikan informasi dengan jujur dan terbuka agar Guru BK dapat membantu saya melihat masalah secara jernih.</td>
+										<td className="border border-black p-1.5"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1.5 text-center align-top font-bold">5</td>
+										<td className="border border-black p-1.5 text-justify align-top"><strong>Hak Mengakhiri:</strong> Saya memahami bahwa saya memiliki hak untuk mengakhiri atau menjadwalkan ulang sesi jika merasa kurang nyaman pada saat proses berlangsung.</td>
+										<td className="border border-black p-1.5"></td>
+									</tr>
+									<tr>
+										<td className="border border-black p-1.5 text-center align-top font-bold">6</td>
+										<td className="border border-black p-1.5 text-justify align-top"><strong>Dokumentasi Layanan:</strong> Saya mengizinkan Guru BK mencatat inti percakapan sebagai arsip layanan untuk memantau perkembangan kemajuan masalah saya.</td>
+										<td className="border border-black p-1.5"></td>
+									</tr>
+								</tbody>
+							</table>
+
+							<p className="mb-4 text-justify leading-snug text-[10.5pt]">
+								Dengan membubuhkan tanda tangan di bawah ini, saya menyatakan telah membaca, memahami, dan setuju untuk terlibat aktif dalam proses konseling ini sesuai dengan prinsip-prinsip yang telah disebutkan di atas.
+							</p>
+
+							<div className="flex justify-between items-start mt-8 px-4 text-[11pt]" style={{ pageBreakInside: 'avoid' }}>
+								<div className="text-center min-w-[220px]">
+									{/* Memberikan jarak atas agar sejajar dengan kolom sebelah kanan yang ada tanggalnya */}
+									<p className="mt-[1.4rem] mb-20 text-gray-800">Siswa yang Bersangkutan,</p>
+									<p className="font-bold underline text-slate-900">{consentData.namaSiswa || '..................................................'}</p>
+								</div>
+								<div className="text-center min-w-[220px]">
+									<p className="mb-1 text-gray-700">{consentData.tempat || '..........'}, {new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
+									<p className="mb-20 text-gray-800">Guru Bimbingan dan Konseling,</p>
+									<p className="font-bold underline text-slate-900">{consentData.namaKonselor || '..................................................'}</p>
+									<p className="text-[10pt]">{consentData.statusIdKonselor || 'NIP'}. {consentData.nipKonselor || '..................................................'}</p>
+								</div>
+							</div>
+						</div>
+					)}
+					{viewState === 'kardali' && (
+						<div className="print-area hidden bg-white text-black p-[10mm_15mm] w-[215mm] min-h-[330mm] box-border" style={{ fontFamily: 'var(--font-cetak)', fontSize: '11pt' }}>
+							<div className="border-b-4 border-double border-black pb-3 mb-4 flex items-center justify-between">
+								<div className="w-[2.2cm] h-[2.2cm] flex items-center justify-center shrink-0">{schoolData.logoKiri ? <img src={schoolData.logoKiri} alt="Logo" className="max-h-full max-w-full object-contain" /> : null}</div>
+								<div className="text-center flex-1 px-2">
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+									{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+									<h2 className="font-bold text-[13pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+									<p className="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+								</div>
+								<div className="w-[2.2cm] h-[2.2cm] flex items-center justify-center shrink-0">{schoolData.logoKanan ? <img src={schoolData.logoKanan} alt="Logo" className="max-h-full max-w-full object-contain" /> : null}</div>
+							</div>
+
+							<div className="text-center mb-4">
+								<h3 className="font-bold underline text-[12pt] uppercase">KARTU KENDALI PERILAKU & PEMBINAAN HARIAN</h3>
+								<p className="text-[10pt] font-bold">(INTEGRATED MONITORING)</p>
+							</div>
+
+							<table className="w-full mb-4 text-[11pt]">
+								<tbody>
+									<tr><td className="w-32 py-0.5">Nama Siswa</td><td>: <strong>{kardaliData.namaSiswa}</strong></td><td className="w-24 py-0.5">Kelas</td><td>: <strong>{kardaliData.kelas}</strong></td></tr>
+									<tr><td className="py-0.5">NISN</td><td>: {kardaliData.nisn}</td><td className="py-0.5">Periode</td><td>: <strong>{kardaliData.periode}</strong></td></tr>
+								</tbody>
+							</table>
+
+							{/* ZONA SEKOLAH */}
+							<div className="mb-4">
+								<h4 className="font-bold mb-1 bg-gray-200 p-1 border border-black text-center text-[10pt]">ZONA A: MONITORING LINGKUNGAN SEKOLAH (Diisi oleh Guru)</h4>
+								<table className="w-full border-collapse border border-black text-[10pt]">
+									<thead>
+										<tr className="bg-gray-100">
+											<th className="border border-black p-1 w-8 text-center">No</th>
+											<th className="border border-black p-1 w-28 text-center">Hari/Tanggal</th>
+											<th className="border border-black p-1 w-20 text-center">Jam<br/>Datang</th>
+											<th className="border border-black p-1 text-center">Perilaku di Kelas<br/>(Paraf Guru Mapel)</th>
+											<th className="border border-black p-1 w-48 text-center">Pembinaan BK<br/>(Paraf & Catatan)</th>
+										</tr>
+									</thead>
+									<tbody>
+										{[1,2,3,4,5,6].map(i => (
+											<tr key={i} className="h-[45px]">
+												<td className="border border-black p-1 text-center">{i}</td>
+												<td className="border border-black p-1"></td>
+												<td className="border border-black p-1"></td>
+												<td className="border border-black p-1 text-left align-top px-2 text-[8pt]">Paraf:</td>
+												<td className="border border-black p-1 text-left align-top px-2 text-[8pt]">Paraf:</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</div>
+
+							{/* ZONA RUMAH */}
+							<div className="mb-4">
+								<h4 className="font-bold mb-1 bg-gray-200 p-1 border border-black text-center text-[10pt]">ZONA B: MONITORING LINGKUNGAN RUMAH (Diisi oleh Orang Tua)</h4>
+								<table className="w-full border-collapse border border-black text-[10pt]">
+									<thead>
+										<tr className="bg-gray-100">
+											<th className="border border-black p-1 w-8 text-center">No</th>
+											<th className="border border-black p-1 w-28 text-center">Hari/Tanggal</th>
+											<th className="border border-black p-1 w-20 text-center">Jam<br/>Pulang</th>
+											<th className="border border-black p-1 w-32 text-center">Ibadah &<br/>Belajar</th>
+											<th className="border border-black p-1 text-center">Keterangan Kegiatan di Rumah</th>
+											<th className="border border-black p-1 w-24 text-center">Paraf<br/>Ortu</th>
+										</tr>
+									</thead>
+									<tbody>
+										{[1,2,3,4,5,6].map(i => (
+											<tr key={i} className="h-[45px]">
+												<td className="border border-black p-1 text-center">{i}</td>
+												<td className="border border-black p-1"></td>
+												<td className="border border-black p-1"></td>
+												<td className="border border-black p-1 text-left align-top pt-1 text-[8pt] leading-tight">
+													[  ] Rutin<br/>[  ] Tidak
+												</td>
+												<td className="border border-black p-1"></td>
+												<td className="border border-black p-1"></td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</div>
+						</div>
+					)}
+					
+					{viewState === 'observasi' && (
+						<div className="print-area hidden bg-white text-black p-[10mm_15mm] w-[215mm] min-h-[330mm] box-border mx-auto" style={{ fontFamily: 'var(--font-cetak)', fontSize: '11pt' }}>
+							{/* Kop Surat Otomatis */}
+							<div className="border-b-[3px] border-double border-black pb-2 mb-4 flex items-center justify-between">
+								<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData?.logoKiri ? <img src={schoolData.logoKiri} className="max-h-full max-w-full object-contain" /> : null}</div>
+								<div className="text-center flex-1 px-2 leading-tight">
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+									{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+									<h2 className="font-bold text-[14pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+									<p className="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+								</div>
+								<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData?.logoKanan ? <img src={schoolData.logoKanan} className="max-h-full max-w-full object-contain" /> : null}</div>
+							</div>
+
+							<div className="text-center mb-5">
+								<h3 className="font-bold underline text-[12pt] uppercase tracking-widest">LEMBAR OBSERVASI SISWA (CEKLIST)</h3>
+							</div>
+
+							{/* A. IDENTITAS SISWA */}
+							<div className="mb-4">
+								<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">A. IDENTITAS SISWA</h4>
+								<table className="w-full text-[11pt] leading-snug ml-2">
+									<tbody>
+										<tr>
+											<td className="w-[180px] align-top py-0.5">Nama Siswa</td>
+											<td className="w-[15px] align-top py-0.5">:</td>
+											<td className="font-bold align-top py-0.5">{observasiData.namaSiswa || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">NISN</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{observasiData.nisn || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Kelas</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{observasiData.kelas || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Jenis Kelamin</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{observasiData.jenisKelamin}</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+
+							{/* B. INFORMASI PELAKSANAAN */}
+							<div className="mb-5">
+								<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">B. INFORMASI PELAKSANAAN</h4>
+								<table className="w-full text-[11pt] leading-snug ml-2">
+									<tbody>
+										<tr>
+											<td className="w-[180px] align-top py-0.5">Bulan Pelaksanaan</td>
+											<td className="w-[15px] align-top py-0.5">:</td>
+											<td className="font-bold align-top py-0.5">{observasiData.bulanPelaksanaan || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Semester</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{observasiData.semester || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Tahun Ajaran</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{observasiData.tahunAjaran || '...................................................'}</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+
+							{/* C. ASPEK OBSERVASI */}
+							<div className="mb-6">
+								<h4 className="font-bold text-[11pt] mb-3 bg-gray-100 p-1.5 border border-black text-center tracking-wide">C. ASPEK OBSERVASI (CEKLIST)</h4>
+								<table className="w-full border-collapse border border-black mb-2 text-[10.5pt]">
+									<thead>
+										<tr className="bg-gray-100">
+											<th className="border border-black p-2 w-10 text-center" rowSpan="2">No</th>
+											<th className="border border-black p-2 text-center" rowSpan="2">Uraian / Aspek Observasi</th>
+											<th className="border border-black p-1 text-center" colSpan="5">Minggu Ke-</th>
+										</tr>
+										<tr className="bg-gray-100">
+											<th className="border border-black p-1 w-10 text-center">1</th>
+											<th className="border border-black p-1 w-10 text-center">2</th>
+											<th className="border border-black p-1 w-10 text-center">3</th>
+											<th className="border border-black p-1 w-10 text-center">4</th>
+											<th className="border border-black p-1 w-10 text-center">5</th>
+										</tr>
+									</thead>
+									<tbody>
+										{[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(i => (
+											<tr key={i} className="h-[40px]">
+												<td className="border border-black p-1 text-center font-bold">{i}</td>
+												<td className="border border-black p-2 text-left"></td>
+												<td className="border border-black p-1 text-center text-gray-300 font-bold">[ ]</td>
+												<td className="border border-black p-1 text-center text-gray-300 font-bold">[ ]</td>
+												<td className="border border-black p-1 text-center text-gray-300 font-bold">[ ]</td>
+												<td className="border border-black p-1 text-center text-gray-300 font-bold">[ ]</td>
+												<td className="border border-black p-1 text-center text-gray-300 font-bold">[ ]</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+							</div>
+
+							{/* ==================================================================== */}
+							{/* PEMISAH HALAMAN (MEMAKSA BAGIAN D PINDAH KE LEMBAR KERTAS KE-2)      */}
+							{/* ==================================================================== */}
+							<div style={{ pageBreakBefore: 'always' }} className="pt-2">
+								{/* D. HEADER ANALISIS & TINDAK LANJUT */}
+								<div className="mb-4">
+									<h4 className="font-bold text-[11pt] mb-3 bg-gray-100 p-1.5 border border-black text-center tracking-wide">D. ANALISIS DAN TINDAK LANJUT HASIL OBSERVASI</h4>
+								</div>
+
+								{/* Kolom Manual 1, 2, 3, 4 */}
+								<div className="mb-5 text-[11pt]">
+									<p className="mb-1.5 font-bold">1. Analisis Hasil Observasi:</p>
+									<div className="border border-black w-full h-40 p-2"></div>
+								</div>
+								
+								<div className="mb-5 text-[11pt]">
+									<p className="mb-1.5 font-bold">2. Evaluasi Perkembangan:</p>
+									<div className="border border-black w-full h-40 p-2"></div>
+								</div>
+								
+								<div className="mb-5 text-[11pt]">
+									<p className="mb-1.5 font-bold">3. Tindak Lanjut:</p>
+									<div className="border border-black w-full h-40 p-2"></div>
+								</div>
+
+								<div className="mb-6 text-[11pt]">
+									<p className="mb-1.5 font-bold">4. Catatan Tambahan / Kesimpulan Akhir:</p>
+									<div className="border border-black w-full h-40 p-2"></div>
+								</div>
+
+								{/* Tanda Tangan */}
+								<div className="flex justify-end mt-8 px-6 text-center text-[11pt]" style={{ pageBreakInside: 'avoid' }}>
+									<div className="min-w-[220px]">
+										<p className="mb-24">{observasiData.tempat || SUPERAPP_KOTA()}, {observasiData.tanggalLayanan}<br/>{observasiData.jabatan},</p>
+										<p className="font-bold underline">{observasiData.penandaTangan || '.........................................'}</p>
+										<p className="text-[10.5pt]">{observasiData.nipPenandaTangan ? `${observasiData.statusIdPenandaTangan || 'NIP'}. ${observasiData.nipPenandaTangan}` : 'NIP. .........................................'}</p>
+									</div>
+								</div>
+							</div>
+						</div>
+					)}
+					
+					{viewState === 'wawancara' && (
+						<div className="print-area hidden bg-white text-black p-[10mm_15mm] w-[215mm] min-h-[330mm] box-border mx-auto" style={{ fontFamily: 'var(--font-cetak)', fontSize: '11pt' }}>
+							{/* Kop Surat Otomatis */}
+							<div className="border-b-[3px] border-double border-black pb-2 mb-4 flex items-center justify-between">
+								<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData?.logoKiri ? <img src={schoolData.logoKiri} className="max-h-full max-w-full object-contain" /> : null}</div>
+								<div className="text-center flex-1 px-2 leading-tight">
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+									{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+									<h2 className="font-bold text-[14pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+									<p className="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+								</div>
+								<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData?.logoKanan ? <img src={schoolData.logoKanan} className="max-h-full max-w-full object-contain" /> : null}</div>
+							</div>
+
+							<div className="text-center mb-5">
+								<h3 className="font-bold underline text-[12pt] uppercase tracking-widest">LEMBAR PANDUAN & HASIL WAWANCARA</h3>
+							</div>
+
+							{/* IDENTITAS SISWA */}
+							<div className="mb-4">
+								<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">A. IDENTITAS SISWA</h4>
+								<table className="w-full text-[11pt] leading-snug ml-2">
+									<tbody>
+										<tr>
+											<td className="w-[180px] align-top py-0.5">Nama Siswa</td>
+											<td className="w-[15px] align-top py-0.5">:</td>
+											<td className="font-bold align-top py-0.5">{wawancaraData.namaSiswa || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">NISN</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{wawancaraData.nisn || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Kelas</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{wawancaraData.kelas || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Jenis Kelamin</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{wawancaraData.jenisKelamin}</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+
+							{/* INFORMASI PELAKSANAAN */}
+							<div className="mb-6">
+								<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">B. INFORMASI PELAKSANAAN</h4>
+								<table className="w-full text-[11pt] leading-snug ml-2">
+									<tbody>
+										<tr>
+											<td className="w-[180px] align-top py-0.5">Tanggal Wawancara</td>
+											<td className="w-[15px] align-top py-0.5">:</td>
+											<td className="font-bold align-top py-0.5">{wawancaraData.tanggalWawancara ? formatDate(wawancaraData.tanggalWawancara) : '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Tempat / Lokasi</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{wawancaraData.lokasiWawancara || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Semester</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{wawancaraData.semester || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Tahun Ajaran</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{wawancaraData.tahunAjaran || '...................................................'}</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+
+							<div className="mb-6">
+								<h4 className="font-bold text-[11pt] mb-3 bg-gray-100 p-1.5 border border-black text-center">C. DAFTAR PERTANYAAN & CATATAN RESPON SISWA</h4>
+								
+								{/* Render Pertanyaan Dinamis */}
+								{wawancaraData.pertanyaan.map((tanya, idx) => (
+									<div key={idx} className="mb-5" style={{ pageBreakInside: 'avoid' }}>
+										<table className="w-full text-[11pt] leading-snug mb-1">
+											<tbody>
+												<tr>
+													<td className="w-6 font-bold align-top">{idx + 1}.</td>
+													<td className="font-bold align-top">Topik / Pertanyaan:</td>
+												</tr>
+												<tr>
+													<td></td>
+													<td className="pb-1 text-justify">{tanya || '.....................................................................................................................'}</td>
+												</tr>
+												<tr>
+													<td></td>
+													<td className="italic text-gray-700">Catatan Respon (Verbal & Non-Verbal):</td>
+												</tr>
+											</tbody>
+										</table>
+										{/* Kotak Kosong Jawaban */}
+										<div className="border border-black w-full h-32 p-2 ml-6" style={{ width: 'calc(100% - 1.5rem)' }}></div>
+									</div>
+								))}
+							</div>
+
+							{/* HEADER BAGIAN KESIMPULAN */}
+							<div className="mt-8 mb-4" style={{ pageBreakInside: 'avoid' }}>
+								<h4 className="font-bold text-[11pt] mb-3 bg-gray-100 p-1.5 border border-black text-center">D. KESIMPULAN & TINDAK LANJUT HASIL WAWANCARA</h4>
+							</div>
+
+							{/* Kolom Manual A, B, C (Dikunci agar tidak terpotong halaman) */}
+							<div style={{ pageBreakInside: 'avoid' }} className="mb-5 text-[11pt]">
+								<p className="mb-1.5 font-bold">1. Analisis Hasil Wawancara:</p>
+								<div className="border border-black w-full h-40 p-2"></div>
+							</div>
+							
+							<div style={{ pageBreakInside: 'avoid' }} className="mb-5 text-[11pt]">
+								<p className="mb-1.5 font-bold">2. Evaluasi & Kesimpulan Sementara:</p>
+								<div className="border border-black w-full h-40 p-2"></div>
+							</div>
+							
+							<div style={{ pageBreakInside: 'avoid' }} className="mb-6 text-[11pt]">
+								<p className="mb-1.5 font-bold">3. Tindak Lanjut / Rekomendasi:</p>
+								<div className="border border-black w-full h-40 p-2"></div>
+							</div>
+
+							{/* Tanda Tangan */}
+							<div className="flex justify-end mt-4 px-6 text-center text-[11pt]" style={{ pageBreakInside: 'avoid' }}>
+								<div className="min-w-[220px]">
+									<p className="mb-24">{wawancaraData.tempat || SUPERAPP_KOTA()}, {wawancaraData.tanggalLayanan}<br/>{wawancaraData.jabatan},</p>
+									<p className="font-bold underline">{wawancaraData.penandaTangan || '.........................................'}</p>
+									<p className="text-[10.5pt]">{wawancaraData.nipPenandaTangan ? `${wawancaraData.statusIdPenandaTangan || 'NIP'}. ${wawancaraData.nipPenandaTangan}` : 'NIP. .........................................'}</p>
+								</div>
+							</div>
+						</div>
+					)}
+					
+					{viewState === 'anekdot' && (
+						<div className="print-area hidden bg-white text-black p-[10mm_15mm] w-[215mm] min-h-[330mm] box-border mx-auto" style={{ fontFamily: 'var(--font-cetak)', fontSize: '11pt' }}>
+							{/* Kop Surat Otomatis */}
+							<div className="border-b-[3px] border-double border-black pb-2 mb-4 flex items-center justify-between">
+								<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData?.logoKiri ? <img src={schoolData.logoKiri} className="max-h-full max-w-full object-contain" /> : null}</div>
+								<div className="text-center flex-1 px-2 leading-tight">
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+									{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+									<h2 className="font-bold text-[14pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+									<p className="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+								</div>
+								<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData?.logoKanan ? <img src={schoolData.logoKanan} className="max-h-full max-w-full object-contain" /> : null}</div>
+							</div>
+
+							<div className="text-center mb-5">
+								<h3 className="font-bold underline text-[12pt] uppercase tracking-widest">CATATAN ANEKDOTAL SISWA</h3>
+								<p className="text-[10pt] uppercase font-bold mt-1">(ANECDOTAL RECORD)</p>
+							</div>
+
+							{/* A. IDENTITAS SISWA & KEJADIAN */}
+							<div className="mb-6">
+								<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">A. IDENTITAS SISWA & KEJADIAN</h4>
+								<table className="w-full text-[11pt] leading-snug ml-2">
+									<tbody>
+										<tr>
+											<td className="w-[180px] align-top py-0.5">Nama Siswa</td>
+											<td className="w-[15px] align-top py-0.5">:</td>
+											<td className="font-bold align-top py-0.5">{anekdotData.namaSiswa || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">NISN</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{anekdotData.nisn || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Kelas / Jenis Kelamin</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{anekdotData.kelas || '......................'} / {anekdotData.jenisKelamin}</td>
+										</tr>
+										<tr><td colSpan="3" className="py-1.5"></td></tr>
+										<tr>
+											<td className="align-top py-0.5">Tanggal Kejadian</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="font-bold align-top py-0.5">{anekdotData.tanggalKejadian ? formatDate(anekdotData.tanggalKejadian) : '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Waktu Kejadian</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{anekdotData.waktuKejadian || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Lokasi Kejadian</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{anekdotData.lokasiKejadian || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Nama Observer (Pencatat)</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{anekdotData.namaObserver || '...................................................'} ({anekdotData.jabatanObserver || '..................'})</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+
+							{/* B. DESKRIPSI PERISTIWA (HALAMAN 1) */}
+							<div className="mb-6" style={{ pageBreakInside: 'avoid' }}>
+								<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">B. DESKRIPSI PERISTIWA (FAKTUAL)</h4>
+								<p className="text-[10.5pt] italic text-gray-700 mb-1 ml-1">Catat secara objektif apa yang dilihat dan didengar (tanpa opini/penilaian pribadi):</p>
+								{/* Box dengan garis bantu (ruled lines) untuk menulis */}
+								<div className="border border-black w-full h-[400px] p-3 leading-loose">
+								</div>
+							</div>
+
+							{/* ==================================================================== */}
+							{/* PEMISAH HALAMAN (MEMAKSA BAGIAN C PINDAH KE LEMBAR KERTAS KE-2)      */}
+							{/* ==================================================================== */}
+							<div style={{ pageBreakBefore: 'always' }} className="pt-2">
+								
+								{/* C. INTERPRETASI / ANALISIS */}
+								<div className="mb-6">
+									<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">C. INTERPRETASI / ANALISIS GURU BK</h4>
+									<p className="text-[10.5pt] italic text-gray-700 mb-1 ml-1">Makna, kesan, atau simpulan profesional terhadap perilaku siswa tersebut:</p>
+									{/* Box dengan garis bantu (ruled lines) untuk menulis */}
+									<div className="border border-black w-full h-[350px] p-3 leading-loose">
+									</div>
+								</div>
+
+								{/* D. RENCANA TINDAK LANJUT */}
+								<div className="mb-6">
+									<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">D. RENCANA TINDAK LANJUT</h4>
+									<p className="text-[10.5pt] italic text-gray-700 mb-1 ml-1">Langkah atau intervensi yang akan dilakukan selanjutnya:</p>
+									{/* Box dengan garis bantu (ruled lines) untuk menulis */}
+									<div className="border border-black w-full h-[300px] p-3 leading-loose">
+									</div>
+								</div>
+
+								{/* E. PENGESAHAN */}
+								<div className="flex justify-between items-end mt-12 px-6 text-center text-[11pt]" style={{ pageBreakInside: 'avoid' }}>
+									<div className="min-w-[220px]">
+										<p className="mb-24">Mengetahui,<br/>{anekdotData.jabatan},</p>
+										<p className="font-bold underline">{anekdotData.penandaTangan || '.........................................'}</p>
+										<p className="text-[10.5pt]">{anekdotData.nipPenandaTangan ? `${anekdotData.statusIdPenandaTangan || 'NIP'}. ${anekdotData.nipPenandaTangan}` : 'NIP. .........................................'}</p>
+									</div>
+									<div className="min-w-[220px]">
+										<p className="mb-24">{anekdotData.tempat || SUPERAPP_KOTA()}, {anekdotData.tanggalLaporan}<br/>Observer / Pencatat,</p>
+										<p className="font-bold underline">{anekdotData.namaObserver || '.........................................'}</p>
+										<p className="text-[10.5pt]">{anekdotData.jabatanObserver}</p>
+									</div>
+								</div>
+							</div>
+						</div>
+					)}
+					
+					{viewState === 'pengantar_kelas' && (
+						<div className="print-area hidden bg-white text-black p-[10mm_15mm] w-[215mm] min-h-[330mm] box-border mx-auto" style={{ fontFamily: 'var(--font-cetak)', fontSize: '11pt' }}>
+							{/* Kop Surat Otomatis */}
+							<div className="border-b-[3px] border-double border-black pb-2 mb-6 flex items-center justify-between">
+								<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData?.logoKiri ? <img src={schoolData.logoKiri} className="max-h-full max-w-full object-contain" /> : null}</div>
+								<div className="text-center flex-1 px-2 leading-tight">
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+									{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+									<h2 className="font-bold text-[14pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+									<h2 className="font-bold text-[12pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+									<p className="text-[10pt] italic mt-0.5 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+								</div>
+								<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData?.logoKanan ? <img src={schoolData.logoKanan} className="max-h-full max-w-full object-contain" /> : null}</div>
+							</div>
+
+							<div className="text-center mb-8">
+								<h3 className="font-bold underline text-[12pt] uppercase tracking-widest">SURAT PENGANTAR IZIN MASUK KELAS</h3>
+							</div>
+
+							{/* A. IDENTITAS SISWA */}
+							<div className="mb-6">
+								<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">A. IDENTITAS SISWA</h4>
+								<table className="w-full text-[11pt] leading-loose ml-2">
+									<tbody>
+										<tr>
+											<td className="w-[180px] align-top py-0.5">Nama Siswa</td>
+											<td className="w-[15px] align-top py-0.5">:</td>
+											<td className="font-bold align-top py-0.5">{pengantarData.namaSiswa || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">NISN</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{pengantarData.nisn || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Kelas / Jenis Kelamin</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="align-top py-0.5">{pengantarData.kelas || '......................'} / {pengantarData.jenisKelamin}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Hari / Tanggal</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="font-bold align-top py-0.5">{pengantarData.hariTanggal || '...................................................'}</td>
+										</tr>
+										<tr>
+											<td className="align-top py-0.5">Jam Pelajaran Ke-</td>
+											<td className="align-top py-0.5">:</td>
+											<td className="font-bold align-top py-0.5">{pengantarData.jamPelajaran || '...................................................'}</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+
+							{/* B. KETERANGAN / ALASAN PENGANTAR */}
+							<div className="mb-6">
+								<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">B. KETERANGAN / ALASAN PENGANTAR</h4>
+								<p className="text-[11pt] mb-2 ml-1 text-justify">Menyatakan bahwa siswa tersebut di atas diizinkan untuk masuk ke kelas dan mengikuti proses Belajar Mengajar kembali dengan alasan:</p>
+								
+								<div className="ml-2 space-y-2 mt-3 text-[11pt]">
+									{[
+										"Terlambat datang ke sekolah (Telah didata / dibina)",
+										"Selesai mengikuti layanan Bimbingan dan Konseling (BK)",
+										"Selesai mengikuti pembinaan indisipliner / Kesiswaan",
+										"Selesai melaksanakan tugas sekolah / kepanitiaan / OSIS",
+										"Selesai penanganan medis ringan / istirahat di UKS",
+										"Baru kembali dari izin keluar lingkungan sekolah"
+									].map((alasan, idx) => (
+										<div key={idx} className="flex items-start gap-2">
+											<span className="font-bold">{pengantarData.alasan === alasan ? '[ √ ]' : '[   ]'}</span>
+											<span>{alasan}</span>
+										</div>
+									))}
+									
+									<div className="flex items-start gap-2">
+										<span className="font-bold">{pengantarData.alasan === 'Lainnya' ? '[ √ ]' : '[   ]'}</span>
+										<span>Lainnya: <span className="font-bold">{pengantarData.alasan === 'Lainnya' ? pengantarData.alasanLainnya : '..........................................................................'}</span></span>
+									</div>
+								</div>
+							</div>
+
+							{/* C. CATATAN UNTUK GURU MATA PELAJARAN */}
+							<div className="mb-8">
+								<h4 className="font-bold text-[11pt] mb-2 bg-gray-100 p-1.5 border border-black text-center tracking-wide">C. CATATAN UNTUK GURU MATA PELAJARAN</h4>
+								<p className="text-[11pt] ml-1 text-justify leading-relaxed">
+									Mohon Bapak/Ibu Guru Mata Pelajaran yang sedang berada di kelas berkenan menerima dan mengizinkan siswa bersangkutan untuk mengikuti kegiatan belajar mengajar seperti biasa. Terima kasih atas kerja samanya.
+								</p>
+							</div>
+
+							{/* D. PENGESAHAN */}
+							<div className="flex justify-between items-end mt-12 px-6 text-center text-[11pt]" style={{ pageBreakInside: 'avoid' }}>
+								<div className="min-w-[220px]">
+									<p className="mb-24">Siswa yang Bersangkutan,</p>
+									<p className="font-bold underline">{pengantarData.namaSiswa || '.........................................'}</p>
+									<p className="text-[10.5pt]">NISN. {pengantarData.nisn || '...........................'}</p>
+								</div>
+								<div className="min-w-[220px]">
+									<p className="mb-24">{pengantarData.tempat || SUPERAPP_KOTA()}, .........................................<br/>{pengantarData.jabatanPetugas || 'Guru Bimbingan & Konseling'},</p>
+									<p className="font-bold underline">{pengantarData.namaPetugas || '.........................................'}</p>
+									<p className="text-[10.5pt]">{pengantarData.nipPetugas ? `${pengantarData.statusIdPetugas || 'NIP'}. ${pengantarData.nipPetugas}` : 'NIP. .........................................'}</p>
+								</div>
+							</div>
+						</div>
+					)}
+					
+					{viewState === 'tinggal_kelas' && (
+						<div className="print-area hidden bg-white text-black p-[10mm_15mm] w-[215mm] min-h-[330mm] box-border mx-auto" style={{ fontFamily: 'var(--font-cetak)', fontSize: '11pt' }}>
+							{tinggalKelasData.siswaList.map((siswa, idx) => (
+								<React.Fragment key={idx}>
+									{/* ======================================================== */}
+									{/* HALAMAN 1: LEMBAR PENETAPAN KEPUTUSAN */}
+									{/* ======================================================== */}
+									<div className="flex flex-col relative w-full" style={{ pageBreakAfter: 'always' }}>
+										{/* KOP SURAT */}
+										<div className="border-b-[3px] border-double border-black pb-2 mb-5 flex items-center justify-between">
+											<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData?.logoKiri ? <img src={schoolData.logoKiri} className="max-h-full max-w-full object-contain" /> : null}</div>
+											<div className="text-center flex-1 px-2 leading-tight">
+												<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+												<h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+												{window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+												<h2 className="font-bold text-[14pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+												<p className="text-[11pt] italic mt-1 leading-tight whitespace-pre-line">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+											</div>
+											<div className="w-[2cm] h-[2cm] flex items-center justify-center shrink-0">{schoolData?.logoKanan ? <img src={schoolData.logoKanan} className="max-h-full max-w-full object-contain" /> : null}</div>
+										</div>
+
+										<div className="text-center mb-5">
+											<h3 className="font-bold underline text-[12pt] uppercase tracking-widest">BERITA ACARA PENETAPAN TINGGAL KELAS SISWA</h3>
+											<p className="text-[11pt] uppercase font-bold mt-1">(DOKUMEN RAHASIA)</p>
+										</div>
+
+										{/* SPASI DIRAPATKAN DENGAN leading-snug */}
+										<p className="mb-3 text-justify leading-snug">
+											Berdasarkan <strong>{tinggalKelasData.dasarKeputusan || '...........................................'}</strong>, serta memperhatikan hasil evaluasi akademik dan catatan rekam jejak kedisiplinan selama satu tahun ajaran, maka dengan ini pihak sekolah menetapkan keputusan bagi siswa:
+										</p>
+
+										{/* BIODATA SISWA (Spasi Dirapatkan) */}
+										<table className="w-full text-[11pt] leading-normal ml-4 mb-4">
+											<tbody>
+												<tr><td className="w-[220px] font-bold py-0.5">Nama Lengkap</td><td className="w-[15px] py-0.5">:</td><td className="font-bold py-0.5">{siswa.namaSiswa || '...........................................'}</td></tr>
+												<tr><td className="font-bold py-0.5">NISN</td><td className="py-0.5">:</td><td className="py-0.5">{siswa.nisn || '...........................................'}</td></tr>
+												<tr><td className="font-bold py-0.5">Kelas</td><td className="py-0.5">:</td><td className="py-0.5">{siswa.kelas || '......................'}</td></tr>
+												<tr><td className="font-bold py-0.5">Jenis Kelamin</td><td className="py-0.5">:</td><td className="py-0.5">{siswa.jenisKelamin}</td></tr>
+												<tr><td className="font-bold py-0.5">Nama Orang Tua/Wali</td><td className="py-0.5">:</td><td className="py-0.5">{siswa.namaOrangTua || '...........................................'}</td></tr>
+												<tr><td className="font-bold py-0.5">Nomor Telepon / HP</td><td className="py-0.5">:</td><td className="py-0.5">{siswa.noHpOrangTua || '...........................................'}</td></tr>
+											</tbody>
+										</table>
+
+										<p className="mb-1.5 font-bold uppercase underline">A. ALASAN PENETAPAN TINGGAL KELAS</p>
+										<div className="mb-4">
+											{siswa.alasan ? siswa.alasan.split('\n').map((line, i) => {
+												// ALGORITMA PENOMORAN SEJAJAR (FLEXBOX)
+												const match = line.match(/^(\d+[\.\)]|\-|\•)\s+(.*)/);
+												if (match) {
+													return (
+														<div key={i} className="flex items-start ml-2 mb-0.5 leading-snug">
+															<span className="shrink-0 w-6">{match[1]}</span>
+															<p className="text-justify flex-1">{match[2]}</p>
+														</div>
+													);
+												}
+												return <p key={i} className="text-justify leading-snug ml-2 mb-0.5">{line}</p>;
+											}) : <p className="text-justify leading-snug ml-2">....................................................................................................................</p>}
+										</div>
+
+										<p className="mb-1.5 font-bold uppercase underline">B. HASIL KINERJA & PEMBINAAN SEKOLAH</p>
+										<p className="mb-1.5 text-justify leading-snug ml-2">Sebelum keputusan ini ditetapkan, pihak sekolah melalui Guru Mata Pelajaran, Wali Kelas, Guru Wali serta Guru Bimbingan dan Konseling telah melakukan upaya pembinaan dan pemanggilan sebagai berikut:</p>
+										<div className="mb-4">
+											{siswa.kinerja ? siswa.kinerja.split('\n').map((line, i) => {
+												// ALGORITMA PENOMORAN SEJAJAR (FLEXBOX)
+												const match = line.match(/^(\d+[\.\)]|\-|\•)\s+(.*)/);
+												if (match) {
+													return (
+														<div key={i} className="flex items-start ml-2 mb-0.5 leading-snug">
+															<span className="shrink-0 w-6">{match[1]}</span>
+															<p className="text-justify flex-1">{match[2]}</p>
+														</div>
+													);
+												}
+												return <p key={i} className="text-justify leading-snug ml-2 mb-0.5">{line}</p>;
+											}) : <p className="text-justify leading-snug ml-2">....................................................................................................................</p>}
+										</div>
+
+										<p className="mb-1.5 font-bold uppercase underline">C. REKOMENDASI TINDAK LANJUT</p>
+										<div className="mb-6">
+											{siswa.rekomendasi ? siswa.rekomendasi.split('\n').map((line, i) => {
+												// ALGORITMA PENOMORAN SEJAJAR (FLEXBOX)
+												const match = line.match(/^(\d+[\.\)]|\-|\•)\s+(.*)/);
+												if (match) {
+													return (
+														<div key={i} className="flex items-start ml-2 mb-0.5 leading-snug">
+															<span className="shrink-0 w-6">{match[1]}</span>
+															<p className="text-justify flex-1">{match[2]}</p>
+														</div>
+													);
+												}
+												return <p key={i} className="text-justify leading-snug ml-2 mb-0.5">{line}</p>;
+											}) : <p className="text-justify leading-snug ml-2">....................................................................................................................</p>}
+										</div>
+
+										<div className="mt-auto">
+											{/* HURUF NORMAL, SPASI RAPAT */}
+											<p className="text-justify mb-8 text-[11pt] leading-snug">
+												Demikian Berita Acara ini dibuat dengan sebenarnya, melalui pertimbangan yang komprehensif, terukur, dan objektif untuk dipergunakan sebagaimana mestinya demi kebaikan pendidikan siswa bersangkutan di masa depan.
+											</p>
+											
+											{/* TANDA TANGAN KEPSEK */}
+											<div className="flex justify-end px-4 text-center text-[11pt] mt-6" style={{ pageBreakInside: 'avoid' }}>
+												<div className="min-w-[280px]">
+													<p className="mb-1">{tinggalKelasData.tempat}, {tinggalKelasData.tanggalLaporan}</p>
+													<p className="mb-24">{tinggalKelasData.kepsekJabatan || 'Kepala Sekolah'},</p>
+													<p className="font-bold underline">{tinggalKelasData.kepsekNama || '.........................................'}</p>
+													<p className="text-[11pt]">{tinggalKelasData.kepsekStatusId || 'NIP'}. {tinggalKelasData.kepsekNip || '.........................................'}</p>
+												</div>
+											</div>
+										</div>
+									</div>
+
+									{/* ======================================================== */}
+									{/* HALAMAN 2: LEMBAR PENGESAHAN (TABEL RESMI) */}
+									{/* ======================================================== */}
+									<div className="flex flex-col relative w-full pt-4" style={idx < tinggalKelasData.siswaList.length - 1 ? { pageBreakAfter: 'always' } : {}}>
+										<div className="text-center mb-6">
+											<h3 className="font-bold text-[13pt] uppercase tracking-widest border-b-2 border-black pb-2 inline-block">DAFTAR HADIR DAN PENGESAHAN KEPUTUSAN</h3>
+											<p className="text-[11pt] mt-4">Lampiran Berita Acara Penetapan Tinggal Kelas untuk siswa atas nama:</p>
+											<p className="text-[14pt] font-black uppercase mt-1">"{siswa.namaSiswa || '...........................................'}"</p>
+											<p className="text-[12pt] font-bold mt-1 uppercase">Kelas: {siswa.kelas || '......................'}</p>
+										</div>
+
+										<p className="mb-6 text-justify leading-snug text-[11pt]">
+											Dengan membubuhkan tanda tangan di bawah ini, kami selaku pihak-pihak terkait menyatakan telah hadir dalam rapat/pertemuan, menyetujui, dan mengesahkan keputusan penetapan tinggal kelas bagi siswa tersebut di atas berdasarkan fakta dan prosedur yang berlaku.
+										</p>
+
+										{/* TABEL 1: PIHAK SEKOLAH */}
+										<h4 className="font-bold text-[11pt] mt-2 mb-2">I. PIHAK SEKOLAH</h4>
+										<table className="w-full border-collapse border border-black text-[11pt]">
+											<thead>
+												<tr className="bg-gray-100">
+													<th className="border border-black py-2 px-2 text-center w-[8%]">No.</th>
+													<th className="border border-black py-2 px-2 text-center w-[42%]">Nama / NIP</th>
+													<th className="border border-black py-2 px-2 text-center w-[25%]">Jabatan</th>
+													<th className="border border-black py-2 px-2 text-center w-[25%]">TTD</th>
+												</tr>
+											</thead>
+											<tbody>
+												<tr>
+													<td className="border border-black py-2.5 px-2 text-center font-bold">1.</td>
+													<td className="border border-black py-2.5 px-3">
+														<span className="font-bold whitespace-nowrap">{tinggalKelasData.kepsekNama || '..............................'}</span><br/>
+														<span className="text-[10.5pt]">{tinggalKelasData.kepsekStatusId || 'NIP'}. {tinggalKelasData.kepsekNip || '-'}</span>
+													</td>
+													<td className="border border-black py-2.5 px-3 text-center">{tinggalKelasData.kepsekJabatan || 'Kepala Sekolah'}</td>
+													<td className="border border-black py-2.5 px-3"></td>
+												</tr>
+												
+												<tr>
+													<td className="border border-black py-2.5 px-2 text-center font-bold">2.</td>
+													<td className="border border-black py-2.5 px-3">
+														<span className="font-bold whitespace-nowrap">{tinggalKelasData.wakasekNama || '..............................'}</span><br/>
+														<span className="text-[10.5pt]">{tinggalKelasData.wakasekStatusId || 'NIP'}. {tinggalKelasData.wakasekNip || '-'}</span>
+													</td>
+													<td className="border border-black py-2.5 px-3 text-center">{tinggalKelasData.wakasekJabatan || 'Wakasek Kesiswaan'}</td>
+													<td className="border border-black py-2.5 px-3"></td>
+												</tr>
+
+												<tr>
+													<td className="border border-black py-2.5 px-2 text-center font-bold">3.</td>
+													<td className="border border-black py-2.5 px-3">
+														<span className="font-bold whitespace-nowrap">{tinggalKelasData.guruBKNama || '..............................'}</span><br/>
+														<span className="text-[10.5pt]">{tinggalKelasData.guruBKStatusId || 'NIP'}. {tinggalKelasData.guruBKNip || '-'}</span>
+													</td>
+													<td className="border border-black py-2.5 px-3 text-center">{tinggalKelasData.guruBKJabatan || 'Guru BK'}</td>
+													<td className="border border-black py-2.5 px-3"></td>
+												</tr>
+
+												<tr>
+													<td className="border border-black py-2.5 px-2 text-center font-bold">4.</td>
+													<td className="border border-black py-2.5 px-3">
+														<span className="font-bold whitespace-nowrap">{siswa.waliKelasNama || '..............................'}</span><br/>
+														<span className="text-[10.5pt]">NIP. {siswa.waliKelasNip || '-'}</span>
+													</td>
+													<td className="border border-black py-2.5 px-3 text-center">Wali Kelas {siswa.kelas}</td>
+													<td className="border border-black py-2.5 px-3"></td>
+												</tr>
+
+												{siswa.waliMuridNama && (
+													<tr>
+														<td className="border border-black py-2.5 px-2 text-center font-bold">5.</td>
+														<td className="border border-black py-2.5 px-3">
+															<span className="font-bold whitespace-nowrap">{siswa.waliMuridNama}</span><br/>
+															<span className="text-[10.5pt]">NIP. {siswa.waliMuridNip || '-'}</span>
+														</td>
+														<td className="border border-black py-2.5 px-3 text-center">Wali Murid Siswa</td>
+														<td className="border border-black py-2.5 px-3"></td>
+													</tr>
+												)}
+											</tbody>
+										</table>
+
+										{/* TABEL 2: PIHAK KELUARGA & SISWA */}
+										<h4 className="font-bold text-[11pt] mt-6 mb-2">II. PIHAK KELUARGA & SISWA</h4>
+										<table className="w-full border-collapse border border-black text-[11pt]">
+											<thead>
+												<tr className="bg-gray-100">
+													<th className="border border-black py-2 px-2 text-center w-[8%]">No.</th>
+													<th className="border border-black py-2 px-2 text-center w-[42%]">Nama Lengkap</th>
+													<th className="border border-black py-2 px-2 text-center w-[25%]">Status Pihak</th>
+													<th className="border border-black py-2 px-2 text-center w-[25%]">TTD</th>
+												</tr>
+											</thead>
+											<tbody>
+												<tr>
+													<td className="border border-black py-2.5 px-2 text-center font-bold">1.</td>
+													<td className="border border-black py-2.5 px-3">
+														<span className="font-bold whitespace-nowrap">{siswa.namaOrangTua || '..............................'}</span>
+													</td>
+													<td className="border border-black py-2.5 px-3 text-center">Orang Tua / Wali</td>
+													<td className="border border-black py-2.5 px-3"></td>
+												</tr>
+												<tr>
+													<td className="border border-black py-2.5 px-2 text-center font-bold">2.</td>
+													<td className="border border-black py-2.5 px-3">
+														<span className="font-bold whitespace-nowrap">{siswa.namaSiswa || '..............................'}</span>
+													</td>
+													<td className="border border-black py-2.5 px-3 text-center">Siswa Bersangkutan</td>
+													<td className="border border-black py-2.5 px-3"></td>
+												</tr>
+											</tbody>
+										</table>
+									</div>
+								</React.Fragment>
+							))}
+						</div>
+					)}
+					
+				</div>
+			);
+		}
+
+        // --- COMPONENTS ---
+        // 1. Komponen Bento Box: Group Menu (Kartu Kategori)
+        function SidebarGroup({ title, icon, children, defaultOpen = false }) {
+            const [isOpen, setIsOpen] = useState(defaultOpen);
+            return (
+                <div className="bg-white rounded-2xl shadow-sm border border-slate-200/60 p-2 mb-3 mx-3 transition-all duration-300 hover:border-slate-300 hover:shadow-md">
+                    <button onClick={() => setIsOpen(!isOpen)} className="w-full flex items-center justify-between px-3 py-2 text-[12px] font-bold text-slate-700 hover:text-blue-600 transition-colors group">
+                        <div className="flex items-center gap-2.5">
+                            <span className="text-slate-400 group-hover:text-blue-500 transition-colors">{icon}</span>
+                            <span className="tracking-wide">{title}</span>
+                        </div>
+                        <span className={`transform transition-transform duration-300 text-slate-400 group-hover:text-blue-500 ${isOpen ? 'rotate-180' : ''}`}><ChevronDown size={14}/></span>
+                    </button>
+                    <div className={`overflow-hidden transition-all duration-300 ease-in-out ${isOpen ? 'max-h-[1000px] opacity-100 mt-1' : 'max-h-0 opacity-0'}`}>
+                        <div className="flex flex-col gap-1 pt-2 border-t border-slate-100/80">
+                            {children}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // 2. Komponen Bento Box: Sidebar Item Super Clean
+        function SidebarItem({ icon, label, active, onClick }) {
+            return (
+                <button onClick={onClick} className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-200 group ${active ? 'bg-blue-50 text-blue-700 font-bold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium'}`}>
+                    <div className={`flex items-center justify-center shrink-0 transition-transform duration-300 ${active ? 'text-blue-600 scale-110' : 'text-slate-400 group-hover:text-slate-600'}`}>
+                        {React.cloneElement(icon, { size: 18, strokeWidth: active ? 2.5 : 2 })}
+                    </div>
+                    <span className="text-[13px] tracking-wide text-left flex-1">{label}</span>
+                    
+                    {/* Titik Pemanis untuk Menu Aktif */}
+                    {active && <div className="w-1.5 h-1.5 rounded-full bg-blue-600 shadow-[0_0_5px_rgba(37,99,235,0.5)] mr-1"></div>}
+                </button>
+            );
+        }
+
+        // 3. Konten Sidebar Utama (Bento Layout)
+        function SidebarContent({ activeTab, setActiveTab, setViewState, currentUser, onLogout }) {
+            return (
+                <div className="flex flex-col h-full text-slate-800 bg-slate-50/50"> 
+                    
+                    {/* Bento Card 1: Logo & Branding */}
+                    <div className="m-4 bg-white rounded-2xl shadow-sm border border-slate-200/60 p-4 flex items-center gap-3 shrink-0">
+                        {/* Ini yang diubah: Kotak Ikon Awan diganti jadi Image Logo */}
+						<div className="w-10 h-15 rounded-xl bg-white flex items-center justify-center shadow-md shadow-blue-600/20 shrink-0 border border-slate-100 overflow-hidden">
+							<img 
+								data-identitas-src="logo" src="" 
+								alt="Logo" 
+								className="w-full h-full object-contain p-1" 
+							/>
+						</div>
+
+						<div className="overflow-hidden">
+							<h1 className="text-lg font-black tracking-tight text-slate-800 leading-none">AKSARA<span className="text-blue-600">-PRO</span></h1>
+							<p className="text-[9px] text-slate-500 mt-1 font-bold tracking-[0.15em] uppercase truncate">Aplikasi Persuratan</p>
+						</div>
+					</div>
+                    
+                    {/* Menu Navigation */}
+                    <nav className="flex-1 overflow-y-auto custom-scrollbar flex flex-col pb-4">
+                        
+                        {/* Bento Card 2: Dashboard (Standalone) */}
+                        <div className="bg-white rounded-2xl shadow-sm border border-slate-200/60 p-2 mb-3 mx-4 hover:border-slate-300 hover:shadow-md transition-all">
+                            <SidebarItem icon={<LayoutDashboard size={18}/>} label="Dashboard Utama" active={activeTab === 'dashboard'} onClick={() => {setActiveTab('dashboard'); setViewState('list');}} />
+                        </div>
+						
+						{/* KATEGORI BARU: INSTRUMEN PENDUKUNG (STANDALONE) */}
+                        <SidebarGroup icon={<Briefcase size={16}/>} title="Instrumen Pendukung" defaultOpen={['KARDALI', 'CONSENT', 'REFLEKSI_STANDALONE'].includes(activeTab)}>
+							<SidebarItem icon={<ClipboardList size={18} className="text-emerald-500"/>} label="Surat Perkembangan Siswa" active={activeTab === 'SURAT_PERKEMBANGAN'} onClick={() => {setActiveTab('SURAT_PERKEMBANGAN'); setViewState('list');}} />
+                            <SidebarItem icon={<ClipboardList size={18} className="text-emerald-500"/>} label="Kartu Kendali Siswa" active={activeTab === 'KARDALI'} onClick={() => {setActiveTab('KARDALI'); setViewState('kardali');}} />
+                            <SidebarItem icon={<FileSignature size={18} className="text-blue-500"/>} label="Persetujuan Konseling" active={activeTab === 'CONSENT'} onClick={() => {setActiveTab('CONSENT'); setViewState('consent');}} />
+                            <SidebarItem icon={<MessageCircle size={18} className="text-pink-500"/>} label="Lembar Refleksi" active={activeTab === 'REFLEKSI_STANDALONE'} onClick={() => {setActiveTab('REFLEKSI_STANDALONE'); setViewState('refleksi_standalone');}} />
+							<SidebarItem icon={<ClipboardList size={18} className="text-orange-500"/>} label="Umpan Balik Orang Tua" active={activeTab === 'UMPAN_BALIK_ORTU'} onClick={() => {setActiveTab('UMPAN_BALIK_ORTU'); setViewState('umpan_balik_ortu');}} />
+							<SidebarItem icon={<ClipboardList size={18} className="text-teal-500"/>} label="Umpan Balik Guru/Wali Kelas" active={activeTab === 'UMPAN_BALIK_GURU'} onClick={() => {setActiveTab('UMPAN_BALIK_GURU'); setViewState('umpan_balik_guru');}} />
+							<SidebarItem icon={<Users size={18} className="text-purple-500"/>} label="Refleksi Kelompok" active={activeTab === 'REFLEKSI_KELOMPOK'} onClick={() => {setActiveTab('REFLEKSI_KELOMPOK'); setViewState('refleksi_kelompok');}} />
+							<SidebarItem icon={<Eye size={18} className="text-blue-500"/>} label="Angket Observasi Ceklist" active={activeTab === 'OBSERVASI'} onClick={() => {setActiveTab('OBSERVASI'); setViewState('observasi');}} />
+							<SidebarItem icon={<MessageCircle size={18} className="text-blue-500"/>} label="Angket Wawancara" active={activeTab === 'WAWANCARA'} onClick={() => {setActiveTab('WAWANCARA'); setViewState('wawancara');}} />
+							<SidebarItem icon={<ClipboardList size={18} className="text-amber-500"/>} label="Catatan Anekdotal" active={activeTab === 'ANEKDOT'} onClick={() => {setActiveTab('ANEKDOT'); setViewState('anekdot');}} />
+							<SidebarItem icon={<UserCheck size={18} className="text-teal-500"/>} label="Pengantar Masuk Kelas" active={activeTab === 'PENGANTAR_KELAS'} onClick={() => {setActiveTab('PENGANTAR_KELAS'); setViewState('pengantar_kelas');}} />
+							<SidebarItem icon={<FileWarning size={18} className="text-red-600"/>} label="B.A. Tinggal Kelas" active={activeTab === 'TINGGAL_KELAS'} onClick={() => {setActiveTab('TINGGAL_KELAS'); setViewState('tinggal_kelas');}} />
+						</SidebarGroup>
+                        {/* KATEGORI 1 */}
+                        <SidebarGroup icon={<ShieldCheck size={16}/>} title="Pembinaan & Disiplin" defaultOpen={['SKORSING', 'PERNYATAAN', 'PERNYATAAN_KELOMPOK', 'KONTRAK', 'SURAT_PERINGATAN'].includes(activeTab)}>
+                            <SidebarItem icon={<FileSignature size={18}/>} label="Surat Pernyataan" active={activeTab === 'PERNYATAAN'} onClick={() => {setActiveTab('PERNYATAAN'); setViewState('list');}} />
+							<SidebarItem icon={<Users size={18}/>} label="Pernyataan Siswa (Kelompok)" active={activeTab === 'PERNYATAAN_KELOMPOK'} onClick={() => {setActiveTab('PERNYATAAN_KELOMPOK'); setViewState('list');}} />
+							<SidebarItem icon={<FileSignature size={18}/>} label="Surat Refleksi Diri" active={activeTab === 'REFLEKSI'} onClick={() => {setActiveTab('REFLEKSI'); setViewState('list');}} />
+							<SidebarItem icon={<FileWarning size={18}/>} label="Surat Masa Percobaan" active={activeTab === 'PROBATION'} onClick={() => {setActiveTab('PROBATION'); setViewState('list');}} />
+                            <SidebarItem icon={<FileCheck size={18}/>} label="Kontrak Perilaku" active={activeTab === 'KONTRAK'} onClick={() => {setActiveTab('KONTRAK'); setViewState('list');}} />
+                            <SidebarItem icon={<FileWarning size={18}/>} label="Surat Skorsing" active={activeTab === 'SKORSING'} onClick={() => {setActiveTab('SKORSING'); setViewState('list');}} />
+							<SidebarItem icon={<FileWarning size={18}/>} label="Surat Peringatan" active={activeTab === 'SURAT_PERINGATAN'} onClick={() => {setActiveTab('SURAT_PERINGATAN'); setViewState('list');}} />
+                        </SidebarGroup>
+                        
+                        {/* KATEGORI 2 */}
+                        <SidebarGroup icon={<MessageCircle size={16}/>} title="Layanan & Konseling" defaultOpen={['BUKU_TAMU', 'KONSELING_KELOMPOK', 'BIMBINGAN_KELOMPOK', 'MEDIASI', 'KOLABORASI', 'KONFERENSI_KASUS', 'ALIH_KASUS', 'ADVOKASI'].includes(activeTab)}>
+                            <SidebarItem icon={<BookOpen size={18}/>} label="Buku Tamu Harian" active={activeTab === 'BUKU_TAMU'} onClick={() => {setActiveTab('BUKU_TAMU'); setViewState('list');}} />
+                            <SidebarItem icon={<Users size={18}/>} label="Konseling Kelompok" active={activeTab === 'KONSELING_KELOMPOK'} onClick={() => {setActiveTab('KONSELING_KELOMPOK'); setViewState('list');}} />
+                            <SidebarItem icon={<Users size={18}/>} label="Bimbingan Kelompok" active={activeTab === 'BIMBINGAN_KELOMPOK'} onClick={() => {setActiveTab('BIMBINGAN_KELOMPOK'); setViewState('list');}} />
+                            <SidebarItem icon={<Users size={18}/>} label="Berita Acara Mediasi" active={activeTab === 'MEDIASI'} onClick={() => {setActiveTab('MEDIASI'); setViewState('list');}} />
+                            <SidebarItem icon={<Building2 size={18}/>} label="Berita Acara Kolaborasi" active={activeTab === 'KOLABORASI'} onClick={() => {setActiveTab('KOLABORASI'); setViewState('list');}} />
+                            <SidebarItem icon={<Users size={18}/>} label="Konferensi Kasus" active={activeTab === 'KONFERENSI_KASUS'} onClick={() => {setActiveTab('KONFERENSI_KASUS'); setViewState('list');}} />
+                            <SidebarItem icon={<Share size={18}/>} label="Alih Tangan Kasus" active={activeTab === 'ALIH_KASUS'} onClick={() => {setActiveTab('ALIH_KASUS'); setViewState('list');}} />
+                            <SidebarItem icon={<MessageCircle size={18}/>} label="Berita Acara Advokasi" active={activeTab === 'ADVOKASI'} onClick={() => {setActiveTab('ADVOKASI'); setViewState('list');}} />
+                        </SidebarGroup>
+
+                        {/* KATEGORI 3 */}
+                        <SidebarGroup icon={<Briefcase size={16}/>} title="Kemitraan & Kunjungan" defaultOpen={['UNDANGAN', 'TUGAS_HOMEVISIT', 'LAPORAN_HOMEVISIT'].includes(activeTab)}>
+                            <SidebarItem icon={<Mail size={18}/>} label="Undangan Orang Tua" active={activeTab === 'UNDANGAN'} onClick={() => {setActiveTab('UNDANGAN'); setViewState('list');}} />
+                            <SidebarItem icon={<Briefcase size={18}/>} label="Tugas Home Visit" active={activeTab === 'TUGAS_HOMEVISIT'} onClick={() => {setActiveTab('TUGAS_HOMEVISIT'); setViewState('list');}} />
+                            <SidebarItem icon={<ClipboardList size={18}/>} label="Laporan Home Visit" active={activeTab === 'LAPORAN_HOMEVISIT'} onClick={() => {setActiveTab('LAPORAN_HOMEVISIT'); setViewState('list');}} />
+                        </SidebarGroup>
+
+                        {/* KATEGORI 4 */}
+                        <SidebarGroup icon={<FileCheck size={16}/>} title="Keterangan & Keluar" defaultOpen={['SKBB', 'REKOMENDASI_STUDI', 'BERHENTI', 'SK_AKTIF'].includes(activeTab)}>
+                            <SidebarItem icon={<ShieldCheck size={18}/>} label="Ket. Berkelakuan Baik" active={activeTab === 'SKBB'} onClick={() => {setActiveTab('SKBB'); setViewState('list');}} />
+                            <SidebarItem icon={<FileCheck size={18}/>} label="Rekomendasi Studi" active={activeTab === 'REKOMENDASI_STUDI'} onClick={() => {setActiveTab('REKOMENDASI_STUDI'); setViewState('list');}} />
+                            <SidebarItem icon={<UserMinus size={18}/>} label="Berhenti / Keluar" active={activeTab === 'BERHENTI'} onClick={() => {setActiveTab('BERHENTI'); setViewState('list');}} />
+							<SidebarItem icon={<Briefcase size={18}/>} label="Surat Tugas Pegawai" active={activeTab === 'SURAT_TUGAS_GURU'} onClick={() => {setActiveTab('SURAT_TUGAS_GURU'); setViewState('list');}} />
+							<SidebarItem icon={<ClipboardList size={18}/>} label="Ket. Aktif Sekolah" active={activeTab === 'SK_AKTIF'} onClick={() => {setActiveTab('SK_AKTIF'); setViewState('list');}} />
+							<SidebarItem icon={<Mail size={18}/>} label="Undangan Rapat/Umum" active={activeTab === 'UNDANGAN_RAPAT'} onClick={() => {setActiveTab('UNDANGAN_RAPAT'); setViewState('list');}} />
+							<SidebarItem icon={<Sparkles size={18}/>} label="Undangan Kegiatan / Event" active={activeTab === 'UNDANGAN_KEGIATAN'} onClick={() => {setActiveTab('UNDANGAN_KEGIATAN'); setViewState('list');}} />
+							<SidebarItem icon={<Share size={18}/>} label="Rekomendasi Pindah" active={activeTab === 'REKOMENDASI_PINDAH'} onClick={() => {setActiveTab('REKOMENDASI_PINDAH'); setViewState('list');}} />
+							<SidebarItem icon={<Share size={18}/>} label="Permohonan Pindah (Ortu)" active={activeTab === 'PERMOHONAN_PINDAH'} onClick={() => {setActiveTab('PERMOHONAN_PINDAH'); setViewState('list');}} />
+							<SidebarItem icon={<UserCheck size={18}/>} label="Dispensasi Siswa" active={activeTab === 'DISPENSASI'} onClick={() => {setActiveTab('DISPENSASI'); setViewState('list');}} />
+							<SidebarItem icon={<FileCheck size={18}/>} label="Surat Izin Siswa" active={activeTab === 'SURAT_IZIN'} onClick={() => {setActiveTab('SURAT_IZIN'); setViewState('list');}} />
+							<SidebarItem icon={<FileCheck size={18}/>} label="Izin Penelitian/Observasi" active={activeTab === 'IZIN_PENELITIAN'} onClick={() => {setActiveTab('IZIN_PENELITIAN'); setViewState('list');}} />
+                        </SidebarGroup>
+						
+						{/* KATEGORI ARSIP & LACAK (BARU) */}
+						<SidebarGroup icon={<Archive size={16}/>} title="Pengarsipan & Lacak" defaultOpen={['SURAT_MASUK', 'SURAT_KELUAR'].includes(activeTab)}>
+							<SidebarItem icon={<Inbox size={18} className="text-emerald-500"/>} label="Buku Surat Masuk" active={activeTab === 'SURAT_MASUK'} onClick={() => {setActiveTab('SURAT_MASUK'); setViewState('surat_masuk');}} />
+							<SidebarItem icon={<Send size={18} className="text-blue-500"/>} label="Arsip Surat Keluar" active={activeTab === 'SURAT_KELUAR'} onClick={() => {setActiveTab('SURAT_KELUAR'); setViewState('surat_keluar');}} />
+							<SidebarItem icon={<FileSignature size={18} className="text-purple-500"/>} label="Generator SK Panitia" active={activeTab === 'SK_PANITIA'} onClick={() => {setActiveTab('SK_PANITIA'); setViewState('list');}} />
+						</SidebarGroup>
+
+                        {/* KATEGORI PENGATURAN */}
+                        <SidebarGroup icon={<Building2 size={16}/>} title="Pengaturan Sistem" defaultOpen={['SCHOOL_DATA', 'KIOSK'].includes(activeTab)}>
+                            <SidebarItem icon={<Building2 size={18}/>} label="Identitas Sekolah" active={activeTab === 'SCHOOL_DATA'} onClick={() => {setActiveTab('SCHOOL_DATA'); setViewState('school_settings');}} />
+                            <SidebarItem icon={<Monitor size={18}/>} label="Resepsionis Digital" active={false} onClick={() => setViewState('kiosk')} />
+                        </SidebarGroup>
+						
+						{/* Tombol Pemicu Pop-up Profil */}
+						<div className="mx-4 mt-2 mb-4 bg-white rounded-2xl shadow-sm border border-slate-200/60 p-1 hover:border-blue-300 transition-all">
+							<SidebarItem 
+								icon={<User size={18} className="text-indigo-600"/>} 
+								label="Profil Pengembang" 
+								active={false} 
+								onClick={() => {
+									Swal.fire({
+										title: '<span class="text-lg font-black uppercase tracking-widest text-slate-800">Profil Pengembang</span>',
+										html: `
+											<div class="text-left mt-4 space-y-4 font-sans">
+												<div class="flex items-center gap-4 bg-slate-50 p-4 rounded-3xl border border-slate-100">
+													<div class="w-12 h-12 bg-indigo-600 rounded-2xl flex items-center justify-center text-white shadow-lg">
+														<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+													</div>
+													<div>
+														<h4 class="font-black text-slate-800 leading-none">Muhammad Hasratul</h4>
+														<p class="text-[10px] font-bold text-indigo-600 uppercase tracking-tighter mt-1">Developer & Founder Aksara</p>
+													</div>
+												</div>
+
+												<div class="grid grid-cols-1 gap-3 px-2">
+													<div class="flex items-center gap-3">
+														<div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+															<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+														</div>
+														<div>
+															<p class="text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">Tempat, Tgl Lahir</p>
+															<p class="text-sm font-bold text-slate-700">Bone, 21 Maret 1991</p>
+														</div>
+													</div>
+
+													<div class="flex items-center gap-3">
+														<div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+															<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+														</div>
+														<div>
+															<p class="text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">Tempat Tinggal</p>
+															<p class="text-sm font-bold text-slate-700">Makassar, Sulawesi Selatan</p>
+														</div>
+													</div>
+
+													<div class="flex items-center gap-3">
+														<div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+															<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path></svg>
+														</div>
+														<div>
+															<p class="text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">Instansi</p>
+															<p class="text-sm font-bold text-slate-700" data-identitas="nama"></p>
+														</div>
+													</div>
+
+													<div class="flex items-center gap-3">
+														<div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+															<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+														</div>
+														<div>
+															<p class="text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">WhatsApp</p>
+															<p class="text-sm font-bold text-slate-700">0852-5925-9767</p>
+														</div>
+													</div>
+
+													<div class="flex items-center gap-3">
+														<div class="w-8 h-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500">
+															<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+														</div>
+														<div>
+															<p class="text-[10px] font-bold text-slate-400 uppercase leading-none mb-1">Email</p>
+															<p class="text-sm font-bold text-slate-700 break-all">mappaguruonline01@gmail.com</p>
+														</div>
+													</div>
+												</div>
+
+												<div class="mt-6 pt-4 border-t border-slate-100 text-center">
+													<p class="text-[9px] font-black text-slate-300 uppercase tracking-[0.4em] italic">Mappaguru Online</p>
+												</div>
+											</div>
+										`,
+										showConfirmButton: true,
+										confirmButtonText: 'Tutup',
+										confirmButtonColor: '#4f46e5',
+										padding: '2rem',
+										customClass: {
+											popup: 'rounded-[2.5rem]',
+											confirmButton: 'rounded-2xl px-8 font-bold'
+										}
+									});
+								}} 
+							/>
+						</div>
+                    </nav>
+
+                    {/* Bento Card: User Profile */}
+                    <div className="m-4 mt-auto bg-white rounded-2xl shadow-sm border border-slate-200/60 p-3 shrink-0 hover:border-slate-300 transition-colors">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-3 overflow-hidden">
+                                <div className="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center font-black text-sm shrink-0 border border-slate-200">
+                                    <User size={20} strokeWidth={2.5} />
+								</div>
+								<div className="overflow-hidden">
+									<p className="text-sm font-bold text-slate-800 truncate leading-tight">{currentUser?.nama || currentUser?.username || 'User'}</p>
+									<div className="flex items-center gap-1.5 mt-0.5">
+										<span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+										<p className="text-[10px] text-slate-500 font-medium uppercase tracking-wide">Status Aktif</p>
+									</div>
+								</div>
+							</div>
+                            <button onClick={() => {
+                                Swal.fire({
+                                    title: 'Keluar Aplikasi?',
+                                    text: "Sesi anda akan diakhiri.",
+                                    icon: 'question',
+                                    showCancelButton: true,
+                                    confirmButtonColor: '#3b82f6',
+                                    cancelButtonColor: '#ef4444',
+                                    confirmButtonText: 'Ya, Keluar',
+                                    cancelButtonText: 'Batal'
+                                }).then((result) => {
+                                    if (result.isConfirmed) onLogout();
+                                });
+                            }} className="p-2.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-xl transition-all" title="Keluar">
+                                <LogOut size={18}/>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // SETTINGS (UPDATED WITH USER MANAGEMENT)
+        function SettingsView({ schoolData, onSaveSchoolData, onCancel }) {
+            const [formData, setFormData] = useState(schoolData);
+            const [newUser, setNewUser] = useState({ username: '', password: '' });
+            const [showNewUserPass, setShowNewUserPass] = useState(false);
+
+            const handleChange = (e) => setFormData({ ...formData, [e.target.name]: e.target.value });
+            
+            const handleAddUser = () => {
+                if(!newUser.username || !newUser.password) return Swal.fire('Oops!', 'Username dan Password wajib diisi', 'warning');
+                const currentUsers = formData.users || [];
+                const updatedUsers = [...currentUsers, newUser];
+                setFormData({ ...formData, users: updatedUsers });
+                setNewUser({ username: '', password: '' });
+            };
+            
+            const handleDeleteUser = (idx) => {
+			Swal.fire({
+				title: 'Hapus User?',
+				text: "User ini akan dihapus dari daftar.",
+				icon: 'warning',
+				showCancelButton: true,
+				confirmButtonColor: '#d33',
+				cancelButtonColor: '#3085d6',
+				confirmButtonText: 'Ya, Hapus'
+			}).then((result) => {
+				if (result.isConfirmed) {
+					const updatedUsers = formData.users.filter((_, i) => i !== idx);
+					setFormData({ ...formData, users: updatedUsers });
+				}
+			});
+		};
+
+            return (
+                <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden mb-10">
+                    <div className="bg-gray-50 px-4 md:px-6 py-4 border-b border-gray-200 flex justify-between items-center sticky top-0 z-10">
+                        <h2 className="text-lg font-bold text-gray-800">Pengaturan & Manajemen User</h2>
+                        <button onClick={onCancel}><X size={24} className="text-gray-400 hover:text-gray-600"/></button>
+                    </div>
+                    <div className="p-6 overflow-y-auto max-h-[80vh]">
+                        <form onSubmit={(e) => { e.preventDefault(); onSaveSchoolData(formData); }} className="space-y-8">
+                            
+                            {/* USER MANAGEMENT SECTION */}
+                            <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-100">
+                                <h3 className="text-sm font-bold text-yellow-800 uppercase mb-3 flex items-center gap-2"><User size={16}/> Manajemen Guru BK (Login)</h3>
+                                <div className="space-y-4">
+                                    <div className="flex gap-2 items-end">
+                                        <div className="flex-1">
+                                            <label className="block text-xs font-medium text-gray-600">Username Baru</label>
+                                            <input type="text" value={newUser.username} onChange={e=>setNewUser({...newUser, username: e.target.value})} className="w-full p-2 text-sm border rounded" placeholder="Contoh: Pak Budi"/>
+                                        </div>
+                                        <div className="flex-1 relative">
+                                            <label className="block text-xs font-medium text-gray-600">Password</label>
+                                            <input type={showNewUserPass ? "text" : "password"} value={newUser.password} onChange={e=>setNewUser({...newUser, password: e.target.value})} className="w-full p-2 text-sm border rounded pr-8" placeholder="****"/>
+                                             <button type="button" onClick={() => setShowNewUserPass(!showNewUserPass)} className="absolute right-2 top-6 text-gray-400">
+                                                {showNewUserPass ? <EyeOff size={14}/> : <Eye size={14}/>}
+                                            </button>
+                                        </div>
+                                        <button type="button" onClick={handleAddUser} className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded text-sm font-bold">Tambah</button>
+                                    </div>
+                                    <div className="border-t pt-2">
+                                        <p className="text-xs text-gray-500 mb-2">Daftar Guru Terdaftar:</p>
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            {formData.users && formData.users.map((u, idx) => (
+                                                <div key={idx} className="flex justify-between items-center bg-white p-2 rounded border shadow-sm">
+                                                    <span className="font-semibold text-sm">{u.username}</span>
+                                                    <button type="button" onClick={() => handleDeleteUser(idx)} className="text-red-500 hover:text-red-700"><Trash2 size={14}/></button>
+                                                </div>
+                                            ))}
+                                            {(!formData.users || formData.users.length === 0) && <p className="text-xs text-red-500 italic">Belum ada user. Login pakai admin/admin123</p>}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="space-y-4 border-t pt-4">
+                                <h3 className="text-sm font-bold text-blue-800 uppercase border-b pb-2">Identitas Sekolah</h3>
+                                <div><label className="block text-sm font-medium text-gray-700">Pemerintah Daerah</label><input type="text" name="pemerintah" value={formData.pemerintah} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                <div><label className="block text-sm font-medium text-gray-700">Instansi</label><input type="text" name="instansi" value={formData.instansi} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                <div><label className="block text-sm font-medium text-gray-700">Nama Sekolah</label><input type="text" name="namaSekolah" value={formData.namaSekolah} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                <div><label className="block text-sm font-medium text-gray-700">Alamat Lengkap</label><textarea name="alamat" value={formData.alamat} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" required></textarea></div>
+                            </div>
+                            <div className="space-y-4">
+                                <h3 className="text-sm font-bold text-blue-800 uppercase border-b pb-2">Logo (Link Gambar)</h3>
+                                <div className="grid grid-cols-2 gap-6">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">URL Logo Kiri</label>
+                                        <input type="text" name="logoKiri" value={formData.logoKiri || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md text-xs" placeholder="https://..." />
+                                    </div>
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-1">URL Logo Kanan</label>
+                                        <input type="text" name="logoKanan" value={formData.logoKanan || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md text-xs" placeholder="https://..." />
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex justify-end pt-4"><button type="submit" className="px-6 py-2 bg-blue-600 text-white rounded-lg text-sm flex items-center gap-2"><Save size={16}/> Simpan Semua ke Cloud</button></div>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        // LETTER FORM (UPDATED WITH SMART FEATURES)
+        function LetterForm({ initialData, onSave, onCancel, currentUser, students, classes, officials, schoolData, skTemplates }) {
+            const defaults = { 
+                type: 'SKORSING', 
+                nomorSurat: '', 
+                tanggal: new Date().toISOString().split('T')[0], 
+                tempat: schoolData?.kota || SUPERAPP_KOTA(), 
+                namaSiswa: '', nisn: '', jenisKelamin: 'Laki-laki', kelas: '', 
+                alasan: '', lamaSkorsing: '', tanggalMulai: '', tanggalSelesai: '', 
+                namaOrangTua: '', alamatOrangTua: '', noHpOrangTua: '', 
+                permasalahan: '', isiPernyataan: '', 
+                daftarSiswaPernyataan: [{ nama: '', kelas: '', nisn: '' }],
+                daftarPihakPernyataan: [{ nama: '', jabatan: '', nip: '' }],
+                hariTanggalAcara: '', waktuAcara: '', tempatAcara: '', keperluan: '', lampiran: '-', perihal: 'Undangan Orang Tua/Wali', 
+                namaWaliKelas: '', nipWaliKelas: '', statusIdWaliKelas: 'NIP', 
+                tanggalKontrak: new Date().toISOString().split('T')[0], tanggalTinjauan: '', deskripsiPerilaku: '', tujuanPerubahan: '', rencanaTindakan: '', konsekuensi: '', statusKontrak: 'Aktif', 
+                // NEW FIELDS for V2
+                namaPetugas: currentUser?.nama || '', nipPetugas: currentUser?.nip || '', statusIdPetugas: currentUser?.status_id || 'NIP', 
+                pihakDitemui: '', statusPihakDitemui: 'Orang Tua',
+                daftarPihakDitemui: [{ nama: '', status: 'Orang Tua' }], 
+                gambaranMasalah: '', hasilPembicaraan: '', tindakLanjut: '', 
+                pihakTujuan: '', rincianMasalah: '', riwayatPenanganan: '', 
+				// NEW FIELDS FOR V3 (MEDIASI & BERHENTI)
+				deskripsiPeristiwa: '',
+				durasiPercobaan: '30 Hari',
+				sanksiAkhir: 'Dikembalikan kepada Orang Tua (Dikeluarkan)',
+                namaSiswa2: '', kelas2: '', nisn2: '', jenisKelamin2: 'Laki-laki', namaOrangTua2: '',
+                namaWaliKelas2: '', nipWaliKelas2: '',
+                pihak1: [{ namaSiswa: '', nisn: '', kelas: '', jenisKelamin: 'Laki-laki', namaOrangTua: '', namaWaliKelas: '', nipWaliKelas: '' }],
+                pihak2: [{ namaSiswa: '', nisn: '', kelas: '', jenisKelamin: 'Laki-laki', namaOrangTua: '', namaWaliKelas: '', nipWaliKelas: '' }],
+                hasilMediasi: '', kesepakatan: '',
+                namaSaksi: '', nipSaksi: '', statusIdSaksi: 'NIP', statusSaksi: 'Wali Kelas', // Saksi BK or General
+                alasanBerhenti: '',
+                // --- FIELD BARU: BERITA ACARA KOLABORASI ---
+                tahunAjaran: (window.SUPERAPP_IDENTITAS?.tahun || ''), semesterKolaborasi: (window.SUPERAPP_IDENTITAS?.semester || ''),
+                waktuKolaborasi: '', tempatKolaborasi: 'Ruang BK',
+                komponenLayanan: 'Layanan Responsif', bidangLayanan: 'Pribadi',
+                tujuanKolaborasi: '', topikKolaborasi: '', peranKolaborasi: '',
+                hasilKolaborasi: '', tindakLanjutKolaborasi: '',
+                adaLatarBelakangSiswa: false,
+                daftarSiswaKolaborasi: [{ namaSiswa: '', kelas: '', nisn: '' }],
+                daftarPihakKolaborasi: [{ nama: '', jabatan: '', instansi: '', nip: '' }],
+				hasilKonferensi: '', tempatAcara: 'Ruang BK', pesertaKonferensi: [{ nama: '', unsur: 'Wali Kelas' }],
+				pihakTerkait: '', statusPihakTerkait: '', latarBelakang: '', tujuanAdvokasi: '', hasilAdvokasi: '',
+				topikBimbingan: '', tujuanBimbingan: '', uraianKegiatan: '', hasilBimbingan: '', pesertaBimbingan: [{ nama: '', kelas: '' }],
+				teknikKonseling: '', fokusMasalah: '', dinamikaKonseling: '', evaluasiKonseling: '', tindakLanjutKonseling: '', klienKonseling: [{ nama: '', kelas: '' }],
+				dasarTugas: '', peranTugas: 'Peserta', namaKegiatan: '', bebanBiaya: 'Dana BOS ' + (window.SUPERAPP_IDENTITAS||{}).nama,
+				daftarPegawai: [{ nama: '', nip: '', jabatan: 'Guru Mata Pelajaran' }],
+				tempatTglLahir: '', pekerjaanOrangTua: '', nipOrangTua: '', pangkatOrangTua: '', instansiOrangTua: '', tahunPelajaran: (window.SUPERAPP_IDENTITAS?.tahun || ''), semesterAktif: (window.SUPERAPP_IDENTITAS?.semester || ''),
+				sasaranUndangan: '', agendaRapat: '', catatanTambahan: '',
+				namaSekolahTujuan: '', alasanPindah: '', daftarLampiran: '',
+				namaKegiatan: '', waktuPelaksanaan: '', tempatKegiatan: '', daftarSiswa: [],
+				instansiKampus: '', judulPenelitian: '', noSuratMasuk: '', 
+				daftarPeneliti: [{ nama: '', nim: '', jk: 'Laki-laki', jurusan: '' }],
+				pakaian: 'Batik / Pakaian Bebas Rapi',
+				kategoriSk: '', judulSk: '', menimbangSk: '', mengingatSk: '', memperhatikanSk: '', sumberDanaSk: '', daftarPanitia: [{nama: '', nip: '', jabatanOrganik: '', peranPanitia: ''}],
+				catatanPribadi: '', catatanSosial: '', catatanBelajar: '', catatanKarir: '',
+				evaluasiList: [{ aspek: '', awal: '', saatIni: '', kesimpulan: '' }],
+				tindakLanjutSekolah: '', rekomendasiRumah: '',
+				tingkatPeringatan: 'Peringatan I', alasanPeringatan: '', konsekuensiPeringatan: 'Akan dikenakan sanksi yang lebih berat sesuai tata tertib sekolah.',
+                // Shared fields
+                penandaTangan: schoolData?.kepsekNama || '', nipPenandaTangan: schoolData?.kepsekNip || '', statusIdPenandaTangan: schoolData?.kepsekStatusId || 'NIP', jabatan: schoolData?.kepsekJabatan || 'Kepala Sekolah', 
+                statusIdGuruBK: currentUser?.status_id || 'NIP',
+                createdBy: currentUser.username 
+            };
+            
+            const [formData, setFormData] = useState(initialData || defaults);
+            const [showStudentSuggestions, setShowStudentSuggestions] = useState(false);
+			const [showStudentSuggestions2, setShowStudentSuggestions2] = useState(false); // For Student 2
+			const [activeMediasiPihak, setActiveMediasiPihak] = useState(null);
+			
+			const handleAddPihakDitemui = () => setFormData(prev => ({ ...prev, daftarPihakDitemui: [...(prev.daftarPihakDitemui || []), { nama: '', status: 'Orang Tua' }] }));
+			const handleRemovePihakDitemui = (index) => setFormData(prev => ({ ...prev, daftarPihakDitemui: prev.daftarPihakDitemui.filter((_, i) => i !== index) }));
+			const handleChangePihakDitemui = (index, field, value) => {
+				const list = [...(formData.daftarPihakDitemui || [])];
+				list[index] = { ...list[index], [field]: value };
+				setFormData(prev => ({ ...prev, daftarPihakDitemui: list }));
+			};
+
+			const handleAddSiswaMediasi = (pihak) => {
+				const key = pihak === '1' ? 'pihak1' : 'pihak2';
+				setFormData(prev => ({
+					...prev,
+					[key]: [...(prev[key] || []), { namaSiswa: '', nisn: '', kelas: '', jenisKelamin: 'Laki-laki', namaOrangTua: '', namaWaliKelas: '', nipWaliKelas: '' }]
+				}));
+			};
+
+			const handleRemoveSiswaMediasi = (pihak, index) => {
+				const key = pihak === '1' ? 'pihak1' : 'pihak2';
+				setFormData(prev => {
+					const list = [...(prev[key] || [])];
+					if (list.length <= 1) return prev;
+					list.splice(index, 1);
+					return { ...prev, [key]: list };
+				});
+			};
+
+			const handleChangeMediasiSiswa = (pihak, index, field, value) => {
+				const key = pihak === '1' ? 'pihak1' : 'pihak2';
+				setFormData(prev => {
+					const list = [...(prev[key] || [])];
+					list[index] = { ...list[index], [field]: value };
+					return { ...prev, [key]: list };
+				});
+			};
+
+			const handleSearchMediasiSiswa = (pihak, index, value) => {
+				handleChangeMediasiSiswa(pihak, index, 'namaSiswa', value);
+				if (value.length > 2 && students.length > 0) {
+					const filtered = students.filter(s =>
+						s['Nama Lengkap'].toLowerCase().includes(value.toLowerCase()) ||
+						String(s['NISN']).includes(value)
+					);
+					setFilteredStudents(filtered);
+					setActiveMediasiPihak({ pihak, index });
+				} else {
+					setActiveMediasiPihak(null);
+				}
+			};
+
+			const handleSelectMediasiSiswa = (student, pihak, index) => {
+				const key = pihak === '1' ? 'pihak1' : 'pihak2';
+				const list = [...(formData[key] || [])];
+				list[index] = {
+					...list[index],
+					namaSiswa: student['Nama Lengkap'],
+					nisn: student['NISN'] || '',
+					kelas: student['Kelas'] || '',
+					jenisKelamin: student['Jenis Kelamin'] || 'Laki-laki',
+					namaWaliKelas: '',
+					nipWaliKelas: ''
+				};
+				if (classes && classes.length > 0) {
+					const kelasInfo = classes.find(c =>
+						String(c['Nama Kelas']).toLowerCase() === String(student['Kelas']).toLowerCase()
+					);
+					if (kelasInfo) {
+						const sudahAda = list.some((s, i) =>
+							i !== index && s.namaWaliKelas === kelasInfo['Nama Wali Kelas']
+						);
+						if (!sudahAda) {
+							list[index].namaWaliKelas = kelasInfo['Nama Wali Kelas'] || '';
+							list[index].nipWaliKelas = kelasInfo['NIP Wali Kelas'] || '';
+						}
+					}
+				}
+				setFormData(prev => ({ ...prev, [key]: list }));
+				setActiveMediasiPihak(null);
+			};
+			// --- HANDLER BARU: BERITA ACARA KOLABORASI ---
+			const handleAddPihakKolaborasi = () => setFormData(prev => ({ ...prev, daftarPihakKolaborasi: [...(prev.daftarPihakKolaborasi || []), { nama: '', jabatan: '', instansi: '', nip: '' }] }));
+			const handleRemovePihakKolaborasi = (index) => setFormData(prev => {
+				const list = [...(prev.daftarPihakKolaborasi || [])];
+				if (list.length <= 1) return prev;
+				list.splice(index, 1);
+				return { ...prev, daftarPihakKolaborasi: list };
+			});
+			const handleChangePihakKolaborasi = (index, field, value) => {
+				const list = [...(formData.daftarPihakKolaborasi || [])];
+				list[index] = { ...list[index], [field]: value };
+				setFormData(prev => ({ ...prev, daftarPihakKolaborasi: list }));
+			};
+
+			const handleAddSiswaKolaborasi = () => setFormData(prev => ({ ...prev, daftarSiswaKolaborasi: [...(prev.daftarSiswaKolaborasi || []), { namaSiswa: '', kelas: '', nisn: '' }] }));
+			const handleRemoveSiswaKolaborasi = (index) => setFormData(prev => {
+				const list = [...(prev.daftarSiswaKolaborasi || [])];
+				if (list.length <= 1) return prev;
+				list.splice(index, 1);
+				return { ...prev, daftarSiswaKolaborasi: list };
+			});
+			const handleChangeSiswaKolaborasi = (index, field, value) => {
+				const list = [...(formData.daftarSiswaKolaborasi || [])];
+				list[index] = { ...list[index], [field]: value };
+				setFormData(prev => ({ ...prev, daftarSiswaKolaborasi: list }));
+			};
+			const [activeSiswaKolaborasiIndex, setActiveSiswaKolaborasiIndex] = useState(null);
+			const handleSearchSiswaKolaborasi = (index, value) => {
+				handleChangeSiswaKolaborasi(index, 'namaSiswa', value);
+				if (value.length > 2 && students.length > 0) {
+					const filtered = students.filter(s =>
+						s['Nama Lengkap'].toLowerCase().includes(value.toLowerCase()) ||
+						String(s['NISN']).includes(value)
+					);
+					setFilteredStudents(filtered);
+					setActiveSiswaKolaborasiIndex(index);
+				} else {
+					setActiveSiswaKolaborasiIndex(null);
+				}
+			};
+			const handleSelectSiswaKolaborasi = (student, index) => {
+				const list = [...(formData.daftarSiswaKolaborasi || [])];
+				list[index] = { ...list[index], namaSiswa: student['Nama Lengkap'], kelas: student['Kelas'] || '', nisn: student['NISN'] || '' };
+				setFormData(prev => ({ ...prev, daftarSiswaKolaborasi: list }));
+				setActiveSiswaKolaborasiIndex(null);
+			};
+
+			const [activePesertaIndex, setActivePesertaIndex] = useState(null);
+			const [activeKlienIndex, setActiveKlienIndex] = useState(null);
+            const [filteredStudents, setFilteredStudents] = useState([]);
+			const [isAILoading, setIsAILoading] = useState(false);
+
+            // --- LOGIKA AI SULAP KATA ---
+            const handleAskAI = async (stateKey, fieldLabel) => {
+                const currentText = formData[stateKey];
+                if (!currentText || currentText.trim().length < 3) {
+                    Swal.fire('Ketik Dulu!', 'Ketik minimal 1-2 kata kunci (contoh: "rokok wc" atau "bolos pagar") baru klik tombol sulap AI.', 'info');
+                    return;
+                }
+
+                setIsAILoading(true);
+                Swal.fire({
+                    title: '🪄 AI Sedang Merangkai Kata...',
+                    html: 'Mohon tunggu sebentar...',
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => { Swal.showLoading(); }
+                });
+
+                try {
+                    const response = await fetch(AKSARA_API_URL, {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            action: 'generateAIText',
+                            payload: { keyword: currentText, letterType: formData.type, fieldName: fieldLabel }
+                        })
+                    });
+                    const result = await response.json();
+
+                    if (result.status === 'success') {
+                        // Memasukkan hasil AI langsung ke textarea (jadi tetap bisa diedit guru!)
+                        setFormData(prev => ({ ...prev, [stateKey]: result.result }));
+                        Swal.fire({ icon: 'success', title: 'Sulap Berhasil!', text: 'Silakan edit/rapikan lagi jika ada yang kurang pas.', timer: 2500, showConfirmButton: false });
+                    } else {
+                        Swal.fire('Gagal', result.message, 'error');
+                    }
+                } catch (err) {
+                    Swal.fire('Error', 'Gagal terhubung ke AI. Pastikan internet jalan.', 'error');
+                } finally {
+                    setIsAILoading(false);
+                }
+            };
+
+            // --- KOMPONEN TOMBOL SULAP (Biar gampang dipasang di atas kolom) ---
+			const AILabel = ({ label, stateKey }) => (
+				<div className="flex justify-between items-end mb-1">
+					<label className="block text-sm font-medium text-gray-700">{label}</label>
+					<button type="button" onClick={() => handleAskAI(stateKey, label)} disabled={isAILoading} className="flex items-center gap-1 text-[10px] bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white px-2 py-1 rounded shadow-md transition-all transform hover:-translate-y-0.5 disabled:opacity-50" title="Ubah kata kunci jadi kalimat baku">
+						<Sparkles size={12}/> AI Sulap
+					</button>
+				</div>
+			);
+
+            const handleChange = (e) => setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+
+            // --- SMART LOGIC: STUDENT SEARCH 1 ---
+            const handleSearchStudent = (e) => {
+                const value = e.target.value;
+                setFormData(prev => ({ ...prev, namaSiswa: value }));
+                
+                if (value.length > 2 && students.length > 0) {
+                    const filtered = students.filter(s => 
+                        s['Nama Lengkap'].toLowerCase().includes(value.toLowerCase()) || 
+                        String(s['NISN']).includes(value)
+                    );
+                    setFilteredStudents(filtered);
+                    setShowStudentSuggestions(true);
+                } else {
+                    setShowStudentSuggestions(false);
+                }
+            };
+			
+			// --- SMART LOGIC: STUDENT SEARCH 2 (MEDIASI) ---
+             const handleSearchStudent2 = (e) => {
+                const value = e.target.value;
+                setFormData(prev => ({ ...prev, namaSiswa2: value }));
+                
+                if (value.length > 2 && students.length > 0) {
+                    const filtered = students.filter(s => 
+                        s['Nama Lengkap'].toLowerCase().includes(value.toLowerCase()) || 
+                        String(s['NISN']).includes(value)
+                    );
+                    setFilteredStudents(filtered);
+                    setShowStudentSuggestions2(true);
+                } else {
+                    setShowStudentSuggestions2(false);
+                }
+            };
+
+            const handleSelectStudent = (student, isSecond = false) => {
+                // 1. Auto Fill Siswa
+                const updates = {};
+                const suffix = isSecond ? '2' : '';
+                
+                updates[`namaSiswa${suffix}`] = student['Nama Lengkap'];
+                updates[`nisn${suffix}`] = student['NISN'];
+                updates[`kelas${suffix}`] = student['Kelas'];
+                updates[`jenisKelamin${suffix}`] = student['Jenis Kelamin'] || 'Laki-laki';
+
+                // 2. Auto Fill Wali Kelas (Cari di DB Kelas)
+                if (classes && classes.length > 0) {
+                    const kelasInfo = classes.find(c => String(c['Nama Kelas']).toLowerCase() === String(student['Kelas']).toLowerCase());
+                    if (kelasInfo) {
+                        updates[`namaWaliKelas${suffix}`] = kelasInfo['Nama Wali Kelas'];
+                        updates[`nipWaliKelas${suffix}`] = kelasInfo['NIP Wali Kelas'];
+                    }
+                }
+
+                setFormData(prev => ({ ...prev, ...updates }));
+                
+                if(isSecond) setShowStudentSuggestions2(false);
+                else setShowStudentSuggestions(false);
+            };
+
+            // --- SMART LOGIC: PEJABAT ---
+            const handleSelectOfficial = (e) => {
+                const selectedName = e.target.value;
+                if (!selectedName) return;
+
+                const official = officials.find(o => o['Nama Pejabat'] === selectedName);
+                if (official) {
+                    setFormData(prev => ({
+                        ...prev,
+                        penandaTangan: official['Nama Pejabat'],
+                        nipPenandaTangan: official['NIP'],
+                        statusIdPenandaTangan: official['Status'] || 'NIP',
+						pangkatPejabat: official['Pangkat'],
+						golonganPejabat: official['Golongan'],
+                        jabatan: official['Jabatan']
+                    }));
+                }
+            };
+			
+			// --- LOGIKA DINAMIS SK PANITIA ---
+			const handleAddPanitia = () => setFormData(prev => ({ ...prev, daftarPanitia: [...(prev.daftarPanitia || []), { nama: '', nip: '', jabatanOrganik: '', peranPanitia: '' }] }));
+			const handleRemovePanitia = (index) => setFormData(prev => ({ ...prev, daftarPanitia: prev.daftarPanitia.filter((_, i) => i !== index) }));
+			const handleChangePanitia = (index, field, value) => {
+				const newList = [...(formData.daftarPanitia || [])];
+				newList[index][field] = value;
+				setFormData(prev => ({ ...prev, daftarPanitia: newList }));
+			};
+			
+			const handleAddPeserta = () => setFormData(prev => ({ ...prev, pesertaKonferensi: [...(prev.pesertaKonferensi || []), { nama: '', unsur: '' }] }));
+			const handleRemovePeserta = (index) => setFormData(prev => ({ ...prev, pesertaKonferensi: prev.pesertaKonferensi.filter((_, i) => i !== index) }));
+			const handleChangePeserta = (index, field, value) => {
+				const newPeserta = [...(formData.pesertaKonferensi || [])];
+				newPeserta[index][field] = value;
+				setFormData(prev => ({ ...prev, pesertaKonferensi: newPeserta }));
+			};
+			
+			// --- LOGIKA DINAMIS SURAT TUGAS GURU ---
+			const handleAddPegawai = () => setFormData(prev => ({ ...prev, daftarPegawai: [...(prev.daftarPegawai || []), { nama: '', nip: '', jabatan: '' }] }));
+			const handleRemovePegawai = (index) => setFormData(prev => ({ ...prev, daftarPegawai: prev.daftarPegawai.filter((_, i) => i !== index) }));
+			const handleChangePegawai = (index, field, value) => {
+				const newList = [...(formData.daftarPegawai || [])];
+				newList[index][field] = value;
+				setFormData(prev => ({ ...prev, daftarPegawai: newList }));
+			};
+			
+			// --- LOGIKA DINAMIS NILAI MAPEL (SURAT REKOMENDASI) ---
+			const handleAddMapel = () => {
+				setFormData(prev => ({
+					...prev,
+					nilaiMapel: [...(prev.nilaiMapel || []), { mapel: '', nilai: '' }]
+				}));
+			};
+			const handleRemoveMapel = (index) => {
+				const newList = [...(formData.nilaiMapel || [])];
+				newList.splice(index, 1);
+				setFormData(prev => ({ ...prev, nilaiMapel: newList }));
+			};
+			const handleChangeMapel = (index, field, value) => {
+				const newList = [...(formData.nilaiMapel || [])];
+				newList[index][field] = value;
+				setFormData(prev => ({ ...prev, nilaiMapel: newList }));
+			};
+			
+			const handleAddPesertaBimbingan = () => setFormData(prev => ({ ...prev, pesertaBimbingan: [...(prev.pesertaBimbingan || []), { nama: '', kelas: '' }] }));
+            const handleRemovePesertaBimbingan = (index) => setFormData(prev => ({ ...prev, pesertaBimbingan: prev.pesertaBimbingan.filter((_, i) => i !== index) }));
+            const handleChangePesertaBimbingan = (index, value) => {
+                const newPeserta = [...(formData.pesertaBimbingan || [])];
+                newPeserta[index].nama = value;
+                setFormData(prev => ({ ...prev, pesertaBimbingan: newPeserta }));
+                
+                if (value.length > 2) {
+                    const filtered = students.filter(s => 
+                        s['Nama Lengkap'].toLowerCase().includes(value.toLowerCase())
+                    );
+                    setFilteredStudents(filtered);
+                    setActivePesertaIndex(index); // Menandai baris mana yang sedang mengetik
+                } else {
+                    setActivePesertaIndex(null);
+                }
+            };
+
+            const handleSelectPesertaBimbingan = (student, index) => {
+                const newPeserta = [...(formData.pesertaBimbingan || [])];
+                newPeserta[index].nama = student['Nama Lengkap'];
+                newPeserta[index].kelas = student['Kelas'];
+                setFormData(prev => ({ ...prev, pesertaBimbingan: newPeserta }));
+                setActivePesertaIndex(null); // Tutup dropdown
+            };
+			
+			const handleAddKlien = () => setFormData(prev => ({ ...prev, klienKonseling: [...(prev.klienKonseling || []), { nama: '', kelas: '' }] }));
+            const handleRemoveKlien = (index) => setFormData(prev => ({ ...prev, klienKonseling: prev.klienKonseling.filter((_, i) => i !== index) }));
+            const handleChangeKlien = (index, value) => {
+                const newKlien = [...(formData.klienKonseling || [])];
+                newKlien[index].nama = value;
+                setFormData(prev => ({ ...prev, klienKonseling: newKlien }));
+                if (value.length > 2) {
+                    const filtered = students.filter(s => s['Nama Lengkap'].toLowerCase().includes(value.toLowerCase()));
+                    setFilteredStudents(filtered);
+                    setActiveKlienIndex(index);
+                } else {
+                    setActiveKlienIndex(null);
+                }
+            };
+            const handleSelectKlien = (student, index) => {
+                const newKlien = [...(formData.klienKonseling || [])];
+                newKlien[index].nama = student['Nama Lengkap'];
+                newKlien[index].kelas = student['Kelas'];
+                setFormData(prev => ({ ...prev, klienKonseling: newKlien }));
+                setActiveKlienIndex(null);
+            };
+
+            return (
+                <div className="max-w-4xl mx-auto bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden mb-20 flex flex-col max-h-[90vh]">
+                    <datalist id="violationList">
+                        <option value="Sering terlambat datang ke sekolah" />
+                        <option value="Tidak masuk sekolah tanpa keterangan (Alpa)" />
+                        <option value="Merokok di lingkungan sekolah" />
+                        <option value="Berkelahi dengan teman sekelas" />
+                        <option value="Melompat pagar sekolah" />
+                        <option value="Menggunakan atribut tidak lengkap" />
+                    </datalist>
+
+                    <div className="bg-gray-50 px-4 md:px-6 py-4 border-b border-gray-200 flex justify-between items-center sticky top-0 z-10">
+                        <h2 className="text-lg font-bold text-gray-800">{initialData ? 'Edit Surat' : 'Buat Surat Baru'}</h2>
+                        <button onClick={onCancel}><X size={24} className="text-gray-400 hover:text-gray-600" /></button>
+                    </div>
+                    
+                    <div className="overflow-y-auto p-4 md:p-6 flex-1 custom-scrollbar">
+                        <form onSubmit={(e) => { e.preventDefault(); onSave(formData); }} className="space-y-6">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-1">
+                                    <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-wider mb-2">Pilih Jenis Surat / Layanan</label>
+                                    <div className="relative group">
+                                        <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                            <ClipboardList className={`h-5 w-5 transition-colors ${!!initialData ? 'text-gray-400' : 'text-blue-500 group-hover:text-blue-600'}`} />
+                                        </div>
+                                        <select 
+                                            name="type" 
+                                            value={formData.type} 
+                                            onChange={(e) => setFormData({...defaults, type: e.target.value})} 
+                                            disabled={!!initialData} 
+                                            className={`w-full pl-10 pr-10 py-3 border appearance-none outline-none transition-all duration-300 shadow-sm rounded-xl ${!!initialData ? 'bg-gray-100 border-gray-200 text-gray-500 cursor-not-allowed' : 'bg-white border-blue-200 text-slate-800 hover:border-blue-400 focus:ring-4 focus:ring-blue-500/20 focus:border-blue-500 font-bold text-sm cursor-pointer'}`}
+                                        >
+                                            <optgroup label="🛡️ Pembinaan & Kedisiplinan">
+                                                <option value="PERNYATAAN">Surat Pernyataan Orangtua</option>
+												<option value="PERNYATAAN_KELOMPOK">Surat Pernyataan Siswa (Banyak Siswa / Kelompok)</option>
+												<option value="REFLEKSI">Surat Refleksi Diri Siswa</option>
+												<option value="PROBATION">Surat Perjanjian Masa Percobaan</option>
+                                                <option value="KONTRAK">Kontrak Perilaku Siswa</option>
+                                                <option value="SKORSING">Surat Skorsing</option>
+												<option value="SURAT_PERINGATAN">Surat Peringatan Siswa (SP)</option>
+                                            </optgroup>
+											<optgroup label="📋 Instrumen Pendukung">
+												<option value="SURAT_PERKEMBANGAN">Surat Pemberitahuan Perkembangan Siswa</option>
+											</optgroup>
+                                            <optgroup label="🤝 Layanan Responsif & Konseling">
+                                                <option value="BUKU_TAMU">Buku Tamu Harian BK</option>
+                                                <option value="KONSELING_KELOMPOK">Konseling Kelompok</option>
+                                                <option value="BIMBINGAN_KELOMPOK">Bimbingan Kelompok</option>
+                                                <option value="MEDIASI">Berita Acara Mediasi</option>
+                                                <option value="KOLABORASI">Berita Acara Kolaborasi</option>
+                                                <option value="KONFERENSI_KASUS">Berita Acara Konferensi Kasus</option>
+                                                <option value="ALIH_KASUS">Alih Tangan Kasus (Referral)</option>
+                                                <option value="ADVOKASI">Berita Acara Advokasi</option>
+                                            </optgroup>
+                                            <optgroup label="🏡 Kemitraan & Kunjungan">
+                                                <option value="UNDANGAN">Surat Undangan Orangtua</option>
+                                                <option value="TUGAS_HOMEVISIT">Surat Tugas Home Visit</option>
+                                                <option value="LAPORAN_HOMEVISIT">Laporan Hasil Home Visit</option>
+                                            </optgroup>
+                                            <optgroup label="📄 Surat Keterangan & Keluar">
+                                                <option value="SKBB">Ket. Berkelakuan Baik</option>
+                                                <option value="REKOMENDASI_STUDI">Surat Rekomendasi Peminatan/Studi</option>
+                                                <option value="BERHENTI">Surat Berhenti / Pindah Keluar</option>
+												<option value="SURAT_TUGAS_GURU">Surat Tugas Pegawai/Guru</option>
+												<option value="SK_AKTIF">Surat Keterangan Aktif Sekolah</option>
+												<option value="UNDANGAN_RAPAT">Surat Undangan Rapat / Dinas Umum</option>
+												<option value="UNDANGAN_KEGIATAN">Surat Undangan Kegiatan / Event Formal</option>
+												<option value="REKOMENDASI_PINDAH">Surat Rekomendasi Pindah Sekolah (Mutasi)</option>
+												<option value="PERMOHONAN_PINDAH">Surat Permohonan Pindah (Dari Ortu)</option>
+												<option value="DISPENSASI">Surat Dispensasi Siswa (Izin Kegiatan / Lomba)</option>
+												<option value="SURAT_IZIN">Surat Keterangan Izin Siswa</option>
+												<option value="IZIN_PENELITIAN">Surat Izin Penelitian / Observasi</option>
+                                            </optgroup>
+											<optgroup label="📂 Pengarsipan & Lacak">
+                                                <option value="SK_PANITIA">Generator SK Panitia Sekolah</option>
+                                            </optgroup>
+                                        </select>
+                                        <div className="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none">
+                                            <ChevronDown className={`h-5 w-5 transition-transform duration-300 ${!!initialData ? 'text-gray-400' : 'text-blue-500 group-hover:translate-y-0.5'}`} />
+                                        </div>
+                                    </div>
+                                    {!!initialData && <p className="text-[10px] text-orange-500 italic mt-1 pl-1">*Jenis surat dikunci saat mode edit data.</p>}
+                                </div>
+                                <div className="grid grid-cols-2 gap-4"><div className="space-y-2"><label className="block text-sm font-medium text-gray-700">Tanggal Surat</label><input type="date" name="tanggal" value={formData.tanggal} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div><div className="space-y-2"><label className="block text-sm font-medium text-gray-700">Tempat Penetapan</label><input type="text" name="tempat" value={formData.tempat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div></div>
+                            </div>
+							
+							{/* ========================================== */}
+							{/* GENERATOR SK PANITIA */}
+							{/* ========================================== */}
+							{formData.type === 'SK_PANITIA' && (
+								<div className="space-y-5 border-t pt-5 animate-fade-in-up">
+									
+									{/* Header Alert */}
+									<div className="bg-purple-50 p-4 rounded-xl border border-purple-200">
+										<h3 className="font-bold text-purple-800 text-sm flex items-center gap-2 mb-1">
+											<FileSignature size={16}/> Pembuatan SK Panitia Otomatis
+										</h3>
+										<p className="text-xs text-purple-600">Pilih template untuk mengisi konsideran secara otomatis.</p>
+									</div>
+
+									{/* Row 1: Template & Nomor SK */}
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div className="flex flex-col gap-1.5">
+											<label className="text-sm font-semibold text-gray-700">Pilih Template SK</label>
+											<select 
+												onChange={(e) => {
+													const selected = (skTemplates || []).find(t => t['Kategori SK'] === e.target.value);
+													if (selected) {
+														setFormData(prev => ({
+															...prev, 
+															kategoriSk: selected['Kategori SK'], 
+															judulSk: selected['Judul SK'],
+															menimbangSk: selected['Menimbang'], 
+															mengingatSk: selected['Mengingat'],
+															memperhatikanSk: selected['Memperhatikan'], 
+															sumberDanaSk: selected['Sumber Dana']
+														}));
+													}
+												}} 
+												className="w-full p-2.5 border border-gray-300 rounded-lg font-bold text-purple-700 focus:ring-2 focus:ring-purple-200 outline-none transition-all"
+											>
+												<option value="">-- Panggil Template SK... --</option>
+												{(skTemplates || []).map((t, idx) => (
+													<option key={idx} value={t['Kategori SK']}>{t['Kategori SK']}</option>
+												))}
+											</select>
+										</div>
+										<div className="flex flex-col gap-1.5">
+											<label className="text-sm font-semibold text-gray-700">Nomor Registrasi SK</label>
+											<input 
+												type="text" 
+												name="nomorSurat" 
+												value={formData.nomorSurat} 
+												onChange={handleChange} 
+												className="w-full p-2.5 border border-gray-300 rounded-lg font-bold text-blue-700 focus:ring-2 focus:ring-blue-200 outline-none transition-all" 
+												placeholder="Contoh: 421/001/SMPN16/2026" 
+												required 
+											/>
+										</div>
+									</div>
+
+									{/* Row 2: Judul */}
+									<div className="flex flex-col gap-1.5">
+										<label className="text-sm font-semibold text-gray-700">Judul Keputusan (Bisa diedit)</label>
+										<textarea 
+											name="judulSk" 
+											value={formData.judulSk} 
+											onChange={handleChange} 
+											rows="2" 
+											className="w-full p-3 border border-gray-300 rounded-lg font-black text-center focus:ring-2 focus:ring-purple-200 outline-none transition-all" 
+											placeholder="KEPUTUSAN KEPALA..."
+										></textarea>
+									</div>
+
+									{/* Row 3: Menimbang & Mengingat */}
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div className="flex flex-col gap-1.5">
+											<label className="text-sm font-semibold text-gray-700">Menimbang (Alasan SK)</label>
+											<textarea name="menimbangSk" value={formData.menimbangSk} onChange={handleChange} rows="4" className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-200 outline-none text-sm"></textarea>
+										</div>
+										<div className="flex flex-col gap-1.5">
+											<label className="text-sm font-semibold text-gray-700">Mengingat (Dasar Hukum / UU)</label>
+											<textarea name="mengingatSk" value={formData.mengingatSk} onChange={handleChange} rows="4" className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-200 outline-none text-sm"></textarea>
+										</div>
+									</div>
+									
+									{/* Row 4: Memperhatikan & Sumber Dana */}
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div className="flex flex-col gap-1.5">
+											<label className="text-sm font-semibold text-gray-700">Memperhatikan (Hasil Rapat)</label>
+											<textarea name="memperhatikanSk" value={formData.memperhatikanSk} onChange={handleChange} rows="2" className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-200 outline-none text-sm"></textarea>
+										</div>
+										<div className="flex flex-col gap-1.5">
+											<label className="text-sm font-semibold text-gray-700">Sumber Dana</label>
+											<textarea name="sumberDanaSk" value={formData.sumberDanaSk} onChange={handleChange} rows="2" className="w-full p-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-200 outline-none text-sm"></textarea>
+										</div>
+									</div>
+
+									{/* TABEL PANITIA */}
+									<div className="border border-purple-200 rounded-xl p-4 bg-white shadow-sm mt-6">
+										<div className="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-4 gap-3">
+											<label className="text-sm font-bold text-gray-800 border-l-4 border-purple-500 pl-3">Daftar Susunan Panitia</label>
+											<button 
+												type="button" 
+												onClick={handleAddPanitia} 
+												className="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-xs font-bold transition-all transform hover:scale-105 shadow-sm w-full sm:w-auto"
+											>
+												+ Tambah Personil
+											</button>
+										</div>
+										
+										<datalist id="list-pejabat">
+											{officials.map((o, i) => (
+												<option key={i} value={o['Nama Pejabat']}>{o['Jabatan']} - {o['NIP']}</option>
+											))}
+										</datalist>
+
+										{/* Header Tabel (Hanya Tampil di Laptop/Tablet) */}
+										{formData.daftarPanitia?.length > 0 && (
+											<div className="hidden md:grid md:grid-cols-12 gap-2 mb-2 px-3 text-xs font-bold text-gray-500">
+												<div className="col-span-1 text-center">No</div>
+												<div className="col-span-3">Nama Lengkap</div>
+												<div className="col-span-2">NIP / -</div>
+												<div className="col-span-3">Jabatan Asli</div>
+												<div className="col-span-2">Peran Panitia</div>
+												<div className="col-span-1 text-center">Aksi</div>
+											</div>
+										)}
+
+										{/* List Item Panitia */}
+										<div className="space-y-4 md:space-y-2">
+											{(formData.daftarPanitia || []).map((p, idx) => (
+												<div key={idx} className="grid grid-cols-1 md:grid-cols-12 gap-3 md:gap-2 bg-purple-50/40 p-4 md:p-2 rounded-lg border border-purple-100 items-center relative">
+													
+													{/* Nomer urut untuk tampilan HP (Badge) */}
+													<div className="md:hidden absolute -top-3 -left-2 bg-purple-500 text-white w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold shadow-md border-2 border-white">
+														{idx + 1}
+													</div>
+
+													{/* Nomer urut untuk tampilan Laptop */}
+													<div className="hidden md:block col-span-1 text-center text-sm font-bold text-gray-500">
+														{idx + 1}.
+													</div>
+													
+													{/* Input Nama */}
+													<div className="col-span-1 md:col-span-3 flex flex-col gap-1">
+														<label className="md:hidden text-xs font-semibold text-gray-500">Nama Lengkap</label>
+														<input type="text" list="list-pejabat" placeholder="Nama Lengkap" value={p.nama} 
+															onChange={(e) => {
+																const val = e.target.value;
+																const found = officials.find(o => o['Nama Pejabat'] === val);
+																const newList = [...formData.daftarPanitia];
+																newList[idx].nama = val;
+																if(found) {
+																	newList[idx].nip = found['NIP'];
+																	newList[idx].jabatanOrganik = found['Jabatan'];
+																}
+																setFormData({...formData, daftarPanitia: newList});
+															}} 
+															className="w-full p-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-purple-400 outline-none" required 
+														/>
+													</div>
+													
+													{/* Input NIP */}
+													<div className="col-span-1 md:col-span-2 flex flex-col gap-1">
+														<label className="md:hidden text-xs font-semibold text-gray-500">NIP</label>
+														<input type="text" placeholder="NIP / -" value={p.nip} onChange={(e) => handleChangePanitia(idx, 'nip', e.target.value)} className="w-full p-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-purple-400 outline-none" />
+													</div>
+													
+													{/* Input Jabatan Asli */}
+													<div className="col-span-1 md:col-span-3 flex flex-col gap-1">
+														<label className="md:hidden text-xs font-semibold text-gray-500">Jabatan Asli</label>
+														<input type="text" placeholder="Jabatan Asli" value={p.jabatanOrganik} onChange={(e) => handleChangePanitia(idx, 'jabatanOrganik', e.target.value)} className="w-full p-2 border border-gray-300 rounded-md text-sm focus:ring-2 focus:ring-purple-400 outline-none" required/>
+													</div>
+													
+													{/* Input Peran Panitia */}
+													<div className="col-span-1 md:col-span-2 flex flex-col gap-1">
+														<label className="md:hidden text-xs font-semibold text-gray-500">Peran Panitia</label>
+														<input type="text" placeholder="Peran Panitia" value={p.peranPanitia} onChange={(e) => handleChangePanitia(idx, 'peranPanitia', e.target.value)} className="w-full p-2 border border-purple-400 rounded-md text-sm focus:ring-2 focus:ring-purple-600 outline-none font-bold text-purple-700 bg-white" required />
+													</div>
+													
+													{/* Tombol Hapus */}
+													<div className="col-span-1 mt-2 md:mt-0 flex justify-end md:justify-center">
+														<button type="button" onClick={() => handleRemovePanitia(idx)} className="bg-red-50 hover:bg-red-500 hover:text-white text-red-500 p-2 rounded-md transition-colors w-full md:w-auto flex justify-center items-center gap-2">
+															<Trash2 size={16}/>
+															<span className="md:hidden text-sm font-semibold">Hapus Personil</span>
+														</button>
+													</div>
+												</div>
+											))}
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{/* SURAT PEMBERITAHUAN PERKEMBANGAN SISWA */}
+							{formData.type === 'SURAT_PERKEMBANGAN' && (
+								<div className="space-y-6 border-t pt-4">
+									{/* IDENTITAS SISWA (MENGGUNAKAN FITUR PENCARIAN CERDAS) */}
+									<div className="grid grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div className="relative">
+											<label className="block text-sm font-medium text-gray-700">Nama Siswa (Pencarian)</label>
+											<input type="text" value={formData.namaSiswa} onChange={handleSearchStudent} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Ketik nama siswa..." required />
+											{showStudentSuggestions && (
+												<div className="absolute z-50 w-full bg-white border border-gray-200 mt-1 max-h-40 overflow-y-auto rounded-md shadow-lg">
+													{filteredStudents.map((s, idx) => (
+														<div key={idx} className="p-2 hover:bg-blue-50 cursor-pointer text-sm" onClick={() => handleSelectStudent(s)}>
+															<strong>{s['Nama Lengkap']}</strong> ({s['Kelas']})
+														</div>
+													))}
+												</div>
+											)}
+										</div>
+										<div><label className="block text-sm font-medium text-gray-700">Kelas</label><input type="text" name="kelas" value={formData.kelas} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md bg-gray-50" readOnly /></div>
+									</div>
+									<div className="grid grid-cols-2 gap-4">
+										<div>
+											<label className="block text-sm font-medium text-gray-700">Nama Guru BK</label>
+											<input 
+												type="text" 
+												name="guruBK" 
+												value={formData.guruBK || ''} 
+												onChange={(e) => setFormData({...formData, guruBK: e.target.value})} 
+												className="w-full p-2 border border-gray-300 rounded-md" 
+												placeholder="Ketik nama Guru BK..." 
+												required 
+											/>
+										</div>
+										<div>
+											<label className="block text-sm font-medium text-gray-700">NIP Guru BK</label>
+											<input 
+												type="text" 
+												name="nipGuruBK" 
+												value={formData.nipGuruBK || ''} 
+												onChange={(e) => setFormData({...formData, nipGuruBK: e.target.value})} 
+												className="w-full p-2 border border-gray-300 rounded-md" 
+												placeholder="Ketik NIP (Kosongkan jika tidak ada)" 
+											/>
+										</div>
+									</div>
+
+									{/* BAGIAN I: PROFIL DAN CATATAN */}
+									<div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
+										<h4 className="font-bold text-sm text-slate-800 mb-3">I. Profil & Catatan Perkembangan (Isi yang diperlukan saja)</h4>
+										<div className="space-y-3">
+											<div><label className="block text-xs font-bold text-gray-600">Catatan Pribadi</label><textarea name="catatanPribadi" value={formData.catatanPribadi} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md text-sm" placeholder="Kosongkan jika tidak ada catatan pribadi..." /></div>
+											<div><label className="block text-xs font-bold text-gray-600">Catatan Sosial</label><textarea name="catatanSosial" value={formData.catatanSosial} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md text-sm" placeholder="Kosongkan jika tidak ada catatan sosial..." /></div>
+											<div><label className="block text-xs font-bold text-gray-600">Catatan Belajar</label><textarea name="catatanBelajar" value={formData.catatanBelajar} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md text-sm" placeholder="Kosongkan jika tidak ada catatan belajar..." /></div>
+											<div><label className="block text-xs font-bold text-gray-600">Catatan Karir</label><textarea name="catatanKarir" value={formData.catatanKarir} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md text-sm" placeholder="Kosongkan jika tidak ada catatan karir..." /></div>
+										</div>
+									</div>
+
+									{/* BAGIAN II: EVALUASI DINAMIS */}
+									<div className="bg-blue-50 p-4 rounded-xl border border-blue-200">
+										<div className="flex justify-between items-center mb-3">
+											<h4 className="font-bold text-sm text-blue-800">II. Hasil Evaluasi Guru BK</h4>
+											<button type="button" onClick={() => setFormData(prev => ({...prev, evaluasiList: [...(prev.evaluasiList || []), {aspek: '', awal: '', saatIni: '', kesimpulan: ''}]}))} className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700">+ Tambah Baris Evaluasi</button>
+										</div>
+										{(formData.evaluasiList || []).map((ev, i) => (
+											<div key={i} className="flex flex-col gap-2 mb-4 p-3 bg-white border border-blue-100 rounded-lg relative">
+												<button type="button" onClick={() => setFormData(prev => ({...prev, evaluasiList: prev.evaluasiList.filter((_, idx) => idx !== i)}))} className="absolute top-2 right-2 text-red-500 hover:text-red-700"><Trash2 size={16}/></button>
+												<div className="pr-6"><label className="block text-[10px] font-bold text-gray-600">Aspek Evaluasi</label><input type="text" value={ev.aspek} onChange={(e) => {const n = [...formData.evaluasiList]; n[i].aspek = e.target.value; setFormData({...formData, evaluasiList: n});}} className="w-full p-2 text-sm border rounded-md" placeholder="Contoh: Kedisiplinan / Semangat Belajar"/></div>
+												<div className="grid grid-cols-2 gap-2">
+													<div><label className="block text-[10px] font-bold text-gray-600">Kondisi Awal</label><textarea value={ev.awal} onChange={(e) => {const n = [...formData.evaluasiList]; n[i].awal = e.target.value; setFormData({...formData, evaluasiList: n});}} rows="2" className="w-full p-2 text-sm border rounded-md"/></div>
+													<div><label className="block text-[10px] font-bold text-gray-600">Kondisi Saat Ini</label><textarea value={ev.saatIni} onChange={(e) => {const n = [...formData.evaluasiList]; n[i].saatIni = e.target.value; setFormData({...formData, evaluasiList: n});}} rows="2" className="w-full p-2 text-sm border rounded-md"/></div>
+												</div>
+												<div><label className="block text-[10px] font-bold text-gray-600">Kesimpulan Guru BK</label><input type="text" value={ev.kesimpulan} onChange={(e) => {const n = [...formData.evaluasiList]; n[i].kesimpulan = e.target.value; setFormData({...formData, evaluasiList: n});}} className="w-full p-2 text-sm border rounded-md"/></div>
+											</div>
+										))}
+									</div>
+
+									{/* BAGIAN III: TINDAK LANJUT */}
+									<div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200">
+										<h4 className="font-bold text-sm text-emerald-800 mb-3">III. Rencana Tindak Lanjut</h4>
+										<div className="space-y-3">
+											<div><label className="block text-xs font-bold text-gray-600">A. Langkah di Sekolah</label><textarea name="tindakLanjutSekolah" value={formData.tindakLanjutSekolah} onChange={handleChange} rows="2" className="w-full p-2 border border-emerald-200 rounded-md text-sm" placeholder="Tindakan yang akan dilakukan oleh guru..." /></div>
+											<div><label className="block text-xs font-bold text-gray-600">B. Rekomendasi di Rumah</label><textarea name="rekomendasiRumah" value={formData.rekomendasiRumah} onChange={handleChange} rows="2" className="w-full p-2 border border-emerald-200 rounded-md text-sm" placeholder="Tindakan yang diharapkan dari orang tua..." /></div>
+										</div>
+									</div>
+								</div>
+							)}
+                            
+                            {/* IDENTITAS SISWA */}
+                            {formData.type !== 'BIMBINGAN_KELOMPOK' && formData.type !== 'KONSELING_KELOMPOK' && formData.type !== 'SURAT_TUGAS_GURU' && formData.type !== 'UNDANGAN_RAPAT' && formData.type !== 'DISPENSASI' && formData.type !== 'IZIN_PENELITIAN' && formData.type !== 'UNDANGAN_KEGIATAN' && formData.type !== 'SK_PANITIA' && formData.type !== 'MEDIASI' && formData.type !== 'KOLABORASI' && formData.type !== 'PERNYATAAN_KELOMPOK' && (
+                                <div className="bg-blue-50 p-4 rounded-lg space-y-4 border border-blue-100 relative">
+									<h3 className="font-semibold text-blue-800 text-sm uppercase flex items-center gap-2"><User size={16}/> Identitas Siswa</h3>
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div className="relative">
+											<label className="block text-xs font-medium text-gray-600 mb-1">Nama Siswa (Cari disini...)</label>
+											<input type="text" name="namaSiswa" value={formData.namaSiswa} onChange={handleSearchStudent} autoComplete="off" className="w-full p-2 border border-blue-200 rounded-md focus:ring-2 focus:ring-blue-200 focus:outline-none font-semibold" required placeholder="Ketik nama siswa..." />
+											{showStudentSuggestions && (
+												<div className="autocomplete-items">
+													{filteredStudents.map((s, idx) => (
+														<div key={idx} onClick={() => handleSelectStudent(s)}>
+															<strong>{s['Nama Lengkap']}</strong> <span className="text-gray-500 text-xs">({s['Kelas']})</span>
+														</div>
+													))}
+													{filteredStudents.length === 0 && <div className="text-gray-400 italic">Siswa tidak ditemukan</div>}
+												</div>
+											)}
+										</div>
+										<div><label className="block text-xs font-medium text-gray-600 mb-1">NISN</label><input type="text" name="nisn" value={formData.nisn} onChange={handleChange} className="w-full p-2 border border-blue-200 rounded-md focus:ring-2 focus:ring-blue-200 focus:outline-none" /></div>
+										<div><label className="block text-xs font-medium text-gray-600 mb-1">Jenis Kelamin</label><select name="jenisKelamin" value={formData.jenisKelamin} onChange={handleChange} className="w-full p-2 border border-blue-200 rounded-md"><option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option></select></div>
+										<div><label className="block text-xs font-medium text-gray-600 mb-1">Kelas</label><input type="text" name="kelas" value={formData.kelas} onChange={handleChange} className="w-full p-2 border border-blue-200 rounded-md focus:ring-2 focus:ring-blue-200 focus:outline-none" required /></div>
+										{formData.type !== 'SKORSING' && formData.type !== 'KONTRAK' && formData.type !== 'SKBB' && (
+											<div className="md:col-span-2"><label className="block text-xs font-medium text-gray-600 mb-1">Alamat Siswa</label><input type="text" name="alamatOrangTua" value={formData.alamatOrangTua} onChange={handleChange} className="w-full p-2 border border-blue-200 rounded-md focus:ring-2 focus:ring-blue-200 focus:outline-none" /></div>
+										)}
+									</div>
+								</div>
+							)}
+							
+							{/* KHUSUS MEDIASI: FORM MULTI-SISWA PIHAK 1 & 2 */}
+                            {formData.type === 'MEDIASI' && (
+                                <div className="space-y-4">
+
+                                    {/* PIHAK I */}
+                                    <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <h3 className="font-bold text-blue-800 text-sm uppercase flex items-center gap-2"><User size={16}/> Pihak I (Pemicu Masalah)</h3>
+                                            <button type="button" onClick={() => handleAddSiswaMediasi('1')} className="text-[11px] font-bold bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition-all">+ Tambah Siswa</button>
+                                        </div>
+                                        {(formData.pihak1 || []).map((siswa, index) => (
+                                            <div key={index} className="bg-white border border-blue-100 rounded-lg p-3 mb-3 relative">
+                                                {(formData.pihak1 || []).length > 1 && (
+                                                    <button type="button" onClick={() => handleRemoveSiswaMediasi('1', index)} className="absolute top-2 right-2 text-red-400 hover:text-red-600 text-xs font-bold">✕</button>
+                                                )}
+                                                <p className="text-[10px] font-bold text-blue-500 uppercase mb-2">Siswa Pihak I — #{index + 1}</p>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                    <div className="relative">
+                                                        <label className="block text-xs font-medium text-gray-600 mb-1">Nama Siswa</label>
+                                                        <input type="text" value={siswa.namaSiswa} onChange={(e) => handleSearchMediasiSiswa('1', index, e.target.value)} autoComplete="off" className="w-full p-2 border border-blue-200 rounded-md focus:ring-2 focus:ring-blue-200 focus:outline-none font-semibold text-sm" placeholder="Ketik nama siswa..." />
+                                                        {activeMediasiPihak && activeMediasiPihak.pihak === '1' && activeMediasiPihak.index === index && (
+                                                            <div className="autocomplete-items">
+                                                                {filteredStudents.map((s, idx) => (
+                                                                    <div key={idx} onClick={() => handleSelectMediasiSiswa(s, '1', index)}>
+                                                                        <strong>{s['Nama Lengkap']}</strong> <span className="text-gray-500 text-xs">({s['Kelas']})</span>
+                                                                    </div>
+                                                                ))}
+                                                                {filteredStudents.length === 0 && <div className="text-gray-400 italic">Tidak ditemukan</div>}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">NISN</label><input type="text" value={siswa.nisn} onChange={(e) => handleChangeMediasiSiswa('1', index, 'nisn', e.target.value)} className="w-full p-2 border border-blue-200 rounded-md text-sm" /></div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">Kelas</label><input type="text" value={siswa.kelas} onChange={(e) => handleChangeMediasiSiswa('1', index, 'kelas', e.target.value)} className="w-full p-2 border border-blue-200 rounded-md text-sm bg-gray-50" /></div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">Nama Orang Tua / Wali</label><input type="text" value={siswa.namaOrangTua} onChange={(e) => handleChangeMediasiSiswa('1', index, 'namaOrangTua', e.target.value)} className="w-full p-2 border border-blue-200 rounded-md text-sm" placeholder="Nama orang tua..." /></div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">Wali Kelas (otomatis)</label><input type="text" value={siswa.namaWaliKelas} onChange={(e) => handleChangeMediasiSiswa('1', index, 'namaWaliKelas', e.target.value)} className="w-full p-2 border border-blue-200 rounded-md text-sm bg-gray-50" placeholder="Otomatis terisi..." /></div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">NIP Wali Kelas</label><input type="text" value={siswa.nipWaliKelas} onChange={(e) => handleChangeMediasiSiswa('1', index, 'nipWaliKelas', e.target.value)} className="w-full p-2 border border-blue-200 rounded-md text-sm bg-gray-50" /></div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    {/* PIHAK II */}
+                                    <div className="bg-pink-50 p-4 rounded-lg border border-pink-200">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <h3 className="font-bold text-pink-800 text-sm uppercase flex items-center gap-2"><User size={16}/> Pihak II (Pihak Berseberangan)</h3>
+                                            <button type="button" onClick={() => handleAddSiswaMediasi('2')} className="text-[11px] font-bold bg-pink-600 text-white px-3 py-1.5 rounded-lg hover:bg-pink-700 transition-all">+ Tambah Siswa</button>
+                                        </div>
+                                        {(formData.pihak2 || []).map((siswa, index) => (
+                                            <div key={index} className="bg-white border border-pink-100 rounded-lg p-3 mb-3 relative">
+                                                {(formData.pihak2 || []).length > 1 && (
+                                                    <button type="button" onClick={() => handleRemoveSiswaMediasi('2', index)} className="absolute top-2 right-2 text-red-400 hover:text-red-600 text-xs font-bold">✕</button>
+                                                )}
+                                                <p className="text-[10px] font-bold text-pink-500 uppercase mb-2">Siswa Pihak II — #{index + 1}</p>
+                                                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                                    <div className="relative">
+                                                        <label className="block text-xs font-medium text-gray-600 mb-1">Nama Siswa</label>
+                                                        <input type="text" value={siswa.namaSiswa} onChange={(e) => handleSearchMediasiSiswa('2', index, e.target.value)} autoComplete="off" className="w-full p-2 border border-pink-200 rounded-md focus:ring-2 focus:ring-pink-200 focus:outline-none font-semibold text-sm" placeholder="Ketik nama siswa..." />
+                                                        {activeMediasiPihak && activeMediasiPihak.pihak === '2' && activeMediasiPihak.index === index && (
+                                                            <div className="autocomplete-items">
+                                                                {filteredStudents.map((s, idx) => (
+                                                                    <div key={idx} onClick={() => handleSelectMediasiSiswa(s, '2', index)}>
+                                                                        <strong>{s['Nama Lengkap']}</strong> <span className="text-gray-500 text-xs">({s['Kelas']})</span>
+                                                                    </div>
+                                                                ))}
+                                                                {filteredStudents.length === 0 && <div className="text-gray-400 italic">Tidak ditemukan</div>}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">NISN</label><input type="text" value={siswa.nisn} onChange={(e) => handleChangeMediasiSiswa('2', index, 'nisn', e.target.value)} className="w-full p-2 border border-pink-200 rounded-md text-sm" /></div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">Kelas</label><input type="text" value={siswa.kelas} onChange={(e) => handleChangeMediasiSiswa('2', index, 'kelas', e.target.value)} className="w-full p-2 border border-pink-200 rounded-md text-sm bg-gray-50" /></div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">Nama Orang Tua / Wali</label><input type="text" value={siswa.namaOrangTua} onChange={(e) => handleChangeMediasiSiswa('2', index, 'namaOrangTua', e.target.value)} className="w-full p-2 border border-pink-200 rounded-md text-sm" placeholder="Nama orang tua..." /></div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">Wali Kelas (otomatis)</label><input type="text" value={siswa.namaWaliKelas} onChange={(e) => handleChangeMediasiSiswa('2', index, 'namaWaliKelas', e.target.value)} className="w-full p-2 border border-pink-200 rounded-md text-sm bg-gray-50" placeholder="Otomatis terisi..." /></div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">NIP Wali Kelas</label><input type="text" value={siswa.nipWaliKelas} onChange={(e) => handleChangeMediasiSiswa('2', index, 'nipWaliKelas', e.target.value)} className="w-full p-2 border border-pink-200 rounded-md text-sm bg-gray-50" /></div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                </div>
+                            )}
+
+                            {/* --- FORM BARU: BERITA ACARA KOLABORASI --- */}
+                            {formData.type === 'KOLABORASI' && (
+                                <div className="space-y-4">
+                                    <div className="bg-teal-50 p-4 rounded-lg border border-teal-200">
+                                        <h3 className="font-bold text-teal-800 text-sm uppercase mb-3 flex items-center gap-2"><Users size={16}/> Data Umum Kolaborasi</h3>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                            <div><label className="block text-xs font-medium text-gray-600 mb-1">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-teal-200 rounded-md text-sm" required /></div>
+                                            <div><label className="block text-xs font-medium text-gray-600 mb-1">Tahun Ajaran</label><input type="text" value={formData.tahunAjaran} onChange={(e) => setFormData(prev => ({...prev, tahunAjaran: e.target.value}))} className="w-full p-2 border border-teal-200 rounded-md text-sm" placeholder="cth. 2026/2027" /></div>
+                                            <div><label className="block text-xs font-medium text-gray-600 mb-1">Semester</label>
+                                                <select value={formData.semesterKolaborasi} onChange={(e) => setFormData(prev => ({...prev, semesterKolaborasi: e.target.value}))} className="w-full p-2 border border-teal-200 rounded-md text-sm bg-white">
+                                                    <option value="Ganjil">Ganjil</option>
+                                                    <option value="Genap">Genap</option>
+                                                </select>
+                                            </div>
+                                            <div><label className="block text-xs font-medium text-gray-600 mb-1">Waktu</label><input type="text" value={formData.waktuKolaborasi} onChange={(e) => setFormData(prev => ({...prev, waktuKolaborasi: e.target.value}))} className="w-full p-2 border border-teal-200 rounded-md text-sm" placeholder="cth. 09.00 - 10.00 WITA" /></div>
+                                            <div><label className="block text-xs font-medium text-gray-600 mb-1">Tempat Pelaksanaan</label><input type="text" value={formData.tempatKolaborasi} onChange={(e) => setFormData(prev => ({...prev, tempatKolaborasi: e.target.value}))} className="w-full p-2 border border-teal-200 rounded-md text-sm" placeholder="cth. Ruang BK" /></div>
+                                            <div><label className="block text-xs font-medium text-gray-600 mb-1">Komponen Layanan</label>
+                                                <select value={formData.komponenLayanan} onChange={(e) => setFormData(prev => ({...prev, komponenLayanan: e.target.value}))} className="w-full p-2 border border-teal-200 rounded-md text-sm bg-white">
+                                                    <option>Layanan Dasar</option><option>Layanan Responsif</option><option>Perencanaan Individual</option><option>Dukungan Sistem</option>
+                                                </select>
+                                            </div>
+                                            <div><label className="block text-xs font-medium text-gray-600 mb-1">Bidang Layanan</label>
+                                                <select value={formData.bidangLayanan} onChange={(e) => setFormData(prev => ({...prev, bidangLayanan: e.target.value}))} className="w-full p-2 border border-teal-200 rounded-md text-sm bg-white">
+                                                    <option>Pribadi</option><option>Sosial</option><option>Belajar</option><option>Karir</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div className="bg-teal-50 p-4 rounded-lg border border-teal-200 space-y-3">
+                                        <h3 className="font-bold text-teal-800 text-sm uppercase flex items-center gap-2"><FileSignature size={16}/> Isi Kolaborasi</h3>
+                                        <div><label className="block text-xs font-medium text-gray-600 mb-1">Tujuan</label><textarea value={formData.tujuanKolaborasi} onChange={(e) => setFormData(prev => ({...prev, tujuanKolaborasi: e.target.value}))} rows="2" className="w-full p-2 border border-teal-200 rounded-md text-sm"></textarea></div>
+                                        <div><label className="block text-xs font-medium text-gray-600 mb-1">Topik</label><textarea value={formData.topikKolaborasi} onChange={(e) => setFormData(prev => ({...prev, topikKolaborasi: e.target.value}))} rows="2" className="w-full p-2 border border-teal-200 rounded-md text-sm"></textarea></div>
+                                        <div><label className="block text-xs font-medium text-gray-600 mb-1">Peran Masing-Masing Pihak</label><textarea value={formData.peranKolaborasi} onChange={(e) => setFormData(prev => ({...prev, peranKolaborasi: e.target.value}))} rows="2" className="w-full p-2 border border-teal-200 rounded-md text-sm"></textarea></div>
+                                        <div><label className="block text-xs font-medium text-gray-600 mb-1">Hasil</label><textarea value={formData.hasilKolaborasi} onChange={(e) => setFormData(prev => ({...prev, hasilKolaborasi: e.target.value}))} rows="2" className="w-full p-2 border border-teal-200 rounded-md text-sm"></textarea></div>
+                                        <div><label className="block text-xs font-medium text-gray-600 mb-1">Tindak Lanjut</label><textarea value={formData.tindakLanjutKolaborasi} onChange={(e) => setFormData(prev => ({...prev, tindakLanjutKolaborasi: e.target.value}))} rows="2" className="w-full p-2 border border-teal-200 rounded-md text-sm"></textarea></div>
+                                    </div>
+
+                                    <div className="bg-amber-50 p-4 rounded-lg border border-amber-200">
+                                        <label className="flex items-center gap-2 cursor-pointer">
+                                            <input type="checkbox" checked={formData.adaLatarBelakangSiswa} onChange={(e) => setFormData(prev => ({...prev, adaLatarBelakangSiswa: e.target.checked}))} className="w-4 h-4 rounded border-amber-300 text-amber-600 focus:ring-amber-500" />
+                                            <span className="text-sm font-bold text-amber-800">Kolaborasi ini terkait latar belakang / kasus siswa</span>
+                                        </label>
+                                    </div>
+
+                                    {formData.adaLatarBelakangSiswa && (
+                                        <div className="bg-blue-50 p-4 rounded-lg border border-blue-200">
+                                            <div className="flex justify-between items-center mb-3">
+                                                <h3 className="font-bold text-blue-800 text-sm uppercase flex items-center gap-2"><User size={16}/> Siswa Terkait</h3>
+                                                <button type="button" onClick={handleAddSiswaKolaborasi} className="text-[11px] font-bold bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700 transition-all">+ Tambah Siswa</button>
+                                            </div>
+                                            {(formData.daftarSiswaKolaborasi || []).map((siswa, index) => (
+                                                <div key={index} className="bg-white border border-blue-100 rounded-lg p-3 mb-3 relative">
+                                                    {(formData.daftarSiswaKolaborasi || []).length > 1 && (
+                                                        <button type="button" onClick={() => handleRemoveSiswaKolaborasi(index)} className="absolute top-2 right-2 text-red-400 hover:text-red-600 text-xs font-bold">✕</button>
+                                                    )}
+                                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                                        <div className="relative md:col-span-1">
+                                                            <label className="block text-xs font-medium text-gray-600 mb-1">Nama Siswa</label>
+                                                            <input type="text" value={siswa.namaSiswa} onChange={(e) => handleSearchSiswaKolaborasi(index, e.target.value)} autoComplete="off" className="w-full p-2 border border-blue-200 rounded-md text-sm font-semibold" placeholder="Ketik nama siswa..." />
+                                                            {activeSiswaKolaborasiIndex === index && (
+                                                                <div className="autocomplete-items">
+                                                                    {filteredStudents.map((s, idx) => (
+                                                                        <div key={idx} onClick={() => handleSelectSiswaKolaborasi(s, index)}>
+                                                                            <strong>{s['Nama Lengkap']}</strong> <span className="text-gray-500 text-xs">({s['Kelas']})</span>
+                                                                        </div>
+                                                                    ))}
+                                                                    {filteredStudents.length === 0 && <div className="text-gray-400 italic">Tidak ditemukan</div>}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                        <div><label className="block text-xs font-medium text-gray-600 mb-1">Kelas</label><input type="text" value={siswa.kelas} onChange={(e) => handleChangeSiswaKolaborasi(index, 'kelas', e.target.value)} className="w-full p-2 border border-blue-200 rounded-md text-sm bg-gray-50" /></div>
+                                                        <div><label className="block text-xs font-medium text-gray-600 mb-1">NISN</label><input type="text" value={siswa.nisn} onChange={(e) => handleChangeSiswaKolaborasi(index, 'nisn', e.target.value)} className="w-full p-2 border border-blue-200 rounded-md text-sm" /></div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    <div className="bg-pink-50 p-4 rounded-lg border border-pink-200">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <h3 className="font-bold text-pink-800 text-sm uppercase flex items-center gap-2"><Building2 size={16}/> Pihak Mitra Kolaborasi (Tanda Tangan)</h3>
+                                            <button type="button" onClick={handleAddPihakKolaborasi} className="text-[11px] font-bold bg-pink-600 text-white px-3 py-1.5 rounded-lg hover:bg-pink-700 transition-all">+ Tambah Pihak</button>
+                                        </div>
+                                        <p className="text-[11px] text-pink-700 mb-3 italic">Jumlah pihak bebas — tambahkan sesuai banyaknya sekolah/guru/instansi yang berkolaborasi. Semua nama di sini akan tampil di lembar tanda tangan halaman kedua.</p>
+                                        {(formData.daftarPihakKolaborasi || []).map((pihak, index) => (
+                                            <div key={index} className="bg-white border border-pink-100 rounded-lg p-3 mb-3 relative">
+                                                {(formData.daftarPihakKolaborasi || []).length > 1 && (
+                                                    <button type="button" onClick={() => handleRemovePihakKolaborasi(index)} className="absolute top-2 right-2 text-red-400 hover:text-red-600 text-xs font-bold">✕</button>
+                                                )}
+                                                <p className="text-[10px] font-bold text-pink-500 uppercase mb-2">Pihak #{index + 1}</p>
+                                                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                                    <div>
+                                                        <label className="block text-xs font-medium text-gray-600 mb-1">Nama</label>
+                                                        <input type="text" value={pihak.nama} onChange={(e) => handleChangePihakKolaborasi(index, 'nama', e.target.value)} className="w-full p-2 border border-pink-200 rounded-md text-sm font-semibold" placeholder="Nama lengkap..." />
+                                                        <input type="text" value={pihak.nip || ''} onChange={(e) => handleChangePihakKolaborasi(index, 'nip', e.target.value)} className="w-full mt-1.5 p-2 border border-pink-200 rounded-md text-xs" placeholder="NIP (kosongkan jika tidak ada)" />
+                                                    </div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">Jabatan</label><input type="text" value={pihak.jabatan} onChange={(e) => handleChangePihakKolaborasi(index, 'jabatan', e.target.value)} className="w-full p-2 border border-pink-200 rounded-md text-sm" placeholder="cth. Guru BK / Wali Kelas" /></div>
+                                                    <div><label className="block text-xs font-medium text-gray-600 mb-1">Instansi / Sekolah</label><input type="text" value={pihak.instansi} onChange={(e) => handleChangePihakKolaborasi(index, 'instansi', e.target.value)} className="w-full p-2 border border-pink-200 rounded-md text-sm" placeholder="cth. SMPN 16 Makassar" /></div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* IDENTITAS ORANG TUA */}
+                            {(formData.type === 'PERNYATAAN' || formData.type === 'UNDANGAN' || formData.type === 'SKORSING' || formData.type === 'BERHENTI' || formData.type === 'KONFERENSI_KASUS' || formData.type === 'ADVOKASI' || formData.type === 'REFLEKSI' || formData.type === 'PROBATION' || formData.type === 'REKOMENDASI_PINDAH') && (
+                                <div className="bg-green-50 p-4 rounded-lg space-y-4 border border-green-100">
+                                    <h3 className="font-semibold text-green-800 text-sm uppercase flex items-center gap-2"><User size={16}/> Identitas Orang Tua / Wali {formData.type === 'MEDIASI' ? '(Pihak 1 & 2)' : ''}</h3>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label className="block text-xs font-medium text-gray-600 mb-1">Nama Orang Tua {formData.type === 'MEDIASI' ? '(Pihak 1)' : ''}</label><input type="text" name="namaOrangTua" value={formData.namaOrangTua} onChange={handleChange} className="w-full p-2 border border-green-200 rounded-md" required/></div>
+                                        {formData.type === 'MEDIASI' && (
+                                            <div><label className="block text-xs font-medium text-gray-600 mb-1">Nama Orang Tua (Pihak 2)</label><input type="text" name="namaOrangTua2" value={formData.namaOrangTua2} onChange={handleChange} className="w-full p-2 border border-green-200 rounded-md" required/></div>
+                                        )}
+                                        {formData.type !== 'MEDIASI' && formData.type !== 'BERHENTI' && (
+                                            <div><label className="block text-xs font-medium text-gray-600 mb-1">No. HP (Untuk WA)</label><input type="text" name="noHpOrangTua" value={formData.noHpOrangTua} onChange={handleChange} className="w-full p-2 border border-green-200 rounded-md" placeholder="Contoh: 0812..." /></div>
+                                        )}
+                                        {formData.type === 'BERHENTI' && (
+                                            <div className="md:col-span-2"><label className="block text-xs font-medium text-gray-600 mb-1">Alamat Orang Tua</label><input type="text" name="alamatOrangTua" value={formData.alamatOrangTua} onChange={handleChange} className="w-full p-2 border border-green-200 rounded-md" /></div>
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+							
+							{/* SURAT PERINGATAN */}
+							{formData.type === 'SURAT_PERINGATAN' && (
+								<div className="space-y-5 border-t pt-4">
+									<div className="bg-red-50 p-4 rounded-xl border border-red-200 mb-4">
+										<h3 className="font-bold text-red-800 text-sm flex items-center gap-2 mb-1"><FileWarning size={16}/> Lembar Surat Peringatan (SP)</h3>
+										<p className="text-xs text-red-600">Surat peringatan internal yang langsung ditandatangani oleh pejabat berwenang tanpa memerlukan nomor surat keluar dari Tata Usaha.</p>
+									</div>
+									<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+										<div className="col-span-1">
+											<label className="block text-sm font-medium text-gray-700">Tingkat Peringatan</label>
+											<select name="tingkatPeringatan" value={formData.tingkatPeringatan || 'Peringatan I'} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md font-bold text-red-600 focus:ring-2 focus:ring-red-200 outline-none">
+												<option value="Peringatan I">Peringatan I (Pertama)</option>
+												<option value="Peringatan II">Peringatan II (Kedua)</option>
+												<option value="Peringatan III">Peringatan III (Terakhir)</option>
+											</select>
+										</div>
+										<div className="col-span-2">
+											<label className="block text-sm font-medium text-gray-700">Nama Siswa</label>
+											<input type="text" name="namaSiswa" value={formData.namaSiswa || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Ketik nama siswa..." required />
+										</div>
+									</div>
+									<div className="grid grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Kelas</label><input type="text" name="kelas" value={formData.kelas || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">NIS / NISN</label><input type="text" name="nisn" value={formData.nisn || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" /></div>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Alasan Peringatan (Deskripsi Pelanggaran)</label>
+										<textarea name="alasanPeringatan" value={formData.alasanPeringatan || ''} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-red-200 outline-none" placeholder="Contoh: Terbukti melakukan pelanggaran tata tertib berupa..." required></textarea>
+									</div>
+									<div>
+										<label className="block text-sm font-medium text-gray-700 mb-1">Konsekuensi Lanjutan</label>
+										<textarea name="konsekuensiPeringatan" value={formData.konsekuensiPeringatan || 'Akan dikenakan sanksi yang lebih berat sesuai dengan peraturan tata tertib sekolah.'} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-red-200 outline-none" required></textarea>
+									</div>
+								</div>
+							)}
+
+                            {/* SKORSING */}
+                            {formData.type === 'SKORSING' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                    </div>
+                                    <div><AILabel label="Pelanggaran" stateKey="alasan" /><textarea name="alasan" value={formData.alasan} onChange={handleChange} rows="3" list="violationList" className="w-full p-2 border border-gray-300 rounded-md" required></textarea></div>
+                                    <div className="grid grid-cols-3 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Lama</label><input type="text" name="lamaSkorsing" value={formData.lamaSkorsing} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Mulai</label><input type="date" name="tanggalMulai" value={formData.tanggalMulai} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Selesai</label><input type="date" name="tanggalSelesai" value={formData.tanggalSelesai} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                    </div>
+                                </div>
+                            )}
+							
+							{/* DISPENSASI SISWA (ROMBONGAN) */}
+                            {formData.type === 'DISPENSASI' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div className="bg-orange-50 p-4 rounded-xl border border-orange-200 mb-4">
+                                        <h3 className="font-bold text-orange-800 text-sm flex items-center gap-2 mb-1"><UserCheck size={16}/> Dispensasi Siswa (Izin Kegiatan)</h3>
+                                        <p className="text-xs text-orange-600">Gunakan form ini untuk siswa yang izin tidak masuk kelas karena mewakili sekolah (Lomba, Pramuka, Ekskul, dll).</p>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Nama Kegiatan</label><input type="text" name="namaKegiatan" value={formData.namaKegiatan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Lomba Futsal O2SN Tingkat Kota" required /></div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Waktu Pelaksanaan (Tgl/Jam)</label><input type="text" name="waktuPelaksanaan" value={formData.waktuPelaksanaan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Senin - Rabu, 10 - 12 Agustus 2026" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Tempat Kegiatan</label><input type="text" name="tempatKegiatan" value={formData.tempatKegiatan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: GOR Sudiang Makassar" required /></div>
+                                    </div>
+                                    
+                                    {/* TABEL INPUT DINAMIS SISWA */}
+                                    <div className="border border-orange-200 rounded-md p-3 bg-white shadow-sm mt-4">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <label className="block text-sm font-bold text-gray-700 border-l-4 border-orange-500 pl-2">Daftar Peserta / Rombongan</label>
+                                            <button type="button" onClick={() => setFormData(prev => ({...prev, daftarSiswa: [...(prev.daftarSiswa || []), {nama: '', kelas: '', keterangan: ''}]}))} className="bg-orange-500 hover:bg-orange-600 text-white px-3 py-1.5 rounded text-xs font-bold transition-all transform hover:scale-105 shadow-sm">+ Tambah Siswa</button>
+                                        </div>
+                                        
+                                        {/* MESIN PENCARI SISWA (Disembunyikan, hanya dipanggil oleh input) */}
+                                        <datalist id="list-semua-siswa">
+                                            {students.map((s, i) => (
+                                                <option key={i} value={s['Nama Lengkap']}>{s['Kelas']}</option>
+                                            ))}
+                                        </datalist>
+
+                                        {(formData.daftarSiswa || []).map((siswa, idx) => (
+                                            <div key={idx} className="flex gap-2 mb-2 items-center bg-orange-50/30 p-2 rounded border border-orange-100">
+                                                <div className="w-6 text-center text-xs font-bold text-gray-500">{idx + 1}.</div>
+                                                
+                                                {/* INPUT NAMA (OTOMATIS CARI KE DATABASE) */}
+                                                <input 
+                                                    type="text" 
+                                                    list="list-semua-siswa"
+                                                    placeholder="Ketik/Pilih Nama Siswa" 
+                                                    value={siswa.nama} 
+                                                    onChange={(e) => { 
+                                                        const selectedName = e.target.value;
+                                                        // Cek apakah nama yang diketik ada di database
+                                                        const foundStudent = students.find(s => s['Nama Lengkap'] === selectedName);
+                                                        
+                                                        const newList = [...formData.daftarSiswa]; 
+                                                        newList[idx].nama = selectedName; 
+                                                        
+                                                        // JIKA KETEMU, LANGSUNG ISI KELASNYA OTOMATIS!
+                                                        if (foundStudent) {
+                                                            newList[idx].kelas = foundStudent['Kelas'];
+                                                        }
+                                                        
+                                                        setFormData({...formData, daftarSiswa: newList}); 
+                                                    }} 
+                                                    className="flex-1 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-orange-400 outline-none" 
+                                                    required
+                                                />
+                                                
+                                                {/* INPUT KELAS (OTOMATIS TERISI) */}
+                                                <input 
+                                                    type="text" 
+                                                    placeholder="Kelas" 
+                                                    value={siswa.kelas} 
+                                                    onChange={(e) => { const newList = [...formData.daftarSiswa]; newList[idx].kelas = e.target.value; setFormData({...formData, daftarSiswa: newList}); }} 
+                                                    className="w-20 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-orange-400 outline-none text-center bg-gray-50 font-bold text-gray-700" 
+                                                    required
+                                                />
+                                                
+                                                <input type="text" placeholder="Peran (Cth: Kapten)" value={siswa.keterangan} onChange={(e) => { const newList = [...formData.daftarSiswa]; newList[idx].keterangan = e.target.value; setFormData({...formData, daftarSiswa: newList}); }} className="flex-1 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-orange-400 outline-none" />
+                                                <button type="button" onClick={() => { const newList = [...formData.daftarSiswa]; newList.splice(idx, 1); setFormData({...formData, daftarSiswa: newList}); }} className="bg-red-50 hover:bg-red-500 hover:text-white text-red-500 p-2 rounded transition-colors"><Trash2 size={16}/></button>
+                                            </div>
+                                        ))}
+                                        {(!formData.daftarSiswa || formData.daftarSiswa.length === 0) && <div className="text-center text-sm text-gray-400 py-6 italic border-2 border-dashed border-gray-200 rounded-lg">Silakan klik tombol "+ Tambah Siswa" untuk memasukkan data rombongan.</div>}
+                                    </div>
+                                </div>
+                            )}
+							
+							{/* REKOMENDASI PINDAH SEKOLAH */}
+                            {formData.type === 'REKOMENDASI_PINDAH' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div className="bg-fuchsia-50 p-4 rounded-xl border border-fuchsia-200 mb-4">
+                                        <h3 className="font-bold text-fuchsia-800 text-sm flex items-center gap-2 mb-1"><Share size={16}/> Rekomendasi Pindah Sekolah</h3>
+                                        <p className="text-xs text-fuchsia-600">Surat "Garansi Kelakuan Baik" untuk mempermudah siswa diterima di sekolah baru.</p>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Tempat, Tgl Lahir Siswa</label><input type="text" name="tempatTglLahir" value={formData.tempatTglLahir} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Makassar, 17 Agustus 2010" required /></div>
+                                    </div>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Nama Sekolah Tujuan</label><input type="text" name="namaSekolahTujuan" value={formData.namaSekolahTujuan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: SMP Negeri 1 Jakarta" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Alasan Pindah</label><input type="text" name="alasanPindah" value={formData.alasanPindah} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Mengikuti kepindahan tugas orang tua" required /></div>
+                                    </div>
+                                    <div><AILabel label="Catatan Tambahan / Kelebihan Siswa (Opsional)" stateKey="catatanTambahan" /><textarea name="catatanTambahan" value={formData.catatanTambahan} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Siswa ini sangat aktif di ekskul PMR dan disiplin..."></textarea></div>
+                                    
+                                    <div className="border-l-4 border-gray-400 pl-4 py-2 bg-gray-50 rounded-r-md">
+                                        <label className="block text-sm font-bold text-gray-700 mb-1">Daftar Berkas Lampiran (Opsional)</label>
+                                        <textarea name="daftarLampiran" value={formData.daftarLampiran} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md outline-none focus:ring-2 focus:ring-gray-400" placeholder="Ketik daftar lampiran... Kosongkan jika tidak ada lampiran.&#10;1. Fotokopi Raport Semester 1-4&#10;2. Surat Keterangan Bebas Pustaka"></textarea>
+                                    </div>
+                                </div>
+                            )}
+							
+							{/* FORM PERMOHONAN PINDAH DARI ORTU */}
+							{formData.type === 'PERMOHONAN_PINDAH' && (
+								<div className="space-y-4 border-t pt-4">
+									<div className="bg-blue-50 p-4 rounded-xl border border-blue-100 mb-4">
+										<h3 className="font-bold text-blue-800 text-sm mb-1">Permohonan Pindah (Bikinan Orang Tua)</h3>
+										<p className="text-xs text-blue-600">Surat ini dicetak polos tanpa Kop Sekolah, seakan-akan diketik mandiri oleh Orang Tua.</p>
+									</div>
+									
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Nama Orang Tua/Wali</label><input type="text" name="namaOrangTua" value={formData.namaOrangTua || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Pekerjaan</label><input type="text" name="pekerjaanOrangTua" value={formData.pekerjaanOrangTua || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div className="md:col-span-2"><label className="block text-sm font-medium text-gray-700">Alamat Lengkap Ortu</label><input type="text" name="alamatOrangTua" value={formData.alamatOrangTua || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">No. HP / WA</label><input type="text" name="noHpOrangTua" value={formData.noHpOrangTua || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+									</div>
+
+									<div className="border-t border-gray-200 my-4"></div>
+
+									<div className="grid grid-cols-1 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Tempat, Tgl Lahir Siswa</label><input type="text" name="tempatTglLahir" value={formData.tempatTglLahir || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Makassar, 12 Mei 2010" required /></div>
+									</div>
+
+									<div className="border-t border-gray-200 my-4"></div>
+
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Sekolah Tujuan</label><input type="text" name="namaSekolahTujuan" value={formData.namaSekolahTujuan || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: SMP Negeri 1 Jakarta" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Alamat Sekolah Tujuan</label><input type="text" name="alamatSekolahTujuan" value={formData.alamatSekolahTujuan || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Kabupaten/Kota tujuan" required /></div>
+										<div className="md:col-span-2"><label className="block text-sm font-medium text-gray-700">Alasan Pindah</label><input type="text" name="alasanPindah" value={formData.alasanPindah || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Mengikuti kepindahan tugas orang tua" required /></div>
+									</div>
+								</div>
+							)}
+							
+							{/* IZIN PENELITIAN / OBSERVASI */}
+                            {formData.type === 'IZIN_PENELITIAN' && (
+                                <div className="space-y-4 border-t pt-4 animate-fade-in-up">
+                                    <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200 mb-4">
+                                        <h3 className="font-bold text-emerald-800 text-sm flex items-center gap-2 mb-1"><FileCheck size={16}/> Izin Penelitian & Observasi</h3>
+                                        <p className="text-xs text-emerald-600">Surat balasan resmi untuk memberikan izin kepada Mahasiswa/Peneliti luar.</p>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Nomor Surat Balasan (Sekolah)</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md font-bold text-blue-700" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Nomor Surat Pengantar (Kampus)</label><input type="text" name="noSuratMasuk" value={formData.noSuratMasuk} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: 123/UNM/2026" required /></div>
+                                    </div>
+
+                                   <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                                        <div className="md:col-span-2"><label className="block text-sm font-medium text-gray-700">Nama Kampus / Instansi</label><input type="text" name="instansiKampus" value={formData.instansiKampus} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Universitas Negeri Makassar" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Tgl Mulai</label><input type="date" name="tanggalMulai" value={formData.tanggalMulai} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Tgl Selesai</label><input type="date" name="tanggalSelesai" value={formData.tanggalSelesai} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                    </div>
+
+                                    <div><label className="block text-sm font-medium text-gray-700">Judul Penelitian / Tujuan Observasi</label><textarea name="judulPenelitian" value={formData.judulPenelitian} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Pengaruh Gadget Terhadap Motivasi Belajar Siswa..." required></textarea></div>
+
+                                    {/* TABEL PENELITI MULTI-INPUT */}
+                                    <div className="border border-emerald-200 rounded-md p-3 bg-white shadow-sm mt-4">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <label className="block text-sm font-bold text-gray-700 border-l-4 border-emerald-500 pl-2">Daftar Tim Peneliti / Mahasiswa</label>
+                                            <button type="button" onClick={() => setFormData(prev => ({...prev, daftarPeneliti: [...(prev.daftarPeneliti || []), {nama: '', nim: '', jk: 'Laki-laki', jurusan: ''}]}))} className="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-1.5 rounded text-xs font-bold transition-all transform hover:scale-105 shadow-sm">+ Tambah Peneliti</button>
+                                        </div>
+                                        {(formData.daftarPeneliti || []).map((p, idx) => (
+                                            <div key={idx} className="flex flex-col md:flex-row gap-2 mb-3 bg-emerald-50/30 p-2 rounded border border-emerald-100 items-start md:items-center">
+                                                <div className="hidden md:block w-6 text-center text-xs font-bold text-gray-500">{idx + 1}.</div>
+                                                <input type="text" placeholder="Nama Lengkap" value={p.nama} onChange={(e) => { const newList = [...formData.daftarPeneliti]; newList[idx].nama = e.target.value; setFormData({...formData, daftarPeneliti: newList}); }} className="w-full md:flex-1 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-emerald-400 outline-none" required/>
+                                                <input type="text" placeholder="NIM/No.Identitas" value={p.nim} onChange={(e) => { const newList = [...formData.daftarPeneliti]; newList[idx].nim = e.target.value; setFormData({...formData, daftarPeneliti: newList}); }} className="w-full md:w-32 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-emerald-400 outline-none" required/>
+                                                <select value={p.jk} onChange={(e) => { const newList = [...formData.daftarPeneliti]; newList[idx].jk = e.target.value; setFormData({...formData, daftarPeneliti: newList}); }} className="w-full md:w-28 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-emerald-400 outline-none bg-white">
+                                                    <option value="Laki-laki">Laki-laki</option><option value="Perempuan">Perempuan</option>
+                                                </select>
+                                                <input type="text" placeholder="Jurusan" value={p.jurusan} onChange={(e) => { const newList = [...formData.daftarPeneliti]; newList[idx].jurusan = e.target.value; setFormData({...formData, daftarPeneliti: newList}); }} className="w-full md:flex-1 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-emerald-400 outline-none" required/>
+                                                <button type="button" onClick={() => { const newList = [...formData.daftarPeneliti]; newList.splice(idx, 1); setFormData({...formData, daftarPeneliti: newList}); }} className="bg-red-50 hover:bg-red-500 hover:text-white text-red-500 p-2 rounded transition-colors w-full md:w-auto flex justify-center"><Trash2 size={16}/></button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+							
+							{/* UNDANGAN KEGIATAN (EVENT) */}
+                            {formData.type === 'UNDANGAN_KEGIATAN' && (
+                                <div className="space-y-4 border-t pt-4 animate-fade-in-up">
+                                    <div className="bg-amber-50 p-4 rounded-xl border border-amber-200 mb-4">
+                                        <h3 className="font-bold text-amber-800 text-sm flex items-center gap-2 mb-1"><Sparkles size={16}/> Undangan Kegiatan Resmi</h3>
+                                        <p className="text-xs text-amber-600">Gunakan form ini untuk mengundang tamu VIP/Instansi ke acara resmi (misal: Penamatan, Perayaan, dll) tanpa rundown acara.</p>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md font-bold text-blue-700" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Lampiran</label><input type="text" name="lampiran" value={formData.lampiran} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: - / 1 Lembar" required /></div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Nama Kegiatan</label><input type="text" name="namaKegiatan" value={formData.namaKegiatan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md font-bold" placeholder="Contoh: Penamatan Siswa Kelas IX" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Tujuan (Kepada Yth.)</label><input type="text" name="sasaranUndangan" value={formData.sasaranUndangan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Kepala Dinas Pendidikan / Orang Tua Siswa" required /></div>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Hari/Tgl Acara</label>
+                                            <div className="flex shadow-sm">
+                                                <div className="relative flex items-center justify-center bg-blue-50 hover:bg-blue-100 border border-r-0 border-gray-300 rounded-l-md px-4 text-blue-600 overflow-hidden cursor-pointer">
+                                                    <Calendar size={18} className="pointer-events-none" />
+                                                    <input type="date" onChange={(e) => { if(e.target.value){ setFormData(prev => ({...prev, hariTanggalAcara: formatDate(e.target.value)})); } }} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50"/>
+                                                </div>
+                                                <input type="text" name="hariTanggalAcara" value={formData.hariTanggalAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-r-md outline-none" placeholder="Pilih kalender atau ketik..." required />
+                                            </div>
+                                        </div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Waktu (Jam)</label><input type="text" name="waktuAcara" value={formData.waktuAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="09.00 WITA - Selesai" required /></div>
+                                    </div>
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Tempat Pelaksanaan</label><input type="text" name="tempatAcara" value={formData.tempatAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Lapangan Upacara SMPN 16 Makassar" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Pakaian (Dresscode)</label><input type="text" name="pakaian" value={formData.pakaian} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Batik / Bebas Rapi" required /></div>
+                                    </div>
+                                </div>
+                            )}
+							
+							{/* UNDANGAN RAPAT UMUM / DINAS */}
+                            {formData.type === 'UNDANGAN_RAPAT' && (
+                                <div className="space-y-4 border-t pt-4 animate-fade-in-up">
+                                    <div className="bg-blue-50 p-4 rounded-xl border border-blue-200 mb-4">
+                                        <h3 className="font-bold text-blue-800 text-sm flex items-center gap-2 mb-1"><Mail size={16}/> Undangan Rapat / Dinas / Umum</h3>
+                                        <p className="text-xs text-blue-600">Gunakan form ini untuk mengundang Guru, Orang Tua, Siswa, atau Instansi luar. Formatnya universal.</p>
+                                    </div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Lampiran</label><input type="text" name="lampiran" value={formData.lampiran} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: 1 (Satu) Berkas / -" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Sifat / Perihal</label><input type="text" name="perihal" value={formData.perihal} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md font-bold" placeholder="Contoh: Undangan Rapat Komite" required /></div>
+                                    </div>
+
+                                    <div className="border-l-4 border-blue-500 pl-4 py-2 bg-gray-50 rounded-r-md">
+                                        <label className="block text-sm font-bold text-gray-700 mb-1">Kepada Yth. (Tujuan Undangan)</label>
+                                        <input type="text" name="sasaranUndangan" value={formData.sasaranUndangan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none" placeholder="Contoh: 1. Seluruh Dewan Guru / 2. Orang Tua Siswa Kelas IX" required />
+                                    </div>
+
+                                    <div><AILabel label="Dasar / Pembuka Surat" stateKey="latarBelakang" /><textarea name="latarBelakang" value={formData.latarBelakang} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Dalam rangka persiapan ujian akhir sekolah dan perpisahan siswa kelas IX..."></textarea></div>
+
+                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Hari/Tgl Acara</label>
+                                            <div className="flex shadow-sm">
+                                                <div className="relative flex items-center justify-center bg-blue-50 border border-r-0 border-gray-300 rounded-l-md px-4 text-blue-600 overflow-hidden cursor-pointer">
+                                                    <Calendar size={18} className="pointer-events-none" />
+                                                    <input type="date" onChange={(e) => { if(e.target.value){ setFormData(prev => ({...prev, hariTanggalAcara: formatDate(e.target.value)})); } }} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50"/>
+                                                </div>
+                                                <input type="text" name="hariTanggalAcara" value={formData.hariTanggalAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-r-md outline-none" placeholder="Pilih kalender..." required />
+                                            </div>
+                                        </div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Waktu (Jam)</label><input type="text" name="waktuAcara" value={formData.waktuAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="09.00 WITA - Selesai" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Tempat</label><input type="text" name="tempatAcara" value={formData.tempatAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Ruang Guru SMPN 16 Mks" required /></div>
+                                    </div>
+
+                                    <div><AILabel label="Agenda Rapat (Poin-poin)" stateKey="agendaRapat" /><textarea name="agendaRapat" value={formData.agendaRapat} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="1. Evaluasi kinerja bulanan... 2. Pembentukan panitia..." required></textarea></div>
+                                    <div><AILabel label="Catatan Tambahan (Pakaian / Bawaan)" stateKey="catatanTambahan" /><textarea name="catatanTambahan" value={formData.catatanTambahan} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Pakaian seragam batik / Harap membawa laptop masing-masing."></textarea></div>
+                                </div>
+                            )}
+							
+							{/* MASA PERCOBAAN */}
+							{formData.type === 'PROBATION' && (
+								<div className="space-y-4 border-t pt-4">
+									
+									{/* TAMBAHAN KITA: PARAGRAF PEMBUKA */}
+									<div>
+										<label className="block text-xs font-medium text-gray-600 mb-1">Paragraf Pembuka Surat</label>
+										<textarea 
+											name="paragrafPembuka" 
+											value={formData.paragrafPembuka !== undefined ? formData.paragrafPembuka : "Sehubungan dengan pelanggaran tata tertib sekolah berupa [...] yang dilakukan secara berulang, serta berdasarkan hasil kesepakatan pembinaan pada tanggal [...], maka dengan ini pihak sekolah menetapkan status Masa Percobaan bagi siswa yang bersangkutan."} 
+											onChange={handleChange} 
+											rows="4"
+											className="w-full p-3 border border-gray-300 rounded-md text-sm leading-relaxed" 
+											placeholder="Ketik paragraf pembuka di sini..."
+										/>
+										<p className="text-[10px] text-gray-500 mt-1 italic">*Contoh kalimat di atas bisa diedit manual sesuai dengan kronologi kasus siswa.</p>
+									</div>
+
+									<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+										<div><label className="block text-xs font-medium text-gray-600">Durasi Percobaan</label><input type="text" name="durasiPercobaan" value={formData.durasiPercobaan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: 30 Hari / 1 Semester" required /></div>
+										<div><label className="block text-xs font-medium text-gray-600">Mulai Tanggal</label><input type="date" name="tanggalMulai" value={formData.tanggalMulai} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-xs font-medium text-gray-600">Sampai Tanggal</label><input type="date" name="tanggalSelesai" value={formData.tanggalSelesai} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+									</div>
+									<div><label className="block text-xs font-medium text-gray-600">Sanksi Akhir (Klausul Pelanggaran)</label><input type="text" name="sanksiAkhir" value={formData.sanksiAkhir} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md text-red-600 font-bold" placeholder="Dikembalikan kepada Orang Tua (Dikeluarkan)" required /></div>
+									
+									<div className="bg-purple-50 p-4 rounded-md border border-purple-100">
+										<h4 className="font-semibold text-xs text-purple-800 uppercase mb-2">Guru BK / Konselor Pendamping</h4>
+										<div className="grid grid-cols-2 gap-4">
+											<div><label className="block text-xs font-medium text-gray-600">Nama Guru BK</label><input type="text" name="namaPetugas" value={formData.namaPetugas} onChange={handleChange} className="w-full p-2 border border-purple-200 rounded-md" required /></div>
+											<div><label className="block text-xs font-medium text-gray-600">NIP Guru BK</label><input type="text" name="nipPetugas" value={formData.nipPetugas} onChange={handleChange} className="w-full p-2 border border-purple-200 rounded-md" /></div>
+										</div>
+									</div>
+									<p className="text-[10px] text-gray-500 italic">*Catatan: Kolom indikator perubahan akan dikosongkan agar ditulis tangan oleh siswa. Tanda tangan Kepala Sekolah akan mengambil data dari panel 'Pejabat Penanda Tangan' di paling bawah.</p>
+								</div>
+							)}
+							
+							{/* REFLEKSI DIRI */}
+							{formData.type === 'REFLEKSI' && (
+								<div className="space-y-4 border-t pt-4">
+									<div><AILabel label="Deskripsi Peristiwa Pelanggaran (Diisi Guru BK)" stateKey="deskripsiPeristiwa" /><textarea name="deskripsiPeristiwa" value={formData.deskripsiPeristiwa} onChange={handleChange} rows="4" className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-yellow-200 outline-none" placeholder="Tuliskan kronologi singkat pelanggaran yang dilakukan siswa..." required></textarea></div>
+									<div className="bg-orange-50 p-4 rounded-md border border-orange-100">
+										<h4 className="font-semibold text-xs text-orange-800 uppercase mb-2">Guru BK / Konselor Pendamping</h4>
+										<div className="grid grid-cols-2 gap-4">
+											<div><label className="block text-xs font-medium text-gray-600">Nama Guru BK</label><input type="text" name="namaPetugas" value={formData.namaPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" required /></div>
+											<div><label className="block text-xs font-medium text-gray-600">NIP</label><input type="text" name="nipPetugas" value={formData.nipPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" /></div>
+										</div>
+									</div>
+									<p className="text-[10px] text-gray-500 italic mt-2">*Catatan: Isian nomor 2 sampai 5 pada surat akan dikosongkan secara otomatis agar dapat ditulis tangan oleh siswa pada saat dicetak.</p>
+								</div>
+							)}
+
+                            {/* PERNYATAAN */}
+                            {formData.type === 'PERNYATAAN' && (
+                                <div>
+                                    <div className="mb-4"><AILabel label="Permasalahan / Duduk Perkara" stateKey="permasalahan" /><textarea name="permasalahan" value={formData.permasalahan} onChange={handleChange} rows="2" list="violationList" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Sehubungan dengan pelanggaran tata tertib sekolah..." /></div>
+                                    <div><AILabel label="Isi Pernyataan" stateKey="isiPernyataan" /><textarea name="isiPernyataan" value={formData.isiPernyataan} onChange={handleChange} rows="4" className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                </div>
+                            )}
+
+                            {/* PERNYATAAN SISWA (KELOMPOK / BANYAK SISWA) */}
+                            {formData.type === 'PERNYATAAN_KELOMPOK' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div className="bg-amber-50 p-4 rounded-xl border border-amber-200 mb-2">
+                                        <h3 className="font-bold text-amber-800 text-sm flex items-center gap-2 mb-1"><Users size={16}/> Surat Pernyataan Siswa (Kelompok)</h3>
+                                        <p className="text-xs text-amber-700">Gunakan form ini untuk satu kasus/kejadian yang melibatkan beberapa siswa sekaligus. Halaman 1 berisi duduk perkara & isi pernyataan yang berlaku untuk semua siswa. Halaman 2 berisi lembar tanda tangan siswa dan pihak-pihak terkait.</p>
+                                    </div>
+
+                                    <div><AILabel label="Duduk Perkara / Kronologi Kejadian" stateKey="permasalahan" /><textarea name="permasalahan" value={formData.permasalahan} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Sehubungan dengan kejadian keributan antar siswa di lingkungan sekolah pada..." /></div>
+                                    <div><AILabel label="Isi Pernyataan (Berlaku untuk Semua Siswa)" stateKey="isiPernyataan" /><textarea name="isiPernyataan" value={formData.isiPernyataan} onChange={handleChange} rows="4" className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+
+                                    {/* TABEL INPUT DINAMIS SISWA */}
+                                    <div className="border border-amber-200 rounded-md p-3 bg-white shadow-sm mt-4">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <label className="block text-sm font-bold text-gray-700 border-l-4 border-amber-500 pl-2">Daftar Siswa yang Membuat Pernyataan</label>
+                                            <button type="button" onClick={() => setFormData(prev => ({...prev, daftarSiswaPernyataan: [...(prev.daftarSiswaPernyataan || []), {nama: '', kelas: '', nisn: ''}]}))} className="bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded text-xs font-bold transition-all transform hover:scale-105 shadow-sm">+ Tambah Siswa</button>
+                                        </div>
+
+                                        <datalist id="list-semua-siswa-pernyataan">
+                                            {students.map((s, i) => (
+                                                <option key={i} value={s['Nama Lengkap']}>{s['Kelas']}</option>
+                                            ))}
+                                        </datalist>
+
+                                        {(formData.daftarSiswaPernyataan || []).map((siswa, idx) => (
+                                            <div key={idx} className="flex gap-2 mb-2 items-center bg-amber-50/30 p-2 rounded border border-amber-100">
+                                                <div className="w-6 text-center text-xs font-bold text-gray-500">{idx + 1}.</div>
+                                                <input
+                                                    type="text"
+                                                    list="list-semua-siswa-pernyataan"
+                                                    placeholder="Ketik/Pilih Nama Siswa"
+                                                    value={siswa.nama}
+                                                    onChange={(e) => {
+                                                        const selectedName = e.target.value;
+                                                        const foundStudent = students.find(s => s['Nama Lengkap'] === selectedName);
+                                                        const newList = [...formData.daftarSiswaPernyataan];
+                                                        newList[idx] = { ...newList[idx], nama: selectedName };
+                                                        if (foundStudent) {
+                                                            newList[idx].kelas = foundStudent['Kelas'];
+                                                            newList[idx].nisn = foundStudent['NISN'] || '';
+                                                        }
+                                                        setFormData({...formData, daftarSiswaPernyataan: newList});
+                                                    }}
+                                                    className="flex-1 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-amber-400 outline-none"
+                                                    required
+                                                />
+                                                <input type="text" placeholder="Kelas" value={siswa.kelas} onChange={(e) => { const newList = [...formData.daftarSiswaPernyataan]; newList[idx] = {...newList[idx], kelas: e.target.value}; setFormData({...formData, daftarSiswaPernyataan: newList}); }} className="w-20 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-amber-400 outline-none text-center bg-gray-50 font-bold text-gray-700" required />
+                                                <input type="text" placeholder="NISN" value={siswa.nisn} onChange={(e) => { const newList = [...formData.daftarSiswaPernyataan]; newList[idx] = {...newList[idx], nisn: e.target.value}; setFormData({...formData, daftarSiswaPernyataan: newList}); }} className="w-28 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-amber-400 outline-none" />
+                                                <button type="button" onClick={() => { const newList = [...formData.daftarSiswaPernyataan]; newList.splice(idx, 1); setFormData({...formData, daftarSiswaPernyataan: newList}); }} className="bg-red-50 hover:bg-red-500 hover:text-white text-red-500 p-2 rounded transition-colors"><Trash2 size={16}/></button>
+                                            </div>
+                                        ))}
+                                        {(!formData.daftarSiswaPernyataan || formData.daftarSiswaPernyataan.length === 0) && <div className="text-center text-sm text-gray-400 py-6 italic border-2 border-dashed border-gray-200 rounded-lg">Silakan klik tombol "+ Tambah Siswa" untuk memasukkan siswa yang terlibat.</div>}
+                                    </div>
+
+                                    {/* TABEL INPUT DINAMIS PIHAK TERKAIT (BEBAS) */}
+                                    <div className="border border-slate-200 rounded-md p-3 bg-white shadow-sm mt-4">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <label className="block text-sm font-bold text-gray-700 border-l-4 border-slate-500 pl-2">Pihak-Pihak Terkait yang Turut Menandatangani (Bebas)</label>
+                                            <button type="button" onClick={() => setFormData(prev => ({...prev, daftarPihakPernyataan: [...(prev.daftarPihakPernyataan || []), {nama: '', jabatan: '', nip: ''}]}))} className="bg-slate-600 hover:bg-slate-700 text-white px-3 py-1.5 rounded text-xs font-bold transition-all transform hover:scale-105 shadow-sm">+ Tambah Pihak</button>
+                                        </div>
+                                        <p className="text-xs text-gray-400 mb-3 italic">Contoh: Orang Tua/Wali per siswa, Wali Kelas, Guru BK, Kepala Sekolah, atau pihak lain sesuai kebutuhan kasus.</p>
+                                        {(formData.daftarPihakPernyataan || []).map((pihak, idx) => (
+                                            <div key={idx} className="flex gap-2 mb-2 items-center bg-slate-50/50 p-2 rounded border border-slate-100">
+                                                <div className="w-6 text-center text-xs font-bold text-gray-500">{idx + 1}.</div>
+                                                <input type="text" placeholder="Nama Lengkap" value={pihak.nama} onChange={(e) => { const newList = [...formData.daftarPihakPernyataan]; newList[idx] = {...newList[idx], nama: e.target.value}; setFormData({...formData, daftarPihakPernyataan: newList}); }} className="flex-1 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-slate-400 outline-none" required />
+                                                <input type="text" placeholder="Jabatan / Peran (Cth: Orang Tua Ananda X, Wali Kelas, Kepala Sekolah)" value={pihak.jabatan} onChange={(e) => { const newList = [...formData.daftarPihakPernyataan]; newList[idx] = {...newList[idx], jabatan: e.target.value}; setFormData({...formData, daftarPihakPernyataan: newList}); }} className="flex-[2] p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-slate-400 outline-none" required />
+                                                <input type="text" placeholder="NIP (Jika ada)" value={pihak.nip || ''} onChange={(e) => { const newList = [...formData.daftarPihakPernyataan]; newList[idx] = {...newList[idx], nip: e.target.value}; setFormData({...formData, daftarPihakPernyataan: newList}); }} className="w-36 p-2 border border-gray-300 rounded text-sm focus:ring-1 focus:ring-slate-400 outline-none" />
+                                                <button type="button" onClick={() => { const newList = [...formData.daftarPihakPernyataan]; newList.splice(idx, 1); setFormData({...formData, daftarPihakPernyataan: newList}); }} className="bg-red-50 hover:bg-red-500 hover:text-white text-red-500 p-2 rounded transition-colors"><Trash2 size={16}/></button>
+                                            </div>
+                                        ))}
+                                        {(!formData.daftarPihakPernyataan || formData.daftarPihakPernyataan.length === 0) && <div className="text-center text-sm text-gray-400 py-6 italic border-2 border-dashed border-gray-200 rounded-lg">Silakan klik tombol "+ Tambah Pihak" untuk menambahkan penandatangan.</div>}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* UNDANGAN */}
+                            {formData.type === 'UNDANGAN' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Lampiran</label><input type="text" name="lampiran" value={formData.lampiran} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" /></div>
+                                        <div className="col-span-2"><label className="block text-sm font-medium text-gray-700">Perihal</label><input type="text" name="perihal" value={formData.perihal} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" /></div>
+                                        
+                                        {/* KOLOM TANGGAL PINTAR (DATE PICKER TO TEXT) */}
+                                        <div>
+                                            <label className="block text-sm font-medium text-gray-700 mb-1">Hari/Tanggal Acara</label>
+                                            <div className="flex shadow-sm">
+                                                {/* Pembungkus Ikon yang presisi */}
+                                                <div className="relative flex items-center justify-center bg-blue-50 hover:bg-blue-100 border border-r-0 border-gray-300 rounded-l-md px-4 text-blue-600 transition-colors cursor-pointer overflow-hidden">
+                                                    
+                                                    {/* Ikon dibuat tembus klik dengan pointer-events-none */}
+                                                    <Calendar size={18} className="pointer-events-none" />
+                                                    
+                                                    {/* Kalender Transparan dipaksa ke depan dengan z-50 */}
+                                                    <input 
+                                                        type="date" 
+                                                        onChange={(e) => { 
+                                                            if(!e.target.value) return; 
+                                                            const d = new Date(e.target.value); 
+                                                            const f = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); 
+                                                            setFormData(prev => ({...prev, hariTanggalAcara: f})); 
+                                                        }} 
+                                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50" 
+                                                        title="Pilih Kalender" 
+                                                    />
+                                                </div>
+                                                <input 
+                                                    type="text" 
+                                                    name="hariTanggalAcara" 
+                                                    value={formData.hariTanggalAcara} 
+                                                    onChange={handleChange} 
+                                                    className="w-full p-2 border border-gray-300 rounded-r-md outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-slate-700" 
+                                                    placeholder="Pilih dari kalender 👈 atau ketik manual..." 
+                                                    required 
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <div><label className="block text-sm font-medium text-gray-700">Waktu Acara</label><input type="text" name="waktuAcara" value={formData.waktuAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="09.00 WITA - Selesai" required /></div>
+                                        <div className="col-span-2"><label className="block text-sm font-medium text-gray-700">Tempat Acara</label><input type="text" name="tempatAcara" value={formData.tempatAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Ruang Guru" required /></div>
+                                    </div>
+                                    <div><AILabel label="Keperluan" stateKey="keperluan" /><textarea name="keperluan" value={formData.keperluan} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" required></textarea></div>
+                                    <div className="bg-gray-100 p-4 rounded-md"><h4 className="font-semibold text-xs uppercase mb-2">Data Wali Kelas (Otomatis jika data kelas tersedia)</h4><div className="grid grid-cols-2 gap-4"><div><label className="block text-xs font-medium text-gray-600">Nama Wali Kelas</label><input type="text" name="namaWaliKelas" value={formData.namaWaliKelas} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" /></div><div><label className="block text-xs font-medium text-gray-600">NIP Wali Kelas</label><input type="text" name="nipWaliKelas" value={formData.nipWaliKelas} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" /></div></div></div>
+                                </div>
+                            )}
+
+                            {/* KONTRAK */}
+                            {formData.type === 'KONTRAK' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Tanggal Kontrak</label><input type="date" name="tanggalKontrak" value={formData.tanggalKontrak} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Tanggal Tinjauan</label><input type="date" name="tanggalTinjauan" value={formData.tanggalTinjauan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Status Kontrak</label><select name="statusKontrak" value={formData.statusKontrak} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md"><option value="Aktif">Aktif</option><option value="Selesai">Selesai</option><option value="Dibatalkan">Dibatalkan</option></select></div>
+                                    </div>
+                                    <div><AILabel label="Deskripsi Perilaku" stateKey="deskripsiPerilaku" /><textarea name="deskripsiPerilaku" value={formData.deskripsiPerilaku} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Perilaku yang ingin diubah..."></textarea></div>
+                                    <div><AILabel label="Tujuan Perubahan" stateKey="tujuanPerubahan" /><textarea name="tujuanPerubahan" value={formData.tujuanPerubahan} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Target perilaku baru..."></textarea></div>
+                                    <div><AILabel label="Rencana Tindakan Siswa" stateKey="rencanaTindakan" /><textarea name="rencanaTindakan" value={formData.rencanaTindakan} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Apa yang akan dilakukan siswa..."></textarea></div>
+                                    <div><AILabel label="Konsekuensi (Positif/Negatif)" stateKey="konsekuensi" /><textarea name="konsekuensi" value={formData.konsekuensi} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Hadiah jika berhasil / Sanksi jika gagal..."></textarea></div>
+                                </div>
+                            )}
+							
+							{/* SURAT KETERANGAN AKTIF SEKOLAH */}
+							{formData.type === 'SK_AKTIF' && (
+								<div className="space-y-4 border-t pt-4">
+									<div className="grid grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Tempat, Tgl Lahir Siswa</label><input type="text" name="tempatTglLahir" value={formData.tempatTglLahir} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Bone, 21 Maret 2010" required /></div>
+									</div>
+									<div className="grid grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Tahun Pelajaran</label><input type="text" name="tahunPelajaran" value={formData.tahunPelajaran} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="2026/2027" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Semester</label><select name="semesterAktif" value={formData.semesterAktif} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md"><option value="Ganjil">Ganjil</option><option value="Genap">Genap</option></select></div>
+									</div>
+									<div><AILabel label="Keperluan Surat" stateKey="keperluan" /><textarea name="keperluan" value={formData.keperluan} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Syarat pengurusan Tunjangan Gaji Orang Tua / Beasiswa PIP" required></textarea></div>
+
+									<div className="bg-cyan-50 p-4 rounded-xl border border-cyan-200 mt-4">
+										<h4 className="font-bold text-xs text-cyan-800 uppercase mb-3 flex items-center gap-2"><Users size={16}/> Data Orang Tua / Wali</h4>
+										<div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+											<div><label className="block text-xs font-medium text-gray-600">Nama Orang Tua</label><input type="text" name="namaOrangTua" value={formData.namaOrangTua} onChange={handleChange} className="w-full p-2 border border-cyan-200 rounded-md" required /></div>
+											<div><label className="block text-xs font-medium text-gray-600">Pekerjaan</label><input type="text" name="pekerjaanOrangTua" value={formData.pekerjaanOrangTua} onChange={handleChange} className="w-full p-2 border border-cyan-200 rounded-md" placeholder="PNS / TNI / Wiraswasta" required /></div>
+										</div>
+										<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+											<div><label className="block text-xs font-medium text-gray-600">NIP / NRP / NIK (Jika ada)</label><input type="text" name="nipOrangTua" value={formData.nipOrangTua} onChange={handleChange} className="w-full p-2 border border-cyan-200 rounded-md" placeholder="Strip (-) jika tidak ada" /></div>
+											<div><label className="block text-xs font-medium text-gray-600">Pangkat / Golongan</label><input type="text" name="pangkatOrangTua" value={formData.pangkatOrangTua} onChange={handleChange} className="w-full p-2 border border-cyan-200 rounded-md" placeholder="Strip (-) jika tidak ada" /></div>
+											<div><label className="block text-xs font-medium text-gray-600">Instansi / Kantor</label><input type="text" name="instansiOrangTua" value={formData.instansiOrangTua} onChange={handleChange} className="w-full p-2 border border-cyan-200 rounded-md" placeholder="Strip (-) jika tidak ada" /></div>
+										</div>
+									</div>
+								</div>
+							)}
+														
+							{/* SURAT TUGAS GURU / PEGAWAI */}
+							{formData.type === 'SURAT_TUGAS_GURU' && (
+								<div className="space-y-4 border-t pt-4">
+									<div className="grid grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Beban Biaya</label><input type="text" name="bebanBiaya" value={formData.bebanBiaya} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Dana BOS SMPN 16 Makassar" required /></div>
+									</div>
+									<div><AILabel label="Dasar Penugasan / Menindaklanjuti Surat" stateKey="dasarTugas" /><textarea name="dasarTugas" value={formData.dasarTugas} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Surat Undangan Dinas Pendidikan Kota Makassar Nomor: 123/Disdik..." required></textarea></div>
+									
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Hari/Tanggal Kegiatan</label>
+											<div className="flex shadow-sm">
+												<div className="relative flex items-center justify-center bg-blue-50 border border-r-0 border-gray-300 rounded-l-md px-4 text-blue-600 overflow-hidden cursor-pointer">
+													<Calendar size={18} className="pointer-events-none" />
+													<input type="date" onChange={(e) => { if(e.target.value){ setFormData(prev => ({...prev, hariTanggalAcara: formatDate(e.target.value)})); } }} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50"/>
+												</div>
+												<input type="text" name="hariTanggalAcara" value={formData.hariTanggalAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-r-md outline-none" placeholder="Pilih dari kalender atau ketik manual..." required />
+											</div>
+										</div>
+										<div><label className="block text-sm font-medium text-gray-700">Waktu (Jam)</label><input type="text" name="waktuAcara" value={formData.waktuAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="08.00 WITA - Selesai" required /></div>
+									</div>
+									<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+										<div className="md:col-span-2"><label className="block text-sm font-medium text-gray-700">Nama Kegiatan</label><input type="text" name="namaKegiatan" value={formData.namaKegiatan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Bimtek Implementasi Kurikulum" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Tempat Acara</label><input type="text" name="tempatAcara" value={formData.tempatAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Hotel Claro Makassar" required /></div>
+									</div>
+									<div><label className="block text-sm font-medium text-gray-700">Tugas Sebagai (Peran)</label><input type="text" name="peranTugas" value={formData.peranTugas} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Peserta / Pendamping / Narasumber" required /></div>
+
+									<div className="bg-teal-50 p-4 rounded-xl border border-teal-200 mt-2">
+										<div className="flex justify-between items-center mb-3">
+											<h4 className="font-bold text-xs text-teal-800 uppercase flex items-center gap-2"><Users size={16}/> Daftar Pegawai / Guru yang Ditugaskan</h4>
+											<button type="button" onClick={handleAddPegawai} className="text-[10px] font-bold bg-teal-600 text-white px-3 py-1.5 rounded-lg shadow-sm hover:bg-teal-700 transition-all">+ Tambah Pegawai</button>
+										</div>
+										{(formData.daftarPegawai || []).map((p, index) => (
+											<div key={index} className="flex flex-col md:flex-row gap-2 mb-3 md:mb-2 items-end border-b border-teal-100 pb-3 md:border-0 md:pb-0">
+												<div className="w-full md:flex-1"><label className="block text-[10px] font-medium text-gray-600 mb-1">Nama & Gelar</label><input type="text" value={p.nama} onChange={(e) => handleChangePegawai(index, 'nama', e.target.value)} className="w-full p-2 text-sm border border-teal-200 rounded-md" placeholder="Nama..." required /></div>
+												<div className="w-full md:w-1/4"><label className="block text-[10px] font-medium text-gray-600 mb-1">NIP/NIPPPK</label><input type="text" value={p.nip} onChange={(e) => handleChangePegawai(index, 'nip', e.target.value)} className="w-full p-2 text-sm border border-teal-200 rounded-md" placeholder="NIP / Strip (-)" required /></div>
+												<div className="w-full md:w-1/3"><label className="block text-[10px] font-medium text-gray-600 mb-1">Jabatan</label><input type="text" value={p.jabatan} onChange={(e) => handleChangePegawai(index, 'jabatan', e.target.value)} className="w-full p-2 text-sm border border-teal-200 rounded-md" placeholder="Jabatan..." required /></div>
+												<button type="button" onClick={() => handleRemovePegawai(index)} className="bg-red-50 text-red-500 p-2 border border-red-100 rounded-md hover:bg-red-100 hover:text-red-700 md:mb-[1px] w-full md:w-auto flex justify-center"><Trash2 size={18}/></button>
+											</div>
+										))}
+									</div>
+								</div>
+							)}
+
+                            {/* TUGAS HOMEVISIT */}
+                            {formData.type === 'TUGAS_HOMEVISIT' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div><label className="block text-sm font-medium text-gray-700">Nomor Surat Tugas</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                    <div className="bg-orange-50 p-4 rounded-xl border border-orange-200 mt-2 mb-4">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <h4 className="font-bold text-xs text-orange-800 uppercase flex items-center gap-2"><Users size={16}/> Tim Home Visit yang Ditugaskan</h4>
+                                            <button type="button" onClick={handleAddPegawai} className="text-[10px] font-bold bg-orange-600 text-white px-3 py-1.5 rounded-lg shadow-sm hover:bg-orange-700 transition-all">+ Tambah Petugas</button>
+                                        </div>
+                                        {(formData.daftarPegawai || []).map((p, index) => (
+                                            <div key={index} className="flex flex-col md:flex-row gap-2 mb-3 md:mb-2 items-end border-b border-orange-100 pb-3 md:border-0 md:pb-0">
+                                                <div className="w-full md:flex-1"><label className="block text-[10px] font-medium text-gray-600 mb-1">Nama Petugas</label><input type="text" value={p.nama} onChange={(e) => handleChangePegawai(index, 'nama', e.target.value)} className="w-full p-2 text-sm border border-orange-200 rounded-md" placeholder="Nama & Gelar..." required /></div>
+                                                <div className="w-full md:w-1/4"><label className="block text-[10px] font-medium text-gray-600 mb-1">NIP/NIPPPK</label><input type="text" value={p.nip} onChange={(e) => handleChangePegawai(index, 'nip', e.target.value)} className="w-full p-2 text-sm border border-orange-200 rounded-md" placeholder="NIP / Strip (-)" required /></div>
+                                                <div className="w-full md:w-1/3"><label className="block text-[10px] font-medium text-gray-600 mb-1">Unsur / Jabatan</label><input type="text" value={p.jabatan} onChange={(e) => handleChangePegawai(index, 'jabatan', e.target.value)} className="w-full p-2 text-sm border border-orange-200 rounded-md" placeholder="Cth: Guru BK / Wali Kelas" required /></div>
+                                                <button type="button" onClick={() => handleRemovePegawai(index)} className="bg-red-50 text-red-500 p-2 border border-red-100 rounded-md hover:bg-red-100 hover:text-red-700 md:mb-[1px] w-full md:w-auto flex justify-center"><Trash2 size={18}/></button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Hari/Tanggal Kunjungan</label>
+											<div className="flex shadow-sm">
+												<div className="relative flex items-center justify-center bg-blue-50 hover:bg-blue-100 border border-r-0 border-gray-300 rounded-l-md px-4 text-blue-600 transition-colors cursor-pointer overflow-hidden">
+													<Calendar size={18} className="pointer-events-none" />
+													<input 
+														type="date" 
+														onChange={(e) => { 
+															if(!e.target.value) return; 
+															const d = new Date(e.target.value); 
+															const f = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); 
+															setFormData(prev => ({...prev, hariTanggalAcara: f})); 
+														}} 
+														className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50" 
+														title="Pilih Kalender" 
+													/>
+												</div>
+												<input 
+													type="text" 
+													name="hariTanggalAcara" 
+													value={formData.hariTanggalAcara} 
+													onChange={handleChange} 
+													className="w-full p-2 border border-gray-300 rounded-r-md outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-slate-700" 
+													placeholder="Pilih kalender 👈 atau ketik..." 
+													required 
+												/>
+											</div>
+										</div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Waktu (Jam)</label><input type="text" name="waktuAcara" value={formData.waktuAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="09.00 - 11.00 WITA" required /></div>
+                                    </div>
+                                    <div><AILabel label="Tujuan/Keperluan" stateKey="keperluan" /><textarea name="keperluan" value={formData.keperluan} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Melakukan kunjungan rumah untuk..." required></textarea></div>
+                                </div>
+                            )}
+
+                            {/* LAPORAN HOME VISIT */}
+                            {formData.type === 'LAPORAN_HOMEVISIT' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Hari/Tanggal Kunjungan</label>
+											<div className="flex shadow-sm">
+												<div className="relative flex items-center justify-center bg-blue-50 hover:bg-blue-100 border border-r-0 border-gray-300 rounded-l-md px-4 text-blue-600 transition-colors cursor-pointer overflow-hidden">
+													<Calendar size={18} className="pointer-events-none" />
+													<input 
+														type="date" 
+														onChange={(e) => { 
+															if(!e.target.value) return; 
+															const d = new Date(e.target.value); 
+															const f = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); 
+															setFormData(prev => ({...prev, hariTanggalAcara: f})); 
+														}} 
+														className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50" 
+														title="Pilih Kalender" 
+													/>
+												</div>
+												<input 
+													type="text" 
+													name="hariTanggalAcara" 
+													value={formData.hariTanggalAcara} 
+													onChange={handleChange} 
+													className="w-full p-2 border border-gray-300 rounded-r-md outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-slate-700" 
+													placeholder="Pilih kalender 👈 atau ketik..." 
+												/>
+											</div>
+										</div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Waktu</label><input type="text" name="waktuAcara" value={formData.waktuAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="10.00 WITA" /></div>
+                                    </div>
+                                    <div className="bg-gray-100 p-4 rounded-md">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <h4 className="font-semibold text-xs text-gray-600 uppercase">Pihak yang Ditemui</h4>
+                                            <button type="button" onClick={handleAddPihakDitemui} className="text-[11px] font-bold bg-cyan-600 text-white px-3 py-1.5 rounded-lg hover:bg-cyan-700 transition-all">+ Tambah Pihak</button>
+                                        </div>
+                                        {(formData.daftarPihakDitemui || []).map((p, index) => (
+                                            <div key={index} className="flex gap-2 items-end mb-2 relative">
+                                                <div className="flex-1">
+                                                    <label className="block text-xs font-medium text-gray-600 mb-1">Nama Pihak #{index + 1}</label>
+                                                    <input type="text" value={p.nama} onChange={(e) => handleChangePihakDitemui(index, 'nama', e.target.value)} className="w-full p-2 border border-gray-300 rounded-md text-sm" placeholder="Nama lengkap..." />
+                                                </div>
+                                                <div className="w-44">
+                                                    <label className="block text-xs font-medium text-gray-600 mb-1">Status Hubungan</label>
+                                                    <select value={p.status} onChange={(e) => handleChangePihakDitemui(index, 'status', e.target.value)} className="w-full p-2 border border-gray-300 rounded-md text-sm">
+                                                        <option value="Orang Tua">Orang Tua</option>
+                                                        <option value="Ayah">Ayah</option>
+                                                        <option value="Ibu">Ibu</option>
+                                                        <option value="Suami/Istri">Kakek</option>
+                                                        <option value="Kakak">Kakak</option>
+                                                        <option value="Adik">Adik</option>
+                                                        <option value="Kakek/Nenek">Nenek</option>
+                                                        <option value="Paman">Paman</option>
+                                                        <option value="Bibi">Bibi</option>
+                                                        <option value="Wali">Tante</option>
+														<option value="Wali">Om</option>
+                                                        <option value="Tetangga">Tetangga</option>
+                                                        <option value="Lainnya">Lainnya</option>
+                                                    </select>
+                                                </div>
+                                                {(formData.daftarPihakDitemui || []).length > 1 && (
+                                                    <button type="button" onClick={() => handleRemovePihakDitemui(index)} className="bg-red-50 text-red-500 p-2 border border-red-100 rounded-md hover:bg-red-100 mb-[1px]"><Trash2 size={16}/></button>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div><AILabel label="Gambaran Masalah" stateKey="gambaranMasalah" /><textarea name="gambaranMasalah" value={formData.gambaranMasalah} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Deskripsi kondisi siswa/rumah..."></textarea></div>
+                                    <div><AILabel label="Hasil Pembicaraan" stateKey="hasilPembicaraan" /><textarea name="hasilPembicaraan" value={formData.hasilPembicaraan} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Tanggapan orang tua..."></textarea></div>
+                                    <div><AILabel label="Rencana Tindak Lanjut (Kesepakatan)" stateKey="tindakLanjut" /><textarea name="tindakLanjut" value={formData.tindakLanjut} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Apa yang akan dilakukan selanjutnya..."></textarea></div>
+                                    <div className="bg-orange-50 p-4 rounded-xl border border-orange-200 mt-2 mb-4">
+                                        <h4 className="font-semibold text-xs text-orange-800 uppercase mb-3">Pelapor Utama (Guru BK)</h4>
+                                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                                            <div><label className="block text-[10px] font-medium text-gray-600 mb-1">Nama Guru BK</label><input type="text" name="namaPetugas" value={formData.namaPetugas} onChange={handleChange} className="w-full p-2 text-sm border border-orange-200 rounded-md" required /></div>
+                                            <div><label className="block text-[10px] font-medium text-gray-600 mb-1">NIP</label><input type="text" name="nipPetugas" value={formData.nipPetugas} onChange={handleChange} className="w-full p-2 text-sm border border-orange-200 rounded-md" /></div>
+                                        </div>
+                                        
+                                        <div className="flex justify-between items-center mb-3 border-t border-orange-200 pt-3">
+                                            <h4 className="font-bold text-xs text-orange-800 uppercase flex items-center gap-2"><Users size={16}/> Tim Pendamping (Opsional)</h4>
+                                            <button type="button" onClick={handleAddPegawai} className="text-[10px] font-bold bg-orange-600 text-white px-3 py-1.5 rounded-lg shadow-sm hover:bg-orange-700 transition-all">+ Tambah Rekan</button>
+                                        </div>
+                                        <p className="text-[10px] text-orange-600 mb-3 italic">*Siswa, Wali, dan Guru BK otomatis masuk ke Lampiran Daftar Hadir. Tambahkan nama guru lain (Misal: Wali Kelas) di sini jika ada.</p>
+                                        {(formData.daftarPegawai || []).map((p, index) => (
+                                            <div key={index} className="flex flex-col md:flex-row gap-2 mb-3 md:mb-2 items-end border-b border-orange-100 pb-3 md:border-0 md:pb-0">
+                                                <div className="w-full md:flex-1"><label className="block text-[10px] font-medium text-gray-600 mb-1">Nama Pendamping</label><input type="text" value={p.nama} onChange={(e) => handleChangePegawai(index, 'nama', e.target.value)} className="w-full p-2 text-sm border border-orange-200 rounded-md" placeholder="Nama & Gelar..." required /></div>
+                                                <div className="w-full md:w-1/3"><label className="block text-[10px] font-medium text-gray-600 mb-1">Unsur / Jabatan</label><input type="text" value={p.jabatan} onChange={(e) => handleChangePegawai(index, 'jabatan', e.target.value)} className="w-full p-2 text-sm border border-orange-200 rounded-md" placeholder="Cth: Wali Kelas / Kesiswaan" required /></div>
+                                                <button type="button" onClick={() => handleRemovePegawai(index)} className="bg-red-50 text-red-500 p-2 border border-red-100 rounded-md hover:bg-red-100 hover:text-red-700 md:mb-[1px] w-full md:w-auto flex justify-center"><Trash2 size={18}/></button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {/* KONFERENSI KASUS */}
+							{formData.type === 'KONFERENSI_KASUS' && (
+								<div className="space-y-4 border-t pt-4">
+									<div className="grid grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Tempat</label><input type="text" name="tempatAcara" value={formData.tempatAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+									</div>
+									<div className="grid grid-cols-2 gap-4">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Hari/Tanggal Konferensi</label>
+											<div className="flex shadow-sm">
+												<div className="relative flex items-center justify-center bg-blue-50 hover:bg-blue-100 border border-r-0 border-gray-300 rounded-l-md px-4 text-blue-600 transition-colors cursor-pointer overflow-hidden">
+													<Calendar size={18} className="pointer-events-none" />
+													<input 
+														type="date" 
+														onChange={(e) => { 
+															if(!e.target.value) return; 
+															const d = new Date(e.target.value); 
+															const f = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); 
+															setFormData(prev => ({...prev, hariTanggalAcara: f})); 
+														}} 
+														className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50" 
+														title="Pilih Kalender" 
+													/>
+												</div>
+												<input 
+													type="text" 
+													name="hariTanggalAcara" 
+													value={formData.hariTanggalAcara} 
+													onChange={handleChange} 
+													className="w-full p-2 border border-gray-300 rounded-r-md outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-slate-700" 
+													placeholder="Pilih kalender 👈 atau ketik manual..." 
+													required 
+												/>
+											</div>
+										</div>
+										<div><label className="block text-sm font-medium text-gray-700">Waktu</label><input type="text" name="waktuAcara" value={formData.waktuAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="09.00 WITA - Selesai" required /></div>
+									</div>
+									<div><AILabel label="Gambaran Masalah / Topik Bahasan" stateKey="permasalahan" /><textarea name="permasalahan" value={formData.permasalahan} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" required></textarea></div>
+									<div><AILabel label="Hasil Konferensi / Kesepakatan" stateKey="hasilKonferensi" /><textarea name="hasilKonferensi" value={formData.hasilKonferensi} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" required></textarea></div>
+
+									<div className="bg-indigo-50 p-4 rounded-md border border-indigo-100">
+										<div className="flex justify-between items-center mb-3">
+											<h4 className="font-semibold text-xs text-indigo-800 uppercase">Daftar Hadir (Lampiran)</h4>
+											<button type="button" onClick={handleAddPeserta} className="text-xs bg-indigo-600 text-white px-2 py-1 rounded hover:bg-indigo-700">+ Tambah Peserta</button>
+										</div>
+										<p className="text-[10px] text-indigo-600 mb-2 italic">*Siswa, Ortu, BK, & Kepsek sudah otomatis masuk. Masukkan peserta tambahan di sini (Wali kelas, Waka Kesiswaan, dll).</p>
+										{(formData.pesertaKonferensi || []).map((p, index) => (
+											<div key={index} className="flex gap-2 mb-2 items-end">
+												<div className="flex-1"><label className="block text-[10px] text-gray-600">Nama Lengkap</label><input type="text" value={p.nama} onChange={(e) => handleChangePeserta(index, 'nama', e.target.value)} className="w-full p-1.5 text-sm border rounded" placeholder="Contoh: Budi Santoso, S.Pd" /></div>
+												<div className="flex-1"><label className="block text-[10px] text-gray-600">Unsur/Jabatan</label><input type="text" value={p.unsur} onChange={(e) => handleChangePeserta(index, 'unsur', e.target.value)} className="w-full p-1.5 text-sm border rounded" placeholder="Wali Kelas" /></div>
+												<button type="button" onClick={() => handleRemovePeserta(index)} className="bg-red-100 text-red-600 p-1.5 rounded hover:bg-red-200 mb-[1px]"><Trash2 size={16}/></button>
+											</div>
+										))}
+									</div>
+
+									<div className="bg-orange-50 p-4 rounded-md border border-orange-100">
+										<h4 className="font-semibold text-xs text-orange-800 uppercase mb-2">Guru BK / Konselor</h4>
+										<div className="grid grid-cols-2 gap-4">
+											<div><label className="block text-xs font-medium text-gray-600">Nama Guru BK</label><input type="text" name="namaPetugas" value={formData.namaPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" required /></div>
+											<div><label className="block text-xs font-medium text-gray-600">NIP</label><input type="text" name="nipPetugas" value={formData.nipPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" /></div>
+										</div>
+									</div>
+								</div>
+							)}
+
+                            {/* ALIH TANGAN KASUS */}
+                            {formData.type === 'ALIH_KASUS' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                    <div><label className="block text-sm font-medium text-gray-700">Pihak Tujuan (Yth...)</label><input type="text" name="pihakTujuan" value={formData.pihakTujuan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Kepala Puskesmas / Psikolog / Kapolsek..." required /></div>
+                                    <div><AILabel label="Rincian Masalah / Gejala" stateKey="rincianMasalah" /><textarea name="rincianMasalah" value={formData.rincianMasalah} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Gejala yang tampak pada siswa..."></textarea></div>
+                                    <div><AILabel label="Riwayat Penanganan Sebelumnya" stateKey="riwayatPenanganan" /><textarea name="riwayatPenanganan" value={formData.riwayatPenanganan} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Layanan BK yang sudah diberikan..."></textarea></div>
+                                    <div className="bg-orange-50 p-4 rounded-md border border-orange-100">
+                                        <h4 className="font-semibold text-xs text-orange-800 uppercase mb-2">Konselor / Guru BK</h4>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div><label className="block text-xs font-medium text-gray-600">Nama Guru BK</label><input type="text" name="namaPetugas" value={formData.namaPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" required /></div>
+                                            <div><label className="block text-xs font-medium text-gray-600">NIP</label><input type="text" name="nipPetugas" value={formData.nipPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" /></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+							
+                            {/* ADVOKASI */}
+							{formData.type === 'ADVOKASI' && (
+								<div className="space-y-4 border-t pt-4">
+									<div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Nama Pihak Terkait</label><input type="text" name="pihakTerkait" value={formData.pihakTerkait} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Budi Santoso" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Sebagai (Jabatan)</label><input type="text" name="statusPihakTerkait" value={formData.statusPihakTerkait} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Guru Matematika" required /></div>
+									</div>
+									<div><AILabel label="Latar Belakang Masalah" stateKey="latarBelakang" /><textarea name="latarBelakang" value={formData.latarBelakang} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Jelaskan masalah atau hak siswa yang terancam..." required></textarea></div>
+									<div><AILabel label="Tujuan Advokasi" stateKey="tujuanAdvokasi" /><textarea name="tujuanAdvokasi" value={formData.tujuanAdvokasi} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Apa yang ingin dicapai (misal: keringanan SPP, izin ujian)..." required></textarea></div>
+									<div><AILabel label="Hasil / Keputusan" stateKey="hasilAdvokasi" /><textarea name="hasilAdvokasi" value={formData.hasilAdvokasi} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Hasil kesepakatan setelah negosiasi..." required></textarea></div>
+									
+									<div className="bg-orange-50 p-4 rounded-md border border-orange-100">
+										<h4 className="font-semibold text-xs text-orange-800 uppercase mb-2">Pelaksana Advokasi (Guru BK)</h4>
+										<div className="grid grid-cols-2 gap-4">
+											<div><label className="block text-xs font-medium text-gray-600">Nama Guru BK</label><input type="text" name="namaPetugas" value={formData.namaPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" required /></div>
+											<div><label className="block text-xs font-medium text-gray-600">NIP</label><input type="text" name="nipPetugas" value={formData.nipPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" /></div>
+										</div>
+									</div>
+								</div>
+							)}
+							
+                            {/* KONSELING KELOMPOK */}
+							{formData.type === 'KONSELING_KELOMPOK' && (
+								<div className="space-y-4 border-t pt-4">
+									<div className="grid grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Tempat Konseling</label><input type="text" name="tempatAcara" value={formData.tempatAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Ruang Konseling Kelompok" required /></div>
+									</div>
+									<div className="grid grid-cols-2 gap-4">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Hari/Tanggal</label>
+											<div className="flex shadow-sm">
+												<div className="relative flex items-center justify-center bg-blue-50 hover:bg-blue-100 border border-r-0 border-gray-300 rounded-l-md px-4 text-blue-600 transition-colors cursor-pointer overflow-hidden">
+													<Calendar size={18} className="pointer-events-none" />
+													<input 
+														type="date" 
+														onChange={(e) => { 
+															if(!e.target.value) return; 
+															const d = new Date(e.target.value); 
+															const f = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); 
+															setFormData(prev => ({...prev, hariTanggalAcara: f})); 
+														}} 
+														className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50" 
+														title="Pilih Kalender" 
+													/>
+												</div>
+												<input 
+													type="text" 
+													name="hariTanggalAcara" 
+													value={formData.hariTanggalAcara} 
+													onChange={handleChange} 
+													className="w-full p-2 border border-gray-300 rounded-r-md outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-slate-700" 
+													placeholder="Pilih kalender 👈 atau ketik manual..." 
+													required 
+												/>
+											</div>
+										</div>
+										<div><label className="block text-sm font-medium text-gray-700">Waktu Pelaksanaan</label><input type="text" name="waktuAcara" value={formData.waktuAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="09.00 - Selesai" required /></div>
+									</div>
+									
+									<div><label className="block text-sm font-medium text-gray-700">Pendekatan / Teknik Konseling (Opsional)</label><input type="text" name="teknikKonseling" value={formData.teknikKonseling} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Realita / CBT / Client-Centered" /></div>
+									<div><AILabel label="Fokus Masalah" stateKey="fokusMasalah" /><textarea name="fokusMasalah" value={formData.fokusMasalah} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Masalah utama siapa yang disepakati untuk dibahas..." required></textarea></div>
+									<div><AILabel label="Dinamika / Jalannya Konseling" stateKey="dinamikaKonseling" /><textarea name="dinamikaKonseling" value={formData.dinamikaKonseling} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Bagaimana respon anggota, apakah terbuka, menangis, dll..." required></textarea></div>
+									<div><AILabel label="Hasil & Evaluasi Laiseg" stateKey="evaluasiKonseling" /><textarea name="evaluasiKonseling" value={formData.evaluasiKonseling} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Perasaan klien setelah sesi, insight yang didapat..." required></textarea></div>
+									<div><AILabel label="Rencana Tindak Lanjut" stateKey="tindakLanjutKonseling" /><textarea name="tindakLanjutKonseling" value={formData.tindakLanjutKonseling} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Perlu sesi ke-2 atau konseling individu?" required></textarea></div>
+
+									<div className="bg-violet-50 p-4 rounded-md border border-violet-100">
+										<div className="flex justify-between items-center mb-3">
+											<h4 className="font-semibold text-xs text-violet-800 uppercase">Daftar Klien (Anggota Kelompok)</h4>
+											<button type="button" onClick={handleAddKlien} className="text-xs bg-violet-600 text-white px-2 py-1 rounded hover:bg-violet-700">+ Tambah Klien</button>
+										</div>
+										{(formData.klienKonseling || []).map((p, index) => (
+											<div key={index} className="flex gap-2 mb-2 items-end">
+												<div className="flex-1 relative">
+													<label className="block text-[10px] text-gray-600">Nama Lengkap Klien</label>
+													<input type="text" value={p.nama} onChange={(e) => handleChangeKlien(index, e.target.value)} className="w-full p-1.5 text-sm border rounded focus:ring-2 focus:ring-violet-200 outline-none" placeholder="Cari nama siswa..." required autoComplete="off"/>
+													{activeKlienIndex === index && (
+														<div className="autocomplete-items shadow-xl border border-gray-200">
+															{filteredStudents.map((s, idx) => (
+																<div key={idx} onClick={() => handleSelectKlien(s, index)}>
+																	<strong>{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+																</div>
+															))}
+															{filteredStudents.length === 0 && <div className="p-2 text-gray-400 italic text-xs">Klien tidak ditemukan</div>}
+														</div>
+													)}
+												</div>
+												<div className="w-1/3"><label className="block text-[10px] text-gray-600">Kelas</label><input type="text" value={p.kelas} onChange={(e) => { const newKlien = [...(formData.klienKonseling || [])]; newKlien[index].kelas = e.target.value; setFormData(prev => ({...prev, klienKonseling: newKlien}))}} className="w-full p-1.5 text-sm border rounded" placeholder="Kelas..." required/></div>
+												<button type="button" onClick={() => handleRemoveKlien(index)} className="bg-red-100 text-red-600 p-1.5 rounded hover:bg-red-200 mb-[1px]"><Trash2 size={16}/></button>
+											</div>
+										))}
+									</div>
+
+									<div className="bg-orange-50 p-4 rounded-md border border-orange-100">
+										<h4 className="font-semibold text-xs text-orange-800 uppercase mb-2">Konselor (Guru BK)</h4>
+										<div className="grid grid-cols-2 gap-4">
+											<div><label className="block text-xs font-medium text-gray-600">Nama Konselor</label><input type="text" name="namaPetugas" value={formData.namaPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" required /></div>
+											<div><label className="block text-xs font-medium text-gray-600">NIP</label><input type="text" name="nipPetugas" value={formData.nipPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" /></div>
+										</div>
+									</div>
+								</div>
+							)}
+							
+                            {/* BIMBINGAN KELOMPOK */}
+							{formData.type === 'BIMBINGAN_KELOMPOK' && (
+								<div className="space-y-4 border-t pt-4">
+									<div className="grid grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Tempat Bimbingan</label><input type="text" name="tempatAcara" value={formData.tempatAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Ruang BK / Taman" required /></div>
+									</div>
+									<div className="grid grid-cols-2 gap-4">
+										<div>
+											<label className="block text-sm font-medium text-gray-700 mb-1">Hari/Tanggal</label>
+											<div className="flex shadow-sm">
+												<div className="relative flex items-center justify-center bg-blue-50 hover:bg-blue-100 border border-r-0 border-gray-300 rounded-l-md px-4 text-blue-600 transition-colors cursor-pointer overflow-hidden">
+													<Calendar size={18} className="pointer-events-none" />
+													<input 
+														type="date" 
+														onChange={(e) => { 
+															if(!e.target.value) return; 
+															const d = new Date(e.target.value); 
+															const f = d.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }); 
+															setFormData(prev => ({...prev, hariTanggalAcara: f})); 
+														}} 
+														className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-50" 
+														title="Pilih Kalender" 
+													/>
+												</div>
+												<input 
+													type="text" 
+													name="hariTanggalAcara" 
+													value={formData.hariTanggalAcara} 
+													onChange={handleChange} 
+													className="w-full p-2 border border-gray-300 rounded-r-md outline-none focus:ring-2 focus:ring-blue-500 font-semibold text-slate-700" 
+													placeholder="Pilih kalender 👈 atau ketik manual..." 
+													required 
+												/>
+											</div>
+										</div>
+										<div><label className="block text-sm font-medium text-gray-700">Waktu Pelaksanaan</label><input type="text" name="waktuAcara" value={formData.waktuAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="09.00 - 10.30 WITA" required /></div>
+									</div>
+									
+									<div><label className="block text-sm font-medium text-gray-700">Topik / Materi Bahasan</label><input type="text" name="topikBimbingan" value={formData.topikBimbingan} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Bahaya Bullying di Sekolah" required /></div>
+									<div><AILabel label="Tujuan Bimbingan" stateKey="tujuanBimbingan" /><textarea name="tujuanBimbingan" value={formData.tujuanBimbingan} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Target dari materi yang disampaikan..." required></textarea></div>
+									<div><AILabel label="Uraian Kegiatan" stateKey="uraianKegiatan" /><textarea name="uraianKegiatan" value={formData.uraianKegiatan} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Deskripsikan dinamika kelompok dan proses berjalannya kegiatan..." required></textarea></div>
+									<div><AILabel label="Hasil Bimbingan" stateKey="hasilBimbingan" /><textarea name="hasilBimbingan" value={formData.hasilBimbingan} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Kesimpulan yang didapat oleh para siswa..." required></textarea></div>
+
+									<div className="bg-blue-50 p-4 rounded-md border border-blue-100">
+										<div className="flex justify-between items-center mb-3">
+											<h4 className="font-semibold text-xs text-blue-800 uppercase">Daftar Siswa (Anggota Kelompok)</h4>
+											<button type="button" onClick={handleAddPesertaBimbingan} className="text-xs bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700">+ Tambah Siswa</button>
+										</div>
+										{(formData.pesertaBimbingan || []).map((p, index) => (
+											<div key={index} className="flex gap-2 mb-2 items-end">
+												<div className="flex-1 relative">
+													<label className="block text-[10px] text-gray-600">Nama Lengkap Siswa</label>
+													<input type="text" value={p.nama} onChange={(e) => handleChangePesertaBimbingan(index, e.target.value)} className="w-full p-1.5 text-sm border rounded focus:ring-2 focus:ring-blue-200 outline-none" placeholder="Cari nama siswa..." required autoComplete="off" />
+													{activePesertaIndex === index && (
+														<div className="autocomplete-items shadow-xl border border-gray-200">
+															{filteredStudents.map((s, idx) => (
+																<div key={idx} onClick={() => handleSelectPesertaBimbingan(s, index)}>
+																	<strong>{s['Nama Lengkap']}</strong> <span className="text-xs text-gray-500">({s['Kelas']})</span>
+																</div>
+															))}
+															{filteredStudents.length === 0 && <div className="p-2 text-gray-400 italic text-xs">Siswa tidak ditemukan</div>}
+														</div>
+													)}
+												</div>
+												<div className="w-1/3"><label className="block text-[10px] text-gray-600">Kelas</label><input type="text" value={p.kelas} onChange={(e) => handleChangePesertaBimbingan(index, 'kelas', e.target.value)} className="w-full p-1.5 text-sm border rounded" placeholder="Kelas..." required/></div>
+												<button type="button" onClick={() => handleRemovePesertaBimbingan(index)} className="bg-red-100 text-red-600 p-1.5 rounded hover:bg-red-200 mb-[1px]"><Trash2 size={16}/></button>
+											</div>
+										))}
+									</div>
+
+									<div className="bg-orange-50 p-4 rounded-md border border-orange-100">
+										<h4 className="font-semibold text-xs text-orange-800 uppercase mb-2">Pemimpin Kelompok (Guru BK)</h4>
+										<div className="grid grid-cols-2 gap-4">
+											<div><label className="block text-xs font-medium text-gray-600">Nama Guru BK</label><input type="text" name="namaPetugas" value={formData.namaPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" required /></div>
+											<div><label className="block text-xs font-medium text-gray-600">NIP</label><input type="text" name="nipPetugas" value={formData.nipPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" /></div>
+										</div>
+									</div>
+								</div>
+							)}
+							
+							{/* FORM SURAT IZIN SISWA - UPDATED */}
+							{formData.type === 'SURAT_IZIN' && (
+								<div className="space-y-4 border-t pt-4">
+									<div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Nama Orang Tua / Wali (Untuk TTD)</label><input type="text" name="namaOrangTua" value={formData.namaOrangTua} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Nama lengkap orang tua" required /></div>
+									</div>
+									
+									<div className="bg-teal-50 p-4 rounded-xl border border-teal-100">
+										<h4 className="font-semibold text-xs text-teal-800 uppercase mb-3">Detail Informasi Izin</h4>
+										<div className="space-y-3">
+											<div>
+												<label className="block text-xs font-medium text-gray-600 mb-1">Alasan Izin (Ketik Manual)</label>
+												<input type="text" name="alasanIzin" value={formData.alasanIzin} onChange={handleChange} className="w-full p-2 border border-teal-200 rounded-md font-bold" placeholder="Contoh: Sakit demam dan flu / Urusan keluarga di luar kota" required />
+											</div>
+											<div>
+												<label className="block text-xs font-medium text-gray-600 mb-1">Metode Pelaporan Ortu</label>
+												<select name="metodePelaporan" value={formData.metodePelaporan || 'Menghadap Langsung di Sekolah'} onChange={handleChange} className="w-full p-2 border border-teal-200 rounded-md" required>
+													<option value="Menghadap Langsung di Sekolah">Menghadap Langsung di Sekolah</option>
+													<option value="Panggilan Telepon">Panggilan Telepon</option>
+													<option value="Pesan WhatsApp">Pesan WhatsApp</option>
+													<option value="Surat Kertas Tertulis">Surat Kertas Tertulis</option>
+												</select>
+											</div>
+											<div>
+												<label className="block text-xs font-medium text-gray-600 mb-1">Catatan Tambahan</label>
+												<input type="text" name="catatanTambahan" value={formData.catatanTambahan} onChange={handleChange} className="w-full p-2 border border-teal-200 rounded-md" placeholder="Contoh: Disertai surat dokter / Akan masuk kembali hari Senin" />
+											</div>
+										</div>
+									</div>
+
+									<div className="grid grid-cols-3 gap-4">
+										<div><label className="block text-sm font-medium text-gray-700">Lama Izin (Hari)</label><input type="number" name="lamaIzin" value={formData.lamaIzin} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Cth: 2" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Mulai Tanggal</label><input type="date" name="tanggalMulai" value={formData.tanggalMulai} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+										<div><label className="block text-sm font-medium text-gray-700">Sampai Tanggal</label><input type="date" name="tanggalSelesai" value={formData.tanggalSelesai} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+									</div>
+
+									<div className="bg-purple-50 p-4 rounded-xl border border-purple-100">
+										 <div className="grid grid-cols-2 gap-4">
+											 <div><label className="block text-xs font-medium text-gray-600 mb-1">Wali Kelas</label><input type="text" name="namaWaliKelas" value={formData.namaWaliKelas} onChange={handleChange} className="w-full p-2 border border-purple-200 rounded-md" required /></div>
+											 <div><label className="block text-xs font-medium text-gray-600 mb-1">NIP Wali Kelas</label><input type="text" name="nipWaliKelas" value={formData.nipWaliKelas} onChange={handleChange} className="w-full p-2 border border-purple-200 rounded-md" /></div>
+										 </div>
+									</div>
+								</div>
+							)}
+
+                            {/* SKBB */}
+                            {formData.type === 'SKBB' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                    <div><AILabel label="Keperluan Surat" stateKey="keperluan" /><textarea name="keperluan" value={formData.keperluan} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Persyaratan pendaftaran masuk SMA..." required></textarea></div>
+                                </div>
+                            )}
+                            
+                            {/* MEDIASI */}
+                             {formData.type === 'MEDIASI' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                    <div><AILabel label="Permasalahan" stateKey="permasalahan" /><textarea name="permasalahan" value={formData.permasalahan} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Kronologi masalah antar kedua pihak..."></textarea></div>
+                                    <div><AILabel label="Hasil Mediasi / Kesepakatan" stateKey="hasilMediasi" /><textarea name="hasilMediasi" value={formData.hasilMediasi} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Poin-poin kesepakatan damai..." required></textarea></div>
+                               
+                                    <div className="bg-orange-50 p-4 rounded-md border border-orange-100">
+                                        <h4 className="font-semibold text-xs text-orange-800 uppercase mb-2">Saksi Guru BK / Konselor</h4>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div><label className="block text-xs font-medium text-gray-600">Nama Guru BK</label><input type="text" name="namaSaksi" value={formData.namaSaksi} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" required /></div>
+                                            <div><label className="block text-xs font-medium text-gray-600">NIP</label><input type="text" name="nipSaksi" value={formData.nipSaksi} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md" /></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+							
+							{/* REKOMENDASI STUDI (UNIVERSAL) */}
+                            {formData.type === 'REKOMENDASI_STUDI' && (
+                                <div className="space-y-4 border-t pt-4 animate-fade-in-up">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Tujuan Keterangan</label><input type="text" name="tujuanSurat" value={formData.tujuanSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Panitia PPDB / Seleksi Mahasiswa" required /></div>
+                                    </div>
+
+                                    {/* Blok Nilai Dinamis */}
+                                    <div className="bg-emerald-50 p-4 rounded-xl border border-emerald-200">
+                                        <div className="flex justify-between items-center mb-3">
+                                            <h4 className="font-bold text-xs text-emerald-800 uppercase flex items-center gap-1">📊 Capaian Akademik (Mapel Menonjol)</h4>
+                                            <button type="button" onClick={handleAddMapel} className="text-[10px] font-bold bg-emerald-600 text-white px-3 py-1.5 rounded-lg shadow-sm hover:bg-emerald-700 transition-all">+ Tambah Mapel</button>
+                                        </div>
+                                        <p className="text-[10px] text-emerald-600 mb-3 italic">*Masukkan 3 atau lebih mata pelajaran yang nilainya paling mendukung untuk jurusan yang akan dituju siswa.</p>
+                                        
+                                        {(formData.nilaiMapel || []).map((m, index) => (
+                                            <div key={index} className="flex gap-2 mb-2 items-end">
+                                                <div className="flex-1"><label className="block text-[10px] font-medium text-gray-600 mb-1">Nama Mata Pelajaran</label><input type="text" value={m.mapel} onChange={(e) => handleChangeMapel(index, 'mapel', e.target.value)} className="w-full p-2 text-sm border border-emerald-200 rounded-md focus:ring-2 focus:ring-emerald-200 outline-none" placeholder="Contoh: Matematika" required /></div>
+                                                <div className="w-1/3"><label className="block text-[10px] font-medium text-gray-600 mb-1">Nilai Rata-rata</label><input type="number" value={m.nilai} onChange={(e) => handleChangeMapel(index, 'nilai', e.target.value)} className="w-full p-2 text-sm border border-emerald-200 rounded-md focus:ring-2 focus:ring-emerald-200 outline-none" placeholder="Contoh: 88" required /></div>
+                                                <button type="button" onClick={() => handleRemoveMapel(index)} className="bg-red-50 text-red-500 p-2 border border-red-100 rounded-md hover:bg-red-100 hover:text-red-700 mb-[1px] transition-colors"><Trash2 size={18}/></button>
+                                            </div>
+                                        ))}
+                                        {(!formData.nilaiMapel || formData.nilaiMapel.length === 0) && <div className="text-center p-3 border-2 border-dashed border-emerald-200 rounded-lg text-xs text-emerald-600 font-medium">Belum ada nilai yang diinput. Klik tombol hijau di atas.</div>}
+                                    </div>
+
+                                    {/* Blok Non-Akademik */}
+                                    <div><AILabel label="Prestasi / Keaktifan Organisasi (Non-Akademik)" stateKey="prestasi" /><textarea name="prestasi" value={formData.prestasi} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Aktif di ekskul Pramuka, Juara 2 Lomba Futsal..."></textarea></div>
+                                    
+                                    <div><AILabel label="Hasil Asesmen / Tes Psikologi (Opsional)" stateKey="hasilAsesmen" /><textarea name="hasilAsesmen" value={formData.hasilAsesmen} onChange={handleChange} rows="2" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Contoh: Memiliki kecerdasan logik-matematik tinggi..."></textarea></div>
+
+                                    {/* Blok Kesimpulan AI */}
+                                    <div className="bg-blue-50 p-4 rounded-xl border border-blue-200 space-y-4">
+                                        <h4 className="font-bold text-xs text-blue-800 uppercase">🎯 Kesimpulan & Rekomendasi Arah Studi</h4>
+                                        <div><label className="block text-xs font-medium text-gray-700 mb-1">Direkomendasikan Melanjutkan Ke (Target Utama)</label><input type="text" name="targetStudi" value={formData.targetStudi} onChange={handleChange} className="w-full p-2 border border-blue-200 rounded-md focus:ring-2 focus:ring-blue-200 outline-none font-bold" placeholder="Contoh: SMK Jurusan Teknik Otomotif / Univ. Hasanuddin" required /></div>
+                                        
+                                        <div><AILabel label="Uraian Rekomendasi" stateKey="uraianRekomendasi" /><textarea name="uraianRekomendasi" value={formData.uraianRekomendasi} onChange={handleChange} rows="3" className="w-full p-2 border border-blue-200 rounded-md focus:ring-2 focus:ring-blue-200 outline-none" placeholder="Ketik santai lalu panggil AI: 'nilai ipa bagus, anak jago bongkar mesin, cocok smk teknik'" required></textarea></div>
+                                    </div>
+									
+									{/* Blok Guru BK / Konselor */}
+                                    <div className="bg-orange-50 p-4 rounded-xl border border-orange-200 space-y-4">
+                                        <h4 className="font-bold text-xs text-orange-800 uppercase">👤 Guru Bimbingan dan Konseling</h4>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="block text-xs font-medium text-gray-700 mb-1">Nama Guru BK</label>
+                                                <input type="text" name="namaPetugas" value={formData.namaPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md focus:ring-2 focus:ring-orange-200 outline-none" required placeholder="Nama Lengkap & Gelar" />
+                                            </div>
+                                            <div>
+                                                <label className="block text-xs font-medium text-gray-700 mb-1">NIP (Jika Ada)</label>
+                                                <input type="text" name="nipPetugas" value={formData.nipPetugas} onChange={handleChange} className="w-full p-2 border border-orange-200 rounded-md focus:ring-2 focus:ring-orange-200 outline-none" placeholder="NIP / -" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+                            
+                            {/* BUKU TAMU HARIAN */}
+                            {formData.type === 'BUKU_TAMU' && (
+                                <div className="space-y-4 border-t pt-4 animate-fade-in-up">
+                                    <div className="bg-sky-50 p-4 rounded-xl border border-sky-200 mb-4">
+                                        <h3 className="font-bold text-sky-800 text-sm flex items-center gap-2 mb-1"><BookOpen size={16}/> Formulir Buku Tamu Ruang BK</h3>
+                                        <p className="text-xs text-sky-600">Gunakan form ini untuk mencatat siswa yang datang ke ruang BK untuk keperluan harian (curhat ringan, istirahat sakit, minta saran) tanpa perlu membuat Berita Acara formal.</p>
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div><label className="block text-sm font-medium text-gray-700">Waktu Kunjungan (Jam)</label><input type="time" name="waktuAcara" value={formData.waktuAcara} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                        <div><label className="block text-sm font-medium text-gray-700">Tanggal Kunjungan</label><input type="date" name="tanggal" value={formData.tanggal} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                    </div>
+                                    <div><AILabel label="Keperluan Singkat / Keterangan" stateKey="keperluan" /><textarea name="keperluan" value={formData.keperluan} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-sky-200" placeholder="Contoh: Siswa curhat mengenai masalah tugas kelompok dan meminta saran cara berkomunikasi dengan temannya..." required></textarea></div>
+                                </div>
+                            )}
+
+                             {/* BERHENTI */}
+                             {formData.type === 'BERHENTI' && (
+                                <div className="space-y-4 border-t pt-4">
+                                    <div><label className="block text-sm font-medium text-gray-700">Nomor Surat</label><input type="text" name="nomorSurat" value={formData.nomorSurat} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                    <div><AILabel label="Alasan Berhenti / Keluar" stateKey="alasanBerhenti" /><textarea name="alasanBerhenti" value={formData.alasanBerhenti} onChange={handleChange} rows="3" className="w-full p-2 border border-gray-300 rounded-md" placeholder="Pindah sekolah ke... / Mengundurkan diri karena..." required></textarea></div>
+                                    
+                                    <div className="bg-gray-100 p-4 rounded-md">
+                                        <h4 className="font-semibold text-xs text-gray-600 uppercase mb-2">Saksi (Wali Kelas / Keluarga)</h4>
+                                        <div className="grid grid-cols-2 gap-4">
+                                            <div className="col-span-2"><label className="block text-xs font-medium text-gray-600">Status Saksi</label><select name="statusSaksi" value={formData.statusSaksi} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md"><option value="Wali Kelas">Wali Kelas</option><option value="Om / Tante">Om / Tante</option><option value="Kakek / Nenek">Kakek / Nenenk</option><option value="Kakak / Adik">Kakak / Adik</option><option value="Sepupu / Keluarga Lain">Sepupu / Keluarga Lain</option></select></div>
+                                            <div><label className="block text-xs font-medium text-gray-600">Nama Saksi</label><input type="text" name="namaSaksi" value={formData.namaSaksi} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+                                            <div><label className="block text-xs font-medium text-gray-600">NIP (Jika Guru)</label><input type="text" name="nipSaksi" value={formData.nipSaksi} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" /></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* TANDA TANGAN KEPALA SEKOLAH - DENGAN DROPDOWN PEJABAT */}
+                            <div className="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                <h3 className="font-semibold text-gray-800 text-sm uppercase mb-3 flex items-center gap-2"><Briefcase size={16}/> Pejabat Penanda Tangan</h3>
+                                <div className="mb-3">
+                                    <label className="block text-xs font-medium text-gray-600 mb-1">Pilih Cepat Pejabat (Opsional)</label>
+                                    <select onChange={handleSelectOfficial} className="w-full p-2 border border-gray-300 rounded-md text-sm bg-white">
+                                        <option value="">-- Pilih Pejabat --</option>
+                                        {officials && officials.map((off, idx) => (
+                                            <option key={idx} value={off['Nama Pejabat']}>{off['Jabatan']} - {off['Nama Pejabat']}</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+									<div><label className="block text-sm font-medium text-gray-700">Nama</label><input type="text" name="penandaTangan" value={formData.penandaTangan || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+									<div><label className="block text-sm font-medium text-gray-700">Pangkat</label><input type="text" name="pangkatPejabat" value={formData.pangkatPejabat || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Cth: Pembina" /></div>
+									<div><label className="block text-sm font-medium text-gray-700">Golongan</label><input type="text" name="golonganPejabat" value={formData.golonganPejabat || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" placeholder="Cth: IV.a" /></div>
+									<div><label className="block text-sm font-medium text-gray-700">NIP</label><input type="text" name="nipPenandaTangan" value={formData.nipPenandaTangan || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" /></div>
+									<div><label className="block text-sm font-medium text-gray-700">Jabatan</label><input type="text" name="jabatan" value={formData.jabatan || ''} onChange={handleChange} className="w-full p-2 border border-gray-300 rounded-md" required /></div>
+								</div>
+                            </div>
+                            
+                            {/* BUTTONS STICKY AT BOTTOM */}
+                            <div className="flex justify-end gap-3 pt-4 border-t sticky bottom-0 bg-white p-4 -mx-6 -mb-6 shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.1)]">
+                                <button type="button" onClick={onCancel} className="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors">Batal</button>
+                                <button type="submit" className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg flex items-center gap-2 shadow-sm transition-colors"><Save size={18} /> Simpan</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            );
+        }
+
+        // LETTER CONTENT RENDERER (NO CHANGES NEEDED, DATA MAPPED AUTOMATICALLY)
+        function LetterContent({ data, schoolData, isPreview }) {
+            const containerClass = isPreview ? "bg-white shadow-2xl mx-auto w-[215mm] min-h-[330mm] p-[15mm_20mm] relative text-black leading-normal box-border" : "bg-white w-full h-full text-black leading-normal box-border"; 
+            const arialStyle = { fontFamily: 'var(--font-cetak)', fontSize: '12pt' };
+            const contentStyle = { fontSize: '11pt' }; 
+            const renderLogo = (url) => url ? <img src={url} alt="Logo" className="max-h-full max-w-full object-contain" onError={(e) => {e.target.style.display='none'}} /> : null;
+            
+            const qrData = `VALIDASI DOKUMEN ${schoolData.namaSekolah}%0AJENIS: ${data.type}%0ASISWA: ${data.namaSiswa}%0ANOMOR: ${data.nomorSurat || '-'}%0ATGL: ${formatDate(data.tanggal)}%0A${data.jabatan}: ${data.penandaTangan}%0ADIBUAT OLEH: ${data.createdBy}`;
+            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${qrData}&size=100x100`;
+
+            return (
+                <div className={containerClass} style={arialStyle}>
+                    {/* KOP SURAT */}
+                    <div className="border-b-4 border-double border-black pb-4 mb-4 flex items-center justify-between relative px-0">
+                        <div className="w-[2.5cm] h-[2.5cm] flex items-center justify-center shrink-0">{renderLogo(schoolData.logoKiri)}</div>
+                        <div className="text-center flex-1 px-2">
+                            <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.pemerintah}</h2>
+                            <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{schoolData.instansi}</h2>
+                            {window.SUPERAPP_IDENTITAS?.header3 && <h2 className="font-bold text-[12pt] uppercase tracking-wider leading-tight">{window.SUPERAPP_IDENTITAS.header3}</h2>}
+                            <h2 className="font-bold text-[13pt] uppercase leading-tight">{schoolData.namaSekolah}</h2>
+                            {!['SKORSING', 'TUGAS_HOMEVISIT', 'ALIH_KASUS', 'SKBB', 'BERHENTI', 'SURAT_TUGAS_GURU', 'SK_AKTIF', 'UNDANGAN_RAPAT', 'REKOMENDASI_PINDAH', 'DISPENSASI', 'IZIN_PENELITIAN', 'UNDANGAN_KEGIATAN', 'SK_PANITIA', 'SURAT_IZIN', 'SURAT_PERINGATAN'].includes(data.type) && (<h2 className="font-bold text-[12pt] uppercase leading-tight">{window.SUPERAPP_IDENTITAS?.judul_bk || 'BIMBINGAN DAN KONSELING'}</h2>
+                            )}
+                            <p className="text-[10pt] italic mt-1 whitespace-pre-line leading-tight">{[schoolData.alamat, window.SUPERAPP_IDENTITAS?.alamat2].filter(Boolean).join("\n")}</p>
+                        </div>
+                        <div className="w-[2.5cm] h-[2.5cm] flex items-center justify-center shrink-0">{renderLogo(schoolData.logoKanan)}</div>
+                    </div>
+
+                    {/* ISI SURAT */}
+                    <div style={contentStyle}>
+                        {data.type === 'SKORSING' && (<div><div className="text-center mb-6"><h3 className="font-bold underline text-[12pt] uppercase">SURAT KEPUTUSAN SKORSING</h3><p>Nomor: {data.nomorSurat}</p></div><p className="mb-2">Yang bertanda tangan di bawah ini:</p><table className="w-full mb-4"><tbody><tr><td className="w-40 align-top">Nama</td><td>: <span className="font-bold">{data.penandaTangan}</span></td></tr><tr><td className="align-top">NIP</td><td>: {data.nipPenandaTangan || '-'}</td></tr><tr><td className="align-top">Jabatan</td><td>: {data.jabatan}</td></tr></tbody></table><p className="mb-2 text-justify">Berdasarkan hasil rapat Dewan Guru dan Tata Tertib Sekolah, dengan ini memberikan sanksi tegas berupa <strong>SKORSING (Pemberhentian Sementara)</strong> kepada siswa:</p><table className="w-full mb-4 pl-4"><tbody><tr><td className="w-40 align-top">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr><tr><td className="align-top">NISN</td><td>: {data.nisn || '-'}</td></tr><tr><td className="align-top">Jenis Kelamin</td><td>: {data.jenisKelamin}</td></tr><tr><td className="align-top">Kelas</td><td>: {data.kelas}</td></tr><tr><td className="align-top">Pelanggaran</td><td className="text-justify">: {data.alasan}</td></tr></tbody></table><p className="mb-2 text-justify">Adapun masa skorsing berlaku selama <strong>{data.lamaSkorsing}</strong>, terhitung mulai tanggal <strong>{formatDate(data.tanggalMulai)}</strong> sampai dengan <strong>{formatDate(data.tanggalSelesai)}</strong>.</p><p className="mb-6 text-justify">Selama masa skorsing, siswa dikembalikan kepada orang tua/wali untuk dibina di rumah.</p>
+                            <div className="flex justify-end mt-8 px-4 gap-4 items-end">
+                                 <div className="flex flex-col items-center justify-end h-full pb-2"><img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" /></div>
+                                <div className="text-center min-w-[250px]">
+                                    <p className="mb-2">Ditetapkan di: {data.tempat || SUPERAPP_KOTA()}</p><p className="mb-2">Pada Tanggal: {formatDateNoDay(data.tanggal)}</p><p className="mb-16 font-bold">{data.jabatan},</p><p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p><p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p>
+                                </div>
+                            </div>
+                            <div className="mt-4 text-[10pt]"><p>Tembusan:</p><ol className="list-decimal list-inside"><li>Orang Tua/Wali Siswa ({data.namaOrangTua})</li><li>Arsip</li></ol></div></div>)}
+                        
+						{data.type === 'PROBATION' && (
+							<div>
+								<div className="text-center mb-6">
+									<h3 className="font-bold underline text-[12pt] uppercase tracking-wider">SURAT PERJANJIAN MASA PERCOBAAN</h3>
+									<p className="font-bold text-[10pt]">(LAST OPPORTUNITY)</p>
+								</div>
+								<p className="mb-2">Saya yang bertanda tangan di bawah ini:</p>
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-32 py-1 align-top">Nama</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+										<tr><td className="py-1 align-top">NISN</td><td>: {data.nisn || '-'}</td></tr>
+										<tr><td className="py-1 align-top">Kelas</td><td>: {data.kelas}</td></tr>
+										<tr><td className="py-1 align-top">Alamat</td><td>: {data.alamatOrangTua || '....................................................................'}</td></tr>
+									</tbody>
+								</table>
+								
+								<div className="mb-4 text-justify leading-relaxed text-[11pt]">
+									<p className="indent-8">
+										{data.paragrafPembuka || "Sehubungan dengan pelanggaran tata tertib sekolah berupa [...] yang dilakukan secara berulang, serta berdasarkan hasil kesepakatan pembinaan pada tanggal [...], maka dengan ini pihak sekolah menetapkan status Masa Percobaan bagi siswa yang bersangkutan."}
+									</p>
+								</div>
+
+								<div className="mb-4 text-justify">
+									<h4 className="font-bold text-sm mb-1">1. Durasi Masa Percobaan</h4>
+									<p className="pl-4">Saya akan berada dalam pengawasan khusus selama <strong>{data.durasiPercobaan}</strong>, terhitung mulai tanggal <strong>{formatDate(data.tanggalMulai)}</strong> sampai dengan <strong>{formatDate(data.tanggalSelesai)}</strong>.</p>
+								</div>
+
+								<div className="mb-4">
+									<h4 className="font-bold text-sm mb-1">2. Indikator Perubahan Perilaku (Syarat Mutlak)</h4>
+									<p className="pl-4 mb-3 text-justify">Selama masa percobaan ini, saya berjanji untuk: <br/><span className="text-[10pt] italic text-gray-500">(Contoh: Hadir tepat waktu 100%, tidak terlibat perkelahian, mengerjakan semua tugas)</span></p>
+									<div className="pl-4">
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+									</div>
+								</div>
+
+								<div className="mb-4 text-justify">
+									<h4 className="font-bold text-sm mb-1">3. Sistem Monitoring</h4>
+									<p className="pl-4">Saya bersedia mengikuti prosedur pemantauan harian oleh Guru BK, Guru Wali dan Wali Kelas, serta melaporkan kartu kendali perilaku setiap hari.</p>
+								</div>
+
+								<div className="mb-6 text-justify">
+									<h4 className="font-bold text-sm mb-1">4. Klausul Pelanggaran Tunggal</h4>
+									<p className="pl-4">Saya memahami sepenuhnya bahwa apabila selama masa percobaan ini saya melakukan <strong>satu kali saja pelanggaran</strong> terhadap tata tertib sekolah, maka saya bersedia menerima sanksi <strong>{data.sanksiAkhir}</strong> tanpa perlu melalui proses panggilan atau mediasi kembali.</p>
+								</div>
+
+								<div style={{ pageBreakInside: 'avoid' }}>
+									<p className="mb-6 text-sm text-justify">Demikian Surat Masa Percobaan ini saya buat dengan penuh kesadaran dan tanpa paksaan.</p>
+
+									<div className="mt-4 text-[11pt]">
+										<div className="flex justify-between text-center px-4 mb-10">
+											<div className="min-w-[200px]">
+												<p className="mb-16">Siswa yang Bersangkutan,</p>
+												<p className="font-bold underline">{data.namaSiswa}</p>
+											</div>
+											<div className="min-w-[200px]">
+												<p className="mb-1">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+												<p className="mb-14">Orang Tua / Wali,</p>
+												<p className="font-bold underline">{data.namaOrangTua}</p>
+											</div>
+										</div>
+										
+										<p className="font-bold mb-4 text-center w-full">Mengetahui & Menyetujui:</p>
+										
+										<div className="flex justify-between text-center px-4">
+											<div className="min-w-[250px]">
+												<p className="mb-16">{data.jabatan},</p>
+												<p className="font-bold underline">{data.penandaTangan}</p>
+												<p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+											</div>
+											<div className="min-w-[250px]">
+												<p className="mb-16">Guru Bimbingan dan Konseling,</p>
+												<p className="font-bold underline">{data.namaPetugas || data.createdBy}</p>
+												<p>{data.statusIdPetugas || 'NIP'}. {data.nipPetugas || '-'}</p>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						)}
+						
+						{/* KERTAS CETAK DISPENSASI SISWA */}
+                        {data.type === 'DISPENSASI' && (
+                            <div className="text-[11.5pt]">
+                                <div className="text-center mb-6">
+                                    <h3 className="font-bold underline text-[12pt] uppercase tracking-wider">SURAT DISPENSASI SISWA</h3>
+                                    <p>Nomor: {data.nomorSurat}</p>
+                                </div>
+
+                                <p className="mb-2 text-justify">Yang bertanda tangan di bawah ini:</p>
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-40 py-0.5 align-top">Nama</td><td>: <strong>{data.penandaTangan}</strong></td></tr>
+										<tr><td className="py-0.5 align-top">NIP</td><td>: {data.nipPenandaTangan || '-'}</td></tr>
+										{data.pangkatPejabat && <tr><td className="py-0.5 align-top">Pangkat/Gol.</td><td>: {data.pangkatPejabat} {data.golonganPejabat ? `/ ${data.golonganPejabat}` : ''}</td></tr>}
+										<tr><td className="py-0.5 align-top">Jabatan</td><td>: {data.jabatan}</td></tr>
+									</tbody>
+								</table>
+								<p className="mb-2 text-justify leading-relaxed">
+									Dengan ini memberikan <strong>Dispensasi (Izin Meninggalkan Jam Pelajaran)</strong> kepada siswa-siswi yang namanya tercantum di bawah ini:
+								</p>
+
+                                <div className="mb-2 px-2">
+                                    <table className="w-full border-collapse border border-black text-[10.5pt]">
+                                        <thead>
+                                            <tr className="bg-gray-100">
+                                                <th className="border border-black py-1 px-2 w-10 text-center">No</th>
+                                                <th className="border border-black py-1 px-2">Nama Lengkap Siswa</th>
+                                                <th className="border border-black py-1 px-2 w-24 text-center">Kelas</th>
+                                                <th className="border border-black py-1 px-2 w-48 text-center">Keterangan / Peran</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {(data.daftarSiswa && data.daftarSiswa.length > 0) ? data.daftarSiswa.map((siswa, idx) => (
+                                                <tr key={idx}>
+                                                    <td className="border border-black py-1 px-2 text-center">{idx + 1}</td>
+                                                    <td className="border border-black py-1 px-2">{siswa.nama}</td>
+                                                    <td className="border border-black py-1 px-2 text-center">{siswa.kelas}</td>
+                                                    <td className="border border-black py-1 px-2 text-center">{siswa.keterangan || '-'}</td>
+                                                </tr>
+                                            )) : (
+                                                <tr><td colSpan="4" className="border border-black py-2 px-2 text-center italic">Tidak ada data siswa</td></tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <p className="mb-2 text-justify indent-8 leading-relaxed">
+                                    Dispensasi ini diberikan sehubungan dengan keikutsertaan siswa-siswi tersebut dalam kegiatan <strong>"{data.namaKegiatan}"</strong>, yang akan dilaksanakan pada:
+                                </p>
+
+                                <table className="w-full mb-2 pl-8">
+                                    <tbody>
+                                        <tr><td className="w-48 py-1 font-bold">Waktu Pelaksanaan</td><td>: {data.waktuPelaksanaan}</td></tr>
+                                        <tr><td className="py-1 font-bold">Tempat Kegiatan</td><td className="capitalize">: {data.tempatKegiatan}</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <p className="mb-2 text-justify indent-8 leading-relaxed">
+                                    Kepada Bapak/Ibu Guru Mata Pelajaran yang mengajar di kelas siswa tersebut pada hari/jam yang bersangkutan, dimohon perkenannya untuk memberikan izin dan <strong>tidak mencatat alpa</strong>, serta memberikan kesempatan untuk menyusul tugas/ulangan apabila ada.
+                                </p>
+
+                                <p className="mb-2 text-justify indent-8">
+                                    Demikian surat dispensasi ini dibuat untuk dapat dipergunakan sebagaimana mestinya.
+                                </p>
+
+                                {/* Area Tanda Tangan */}
+                                <div className="flex justify-between items-end mt-4 px-2" style={{ pageBreakInside: 'avoid' }}>
+                                    <div className="flex flex-col items-center justify-end h-full pb-2">
+                                        <img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" />
+                                    </div>
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="mb-2">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                        <p className="mb-16">{data.jabatan},</p>
+                                        <p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+                                        <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+						
+						{/* KERTAS CETAK IZIN PENELITIAN */}
+                        {data.type === 'IZIN_PENELITIAN' && (
+                            <div className="text-[11.5pt]" style={{ fontFamily: 'var(--font-cetak)' }}>
+                                <div className="text-center mb-6">
+                                    <h3 className="font-bold underline text-[12pt] uppercase tracking-wider">SURAT IZIN PENELITIAN / OBSERVASI</h3>
+                                    <p>Nomor: {data.nomorSurat}</p>
+                                </div>
+
+                                <p className="mb-4 text-justify indent-8 leading-relaxed">
+									Menindaklanjuti Surat dari <strong>{data.instansiKampus}</strong> Nomor: <strong>{data.noSuratMasuk}</strong> perihal Permohonan Izin Penelitian/Observasi, maka dengan ini <strong>{data.jabatan}</strong> {schoolData.namaSekolah} memberikan izin kepada nama-nama yang tercantum di bawah ini:
+								</p>
+
+                                <div className="mb-4 px-2">
+                                    <table className="w-full border-collapse border border-black text-[10.5pt]">
+                                        <thead>
+                                            <tr className="bg-gray-100">
+                                                <th className="border border-black py-1 px-2 w-10 text-center">No</th>
+                                                <th className="border border-black py-1 px-2">Nama Peneliti / Mahasiswa</th>
+                                                <th className="border border-black py-1 px-2 w-32 text-center">NIM</th>
+                                                <th className="border border-black py-1 px-2 w-12 text-center">L/P</th>
+                                                <th className="border border-black py-1 px-2 w-48 text-center">Jurusan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {(data.daftarPeneliti && data.daftarPeneliti.length > 0) ? data.daftarPeneliti.map((p, idx) => (
+                                                <tr key={idx}>
+                                                    <td className="border border-black py-1 px-2 text-center">{idx + 1}</td>
+                                                    <td className="border border-black py-1 px-2 font-bold">{p.nama}</td>
+                                                    <td className="border border-black py-1 px-2 text-center">{p.nim}</td>
+                                                    <td className="border border-black py-1 px-2 text-center">{p.jk === 'Laki-laki' ? 'L' : 'P'}</td>
+                                                    <td className="border border-black py-1 px-2 text-center">{p.jurusan}</td>
+                                                </tr>
+                                            )) : (
+                                                <tr><td colSpan="5" className="border border-black py-2 px-2 text-center italic">Tidak ada data peneliti</td></tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <p className="mb-4 text-justify leading-relaxed">
+                                    Untuk melaksanakan kegiatan penelitian/observasi di lingkungan {schoolData.namaSekolah} dengan judul penelitian:
+                                </p>
+                                <div className="border-l-4 border-black pl-3 py-1 mb-4 italic font-bold">
+                                    "{data.judulPenelitian}"
+                                </div>
+
+                                <p className="mb-2 text-justify">
+                                    Adapun pelaksanaan kegiatan tersebut direncanakan berlangsung mulai tanggal <strong>{formatDate(data.tanggalMulai)}</strong> sampai dengan <strong>{formatDate(data.tanggalSelesai)}</strong>, dengan ketentuan yang wajib dipatuhi sebagai berikut:
+                                </p>
+                                <ol className="list-decimal pl-10 pr-4 mb-6 text-justify space-y-1">
+                                    <li>Melaporkan diri kepada Tata Usaha / Guru Piket setiap kali datang berkunjung ke sekolah.</li>
+                                    <li>Menjaga kerahasiaan data pribadi siswa/guru sesuai kode etik penelitian (Tidak mempublikasikan wajah dan nama terang tanpa sensor di jurnal publik).</li>
+                                    <li>Menjaga ketertiban dan memastikan kegiatan penelitian tidak mengganggu proses Kegiatan Belajar Mengajar (KBM) yang sedang berlangsung.</li>
+                                    <li>Menyerahkan 1 (satu) bundle salinan hasil penelitian (Skripsi/Tesis/Jurnal) yang telah selesai kepada pihak sekolah sebagai arsip perpustakaan.</li>
+                                </ol>
+
+                                <p className="mb-6 text-justify indent-8">
+                                    Demikian surat izin ini diberikan agar dapat dipergunakan sebagaimana mestinya.
+                                </p>
+
+                                {/* Area Tanda Tangan */}
+                                <div className="flex justify-between items-end mt-6 px-2" style={{ pageBreakInside: 'avoid' }}>
+                                    <div className="flex flex-col items-center justify-end h-full pb-2">
+                                        <img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" />
+                                    </div>
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="mb-2">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                        <p className="mb-16 font-bold">{data.jabatan},</p>
+                                        <p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+                                        <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+						
+						{/* CETAK UNDANGAN KEGIATAN (FORMAL & INFORMATIF) */}
+                        {data.type === 'UNDANGAN_KEGIATAN' && (
+                            <div className="text-[11.5pt]">
+                                <div className="flex justify-between mb-8 leading-snug">
+                                    <div>
+                                        <table className="whitespace-nowrap">
+                                            <tbody>
+                                                <tr><td className="w-24">Nomor</td><td>: {data.nomorSurat}</td></tr>
+                                                <tr><td>Lampiran</td><td>: {data.lampiran || '-'}</td></tr>
+                                                <tr><td>Perihal</td><td className="font-bold">: Undangan Kegiatan / Acara</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div className="text-right">
+                                        <p>{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                    </div>
+                                </div>
+
+                                <div className="mb-6">
+                                    <p>Yth.</p>
+                                    <p className="font-bold whitespace-pre-line leading-tight">{data.sasaranUndangan}</p>
+                                    <p>di -</p>
+                                    <p className="ml-6">Tempat</p>
+                                </div>
+
+                                <p className="mb-4 text-justify">Dengan hormat,</p>
+                                <p className="mb-4 text-justify leading-relaxed indent-8">
+                                    Sehubungan dengan akan dilaksanakannya kegiatan <strong>{data.namaKegiatan}</strong> di lingkungan {schoolData.namaSekolah}, maka dengan ini kami mengundang Bapak/Ibu/Saudara(i) untuk hadir pada:
+                                </p>
+
+                                <table className="w-full mb-6 pl-8">
+                                    <tbody>
+                                        <tr><td className="w-40 py-1.5 font-bold">Hari / Tanggal</td><td>: <strong>{data.hariTanggalAcara}</strong></td></tr>
+                                        <tr><td className="py-1.5 font-bold">Waktu</td><td>: <strong>{data.waktuAcara}</strong></td></tr>
+                                        <tr><td className="py-1.5 font-bold align-top">Tempat</td><td className="align-top">: <strong>{data.tempatAcara}</strong></td></tr>
+                                        <tr><td className="py-1.5 font-bold align-top">Pakaian</td><td className="align-top">: <strong>{data.pakaian}</strong></td></tr>
+                                    </tbody>
+                                </table>
+
+                                <p className="mb-8 text-justify indent-8 leading-relaxed">
+                                    Kehadiran Bapak/Ibu merupakan suatu kehormatan bagi kami dan akan memberikan motivasi serta dukungan bagi seluruh warga sekolah. Demikian undangan ini kami sampaikan. Atas perhatian dan kesediaan Bapak/Ibu/Saudara(i) untuk memenuhi undangan ini, kami ucapkan terima kasih.
+                                </p>
+
+                                <div className="flex justify-between items-end mt-12 px-4" style={{ pageBreakInside: 'avoid' }}>
+                                    <div className="flex flex-col items-center justify-end h-full pb-2">
+                                        <img src={qrUrl} alt="Validasi" className="w-[2.2cm] h-[2.2cm]" />
+                                    </div>
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="mb-16">{data.jabatan},</p>
+                                        <p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+                                        <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+						
+						{/* KERTAS CETAK REKOMENDASI PINDAH */}
+                        {data.type === 'REKOMENDASI_PINDAH' && (
+                            <div className="text-[11.5pt]">
+                                <div className="text-center mb-6">
+                                    <h3 className="font-bold underline text-[12pt] uppercase tracking-wider">SURAT REKOMENDASI PINDAH SEKOLAH</h3>
+                                    <p>Nomor: {data.nomorSurat}</p>
+                                </div>
+
+                                <p className="mb-2 text-justify">Yang bertanda tangan di bawah ini:</p>
+								<table className="w-full mb-2 pl-4">
+									<tbody>
+										<tr><td className="w-40 py-0.5 align-top">Nama</td><td>: <strong>{data.penandaTangan}</strong></td></tr>
+										<tr><td className="py-0.5 align-top">NIP</td><td>: {data.nipPenandaTangan || '-'}</td></tr>
+										{data.pangkatPejabat && <tr><td className="py-0.5 align-top">Pangkat/Gol.</td><td>: {data.pangkatPejabat} {data.golonganPejabat ? `/ ${data.golonganPejabat}` : ''}</td></tr>}
+										<tr><td className="py-0.5 align-top">Jabatan</td><td>: {data.jabatan}</td></tr>
+									</tbody>
+								</table>
+								<p className="mb-2 text-justify">Dengan ini menerangkan dengan sesungguhnya bahwa:</p>
+                                
+                                <table className="w-full mb-2 pl-4">
+                                    <tbody>
+                                        <tr><td className="w-48 py-0.5">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+                                        <tr><td className="py-0.5">Tempat, Tgl Lahir</td><td>: {data.tempatTglLahir}</td></tr>
+                                        <tr><td className="py-0.5">NIS / NISN</td><td>: {data.nisn || '-'}</td></tr>
+                                        <tr><td className="py-0.5">Kelas / Gender</td><td>: {data.kelas} / {data.jenisKelamin}</td></tr>
+                                        <tr><td className="py-0.5">Nama Orang Tua</td><td>: {data.namaOrangTua}</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <p className="mb-2 text-justify leading-relaxed indent-8">
+                                    Adalah benar siswa kami yang pada saat ini mengajukan permohonan pindah sekolah (mutasi) ke <strong>{data.namaSekolahTujuan}</strong> dengan alasan <strong>{data.alasanPindah}</strong>.
+                                </p>
+
+                                <p className="mb-2 text-justify indent-8">
+                                    Berdasarkan pengamatan, catatan akademik, dan rekam jejak tata tertib di sekolah kami, dengan ini kami menyatakan bahwa selama menjadi siswa di {schoolData.namaSekolah}, yang bersangkutan:
+                                </p>
+                                <ol className="list-decimal pl-14 pr-4 mb-2 text-justify space-y-1">
+                                    <li>Berkelakuan sangat baik dan santun kepada guru maupun sesama teman.</li>
+                                    <li>Tidak pernah terlibat dalam tindakan kriminal, penyalahgunaan narkoba, maupun pelanggaran berat tata tertib sekolah lainnya.</li>
+                                    <li>Seluruh kewajiban administrasi dan akademik di sekolah kami telah diselesaikan dengan baik.</li>
+                                </ol>
+
+                                {data.catatanTambahan && (
+                                    <p className="mb-2 text-justify indent-8 italic">
+                                        Sebagai tambahan informasi, {data.catatanTambahan}
+                                    </p>
+                                )}
+
+                                <p className="mb-2 text-justify indent-8 leading-relaxed">
+                                    Oleh karena itu, kami memberikan <strong>Rekomendasi</strong> sepenuhnya agar siswa tersebut dapat diterima dan melanjutkan pendidikannya di sekolah yang Bapak/Ibu pimpin. Kami meyakini bahwa ananda dapat beradaptasi dan memberikan hal positif di lingkungan sekolah yang baru.
+                                </p>
+
+                                <p className="mb-2 text-justify indent-8">
+                                    Demikian surat rekomendasi ini dibuat dengan sesungguhnya untuk dapat dipergunakan sebagaimana mestinya.
+                                </p>
+
+                                {/* Area Tanda Tangan & Lampiran Bawah */}
+                                <div className="flex justify-between items-end mt-4 px-2" style={{ pageBreakInside: 'avoid' }}>
+                                    <div className="w-[280px] text-[10pt]">
+                                        {/* Logika Pintar: Kalau ada isinya baru muncul kotaknya */}
+                                        {data.daftarLampiran && (
+                                            <div className="border border-black p-3 bg-gray-50/50 rounded-lg">
+                                                <p className="font-bold underline mb-1">Berkas yang dilampirkan:</p>
+                                                <div className="whitespace-pre-line leading-snug">{data.daftarLampiran}</div>
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div className="flex flex-col items-center justify-end h-full pb-2">
+                                        <img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" />
+                                    </div>
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="mb-2">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                        <p className="mb-16">{data.jabatan},</p>
+                                        <p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+                                        <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+						
+						{/* KERTAS CETAK PERMOHONAN PINDAH DARI ORTU */}
+						{data.type === 'PERMOHONAN_PINDAH' && (
+							<div className="absolute top-0 left-0 w-full min-h-full bg-white z-50 p-[15mm_20mm] print:p-0" style={{ fontFamily: 'var(--font-cetak)', fontSize: '11pt' }}>
+								
+								{/* Tanggal Rata Kanan */}
+								<div className="text-right mb-4">
+				{SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}
+								</div>
+
+								{/* Perihal Rata Kiri */}
+								<div className="mb-6">
+									<table className="w-fit leading-snug">
+										<tbody>
+											<tr><td className="w-24">Perihal</td><td>: <strong>Permohonan Pindah Sekolah / Mutasi Siswa</strong></td></tr>
+											<tr><td>Lampiran</td><td>: 1 (Satu) Berkas</td></tr>
+										</tbody>
+									</table>
+								</div>
+
+								{/* Tujuan (Dinamis sesuai nama sekolah) */}
+								<div className="mb-6 leading-snug">
+									<p>Kepada Yth.</p>
+									<p className="text-[12pt] font-bold">Kepala {schoolData.namaSekolah}</p>
+									<p>di -</p>
+									<p className="pl-6">Tempat</p>
+								</div>
+
+								{/* Pembuka */}
+								<div className="mb-3 leading-relaxed">
+									<p>Dengan hormat,</p>
+									<p>Yang bertanda tangan di bawah ini:</p>
+								</div>
+
+								{/* Tabel Data Ortu (Spasi rapat 0.5) */}
+								<table className="w-full mb-3 pl-4 leading-snug text-[11pt]">
+									<tbody>
+										<tr><td className="w-48 py-0.5">Nama</td><td>: {data.namaOrangTua}</td></tr>
+										<tr><td className="py-0.5">Pekerjaan</td><td>: {data.pekerjaanOrangTua}</td></tr>
+										<tr><td className="py-0.5 align-top">Alamat</td><td className="align-top">: {data.alamatOrangTua}</td></tr>
+										<tr><td className="py-0.5">No. HP / WA</td><td>: {data.noHpOrangTua}</td></tr>
+									</tbody>
+								</table>
+
+								<p className="mb-3 leading-relaxed">Adalah orang tua / wali dari peserta didik:</p>
+
+								{/* Tabel Data Siswa (Spasi rapat 0.5) */}
+								<table className="w-full mb-5 pl-4 leading-snug text-[11pt]">
+									<tbody>
+										<tr><td className="w-48 py-0.5">Nama</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+										<tr><td className="py-0.5">Tempat, Tanggal Lahir</td><td>: {data.tempatTglLahir}</td></tr>
+										<tr><td className="py-0.5">NIS / NISN</td><td>: {data.nisn || '-'}</td></tr>
+										<tr><td className="py-0.5">Kelas</td><td>: {data.kelas}</td></tr>
+									</tbody>
+								</table>
+
+								{/* Isi / Alasan Pindah (Spasi paragraf lebih lebar menyerupai spasi 2) */}
+								<p className="mb-3 text-justify leading-[1.8]">
+									Melalui surat ini, kami bermaksud mengajukan permohonan pindah sekolah / mutasi bagi anak kami tersebut dari <strong>{schoolData.namaSekolah}</strong> ke <strong>{data.namaSekolahTujuan}</strong> yang beralamat di <strong>{data.alamatSekolahTujuan}</strong>.
+								</p>
+
+								<p className="mb-3 text-justify leading-[1.8]">
+									Adapun yang menjadi alasan kepindahan anak kami adalah karena <strong>{data.alasanPindah}</strong>.
+								</p>
+
+								{/* Penutup */}
+								<p className="mb-8 text-justify leading-[1.8]">
+									Demikian surat permohonan pindah sekolah ini kami buat dengan sebenarnya dan atas kemauan sendiri tanpa paksaan dari pihak manapun. Atas perhatian, bantuan, serta bimbingan Bapak/Ibu guru selama anak kami bersekolah di sini, kami ucapkan terima kasih.
+								</p>
+
+								{/* Ruang Tanda Tangan */}
+								<div className="flex justify-between text-center px-6 leading-snug" style={{ pageBreakInside: 'avoid' }}>
+									<div className="min-w-[200px]">
+										<p className="mb-1">Mengetahui,</p>
+										<p className="mb-20">Siswa yang bersangkutan,</p>
+										<p className="font-bold underline">{data.namaSiswa}</p>
+									</div>
+									<div className="min-w-[200px]">
+										<p className="mb-1">Hormat kami,</p>
+										<p className="mb-20">Orang Tua / Wali,</p>
+										<p className="font-bold underline">{data.namaOrangTua}</p>
+									</div>
+								</div>
+							</div>
+						)}
+						
+						{/* KERTAS CETAK SURAT PERINGATAN (SP) - VERSI RAPI & POSITIF */}
+						{data.type === 'SURAT_PERINGATAN' && (
+							<div className="max-w-3xl mx-auto text-[11pt] leading-snug" style={{ fontFamily: 'var(--font-cetak)', color: 'black' }}>
+								<div className="text-center mb-6 mt-2">
+									<h3 className="font-bold underline text-[13pt] uppercase tracking-wider">SURAT PERINGATAN SISWA</h3>
+									<p className="font-bold uppercase tracking-widest mt-0.5 text-[10.5pt]">Tingkat: {data.tingkatPeringatan}</p>
+								</div>
+
+								<p className="mb-4 text-justify">
+									Melalui surat ini, kami ingin menyampaikan hasil diskusi dan evaluasi tim kesiswaan terkait perkembangan siswa selama bersekolah. Kami berharap surat ini dapat menjadi refleksi bersama untuk kebaikan siswa ke depannya.
+								</p>
+								
+								<table className="w-full mb-5 pl-2 text-[11pt]">
+									<tbody>
+										<tr><td className="w-32 py-0.5 align-top">Nama Lengkap</td><td className="w-4 align-top">:</td><td className="align-top font-bold">{data.namaSiswa}</td></tr>
+										<tr><td className="w-32 py-0.5 align-top">Jenis Kelamin</td><td className="w-4 align-top">:</td><td className="align-top">{data.jenisKelamin || '-'}</td></tr>
+										<tr><td className="w-32 py-0.5 align-top">Kelas</td><td className="w-4 align-top">:</td><td className="align-top">{data.kelas}</td></tr>
+										<tr><td className="w-32 py-0.5 align-top">NIS / NISN</td><td className="w-4 align-top">:</td><td className="align-top">{data.nisn || '-'}</td></tr>
+									</tbody>
+								</table>
+
+								<p className="mb-2 text-justify">Sehubungan dengan adanya beberapa catatan perilaku yang perlu mendapatkan perhatian lebih, seperti:</p>
+								
+								<div className="bg-gray-50 border border-black p-3 mb-4 text-justify min-h-[50px]">
+									<p className="whitespace-pre-line leading-snug">{data.alasanPeringatan}</p>
+								</div>
+
+								<p className="mb-3 text-justify">
+									Pemberian surat ini bukanlah bentuk sanksi semata, melainkan wujud kepedulian sekolah agar siswa dapat kembali fokus pada tujuan utama sekolah serta memperbaiki sikap yang kurang sesuai dengan aturan yang berlaku. Kami percaya bahwa siswa mampu memberikan perubahan positif setelah ini.
+								</p>
+
+								<p className="mb-3 text-justify">
+									Sebagai langkah komitmen bersama, apabila di kemudian hari masih ditemukan kendala atau perilaku serupa, maka dengan sangat menyesal sekolah akan menempuh langkah pembinaan lanjutan sesuai dengan ketentuan yang berlaku:
+								</p>
+								
+								<div className="pl-4 mb-5">
+									<p className="italic font-bold text-center whitespace-pre-line">"{data.konsekuensiPeringatan}"</p>
+								</div>
+
+								<p className="mb-6 text-justify">
+									Besar harapan kami agar surat ini dapat diterima dengan baik sebagai bahan evaluasi untuk kita semua, baik pihak sekolah maupun keluarga, demi masa depan siswa. Terima kasih atas pengertian dan kerja sama Bapak/Ibu.
+								</p>
+
+								{/* Blok Tanda Tangan & QR Code Rapat */}
+								<div className="flex justify-between items-end mt-6 px-6" style={{ pageBreakInside: 'avoid' }}>
+									<div className="flex flex-col items-center justify-end pb-0">
+										{qrUrl && <img src={qrUrl} alt="QR" className="w-[55px] h-[55px]" />}
+									</div>
+									
+									<div className="text-center min-w-[200px]">
+										<p className="mb-0">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+										<p className="mb-16 font-normal mt-2">{data.jabatan},</p>
+										<p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										<p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+									</div>
+								</div>
+							</div>
+						)}
+						
+						{/* CETAK UNDANGAN RAPAT / UMUM */}
+                        {data.type === 'UNDANGAN_RAPAT' && (
+                            <div className="text-[11.5pt]">
+                                <div className="flex justify-between mb-6 leading-snug">
+                                    <div>
+                                        <table className="whitespace-nowrap">
+                                            <tbody>
+                                                <tr><td className="w-24">Nomor</td><td>: {data.nomorSurat}</td></tr>
+                                                <tr><td>Lampiran</td><td>: {data.lampiran || '-'}</td></tr>
+                                                <tr><td>Perihal</td><td className="font-bold">: {data.perihal}</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div className="text-right">
+                                        <p>{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                    </div>
+                                </div>
+
+                                <div className="mb-6">
+                                    <p>Kepada Yth.</p>
+                                    <p className="font-bold whitespace-pre-line leading-tight">{data.sasaranUndangan}</p>
+                                    <p>di Tempat</p>
+                                </div>
+
+                                <p className="mb-2 text-justify">Dengan hormat,</p>
+                                <p className="mb-4 text-justify leading-relaxed indent-8">
+                                    {data.latarBelakang || 'Dalam rangka meningkatkan kualitas pelayanan dan sinergi bersama di lingkungan sekolah,'} bersama ini kami mengundang Bapak/Ibu/Saudara(i) untuk hadir dalam agenda pertemuan yang akan dilaksanakan pada:
+                                </p>
+
+                                <table className="w-full mb-4 pl-8">
+                                    <tbody>
+                                        <tr><td className="w-40 py-1 font-bold">Hari / Tanggal</td><td>: {data.hariTanggalAcara}</td></tr>
+                                        <tr><td className="py-1 font-bold">Waktu</td><td>: {data.waktuAcara}</td></tr>
+                                        <tr><td className="py-1 font-bold align-top">Tempat</td><td className="align-top">: {data.tempatAcara}</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <div className="mb-4 pl-8">
+                                    <p className="font-bold mb-1">Agenda Rapat:</p>
+                                    <div className="text-justify whitespace-pre-line border-l-2 border-black pl-3">{data.agendaRapat}</div>
+                                </div>
+
+                                {data.catatanTambahan && (
+                                    <div className="mb-6 pl-8 text-[10pt]">
+                                        <p className="italic font-bold">Catatan Tambahan:</p>
+                                        <p className="italic">{data.catatanTambahan}</p>
+                                    </div>
+                                )}
+
+                                <p className="mb-8 text-justify indent-8 leading-relaxed">
+                                    Mengingat pentingnya agenda tersebut, kami sangat mengharapkan kehadiran Bapak/Ibu tepat pada waktunya. Atas perhatian, kehadiran, dan kerjasamanya kami ucapkan terima kasih.
+                                </p>
+
+                                <div className="flex justify-between items-end mt-10 px-4" style={{ pageBreakInside: 'avoid' }}>
+                                    <div className="flex flex-col items-center justify-end h-full pb-2">
+                                        <img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" />
+                                    </div>
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="mb-16 font-bold">{data.jabatan},</p>
+                                        <p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+                                        <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+						
+						{data.type === 'SK_AKTIF' && (
+							<div className="text-[11pt]">
+								<div className="text-center mb-6">
+									<h3 className="font-bold underline text-[12pt] uppercase tracking-wider">SURAT KETERANGAN AKTIF SEKOLAH</h3>
+									<p>Nomor: {data.nomorSurat}</p>
+								</div>
+
+								<p className="mb-2 text-justify">Yang bertanda tangan di bawah ini:</p>
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-40 py-0.5 align-top">Nama</td><td>: <strong>{data.penandaTangan}</strong></td></tr>
+										<tr><td className="py-0.5 align-top">NIP</td><td>: {data.nipPenandaTangan || '-'}</td></tr>
+										{data.pangkatPejabat && <tr><td className="py-0.5 align-top">Pangkat/Gol.</td><td>: {data.pangkatPejabat} {data.golonganPejabat ? `/ ${data.golonganPejabat}` : ''}</td></tr>}
+										<tr><td className="py-0.5 align-top">Jabatan</td><td>: {data.jabatan}</td></tr>
+									</tbody>
+								</table>
+								<p className="mb-2 text-justify">Dengan ini menerangkan dengan sesungguhnya bahwa:</p>
+								
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-48 py-1 align-top">Nama Lengkap</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+										<tr><td className="py-1 align-top">Tempat, Tgl Lahir</td><td>: {data.tempatTglLahir}</td></tr>
+										<tr><td className="py-1 align-top">NIS / NISN</td><td>: {data.nisn || '-'}</td></tr>
+										<tr><td className="py-1 align-top">Kelas / Gender</td><td>: {data.kelas} / {data.jenisKelamin}</td></tr>
+										<tr><td className="py-1 align-top">Alamat</td><td>: {data.alamatOrangTua || '-'}</td></tr>
+									</tbody>
+								</table>
+
+								<p className="mb-2 text-justify">Anak kandung / anak tiri / anak angkat dari:</p>
+
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-48 py-1 align-top">Nama Orang Tua / Wali</td><td>: <strong>{data.namaOrangTua}</strong></td></tr>
+										<tr><td className="py-1 align-top">Pekerjaan</td><td>: {data.pekerjaanOrangTua}</td></tr>
+										<tr><td className="py-1 align-top">NIP / NRP / NIK</td><td>: {data.nipOrangTua || '-'}</td></tr>
+										<tr><td className="py-1 align-top">Pangkat / Golongan</td><td>: {data.pangkatOrangTua || '-'}</td></tr>
+										<tr><td className="py-1 align-top">Instansi / Kantor</td><td>: {data.instansiOrangTua || '-'}</td></tr>
+									</tbody>
+								</table>
+
+								<p className="mb-2 text-justify indent-8 leading-relaxed">
+									Menerangkan bahwa nama tersebut di atas adalah <strong>benar siswa yang masih aktif belajar</strong> di {schoolData.namaSekolah} pada Semester <strong>{data.semesterAktif}</strong> Tahun Pelajaran <strong>{data.tahunPelajaran}</strong>.
+								</p>
+
+								<p className="mb-4 text-justify indent-8 leading-relaxed">
+									Surat keterangan ini diberikan untuk keperluan: <strong>"{data.keperluan}"</strong>. Demikian surat keterangan ini diberikan untuk dapat dipergunakan sebagaimana mestinya.
+								</p>
+
+								<div className="flex justify-between items-end mt-8 px-4" style={{ pageBreakInside: 'avoid' }}>
+									<div className="flex flex-col items-center justify-end h-full pb-2">
+										<img src={qrUrl} alt="Validasi" className="w-[2.2cm] h-[2.2cm]" />
+									</div>
+									<div className="text-center min-w-[250px]">
+										<p className="mb-2">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+										<p className="mb-16">{data.jabatan}</p>
+										<p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+										<p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+									</div>
+								</div>
+							</div>
+						)}
+						
+						{data.type === 'SURAT_TUGAS_GURU' && (
+							<div className="text-[11pt]">
+								<div className="text-center mb-6">
+									<h3 className="font-bold underline text-[12pt] uppercase tracking-wider">SURAT TUGAS</h3>
+									<p>Nomor: {data.nomorSurat}</p>
+								</div>
+
+								<p className="mb-2 text-justify">Yang bertanda tangan di bawah ini:</p>
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-40 py-1">Nama</td><td>: <strong>{data.penandaTangan}</strong></td></tr>
+										<tr><td className="py-0.5">NIP</td><td>: {data.nipPenandaTangan || '-'}</td></tr>
+										{data.pangkatPejabat && <tr><td className="py-0.5 align-top">Pangkat/Gol.</td><td>: {data.pangkatPejabat} {data.golonganPejabat ? `/ ${data.golonganPejabat}` : ''}</td></tr>}
+										<tr><td className="py-0.5">Jabatan</td><td>: {data.jabatan}</td></tr>
+										<tr><td className="py-0.5">Unit Kerja</td><td>: {(window.SUPERAPP_IDENTITAS||{}).nama}</td></tr>
+									</tbody>
+								</table>
+
+								<p className="mb-2 text-justify">Berdasarkan <strong>{data.dasarTugas}</strong>, dengan ini memberikan tugas kepada:</p>
+								
+								<table className="w-full border-collapse border border-black mb-4 text-[10.5pt]">
+									<thead>
+										<tr className="bg-gray-100">
+											<th className="border border-black p-2 w-10 text-center">No</th>
+											<th className="border border-black p-2 text-center">Nama Lengkap</th>
+											<th className="border border-black p-2 text-center w-40">NIP / NIPPPK</th>
+											<th className="border border-black p-2 text-center w-48">Jabatan / Tugas</th>
+										</tr>
+									</thead>
+									<tbody>
+										{(data.daftarPegawai || []).map((p, i) => (
+											<tr key={i}>
+												<td className="border border-black p-2 text-center">{i + 1}</td>
+												<td className="border border-black p-2 text-center"><strong>{p.nama}</strong></td>
+												<td className="border border-black p-2 text-center">{p.nip || '-'}</td>
+												<td className="border border-black p-2 text-center">{p.jabatan}</td>
+											</tr>
+										))}
+									</tbody>
+								</table>
+
+								<p className="mb-2 text-justify">Untuk melaksanakan tugas sebagai <strong>{data.peranTugas}</strong> dalam kegiatan <strong>{data.namaKegiatan}</strong>, yang akan diselenggarakan pada:</p>
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-40 py-1 align-top">Hari / Tanggal</td><td className="align-top">: {data.hariTanggalAcara}</td></tr>
+										<tr><td className="py-1 align-top">Waktu</td><td className="align-top">: {data.waktuAcara}</td></tr>
+										<tr><td className="py-1 align-top">Tempat</td><td className="align-top">: {data.tempatAcara}</td></tr>
+									</tbody>
+								</table>
+
+								<p className="mb-2 text-justify">Segala biaya yang timbul akibat pelaksanaan tugas ini dibebankan pada <strong>{data.bebanBiaya}</strong>.</p>
+								<p className="mb-2 text-justify">Demikian surat tugas ini diberikan untuk dilaksanakan dengan penuh rasa tanggung jawab.</p>
+
+								<div className="flex justify-between items-end mt-4 px-2" style={{ pageBreakInside: 'avoid' }}>
+									<div className="flex flex-col items-center justify-end h-full pb-2">
+										<img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" />
+									</div>
+									<div className="text-center min-w-[250px]">
+										<p className="mb-2">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+										<p className="mb-16">{data.jabatan}</p>
+										<p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+										<p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+									</div>
+								</div>
+							</div>
+						)}
+						
+						{data.type === 'REFLEKSI' && (() => {
+							const getHari = (dateStr) => { const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']; return dateStr ? days[new Date(dateStr).getDay()] : '.....'; };
+							return (
+							<div>
+								<div className="text-center mb-6">
+									<h3 className="font-bold underline text-[12pt] uppercase">SURAT REFLEKSI DIRI & KOMITMEN PERBAIKAN</h3>
+								</div>
+								<p className="mb-2">Saya yang bertanda tangan di bawah ini:</p>
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-32 py-1 align-top">Nama</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+										<tr><td className="py-1 align-top">NISN</td><td>: {data.nisn || '-'}</td></tr>
+										<tr><td className="py-1 align-top">Kelas</td><td>: {data.kelas}</td></tr>
+										<tr><td className="py-1 align-top">Alamat</td><td>: {data.alamatOrangTua || '....................................................................'}</td></tr>
+									</tbody>
+								</table>
+								
+								<p className="mb-4 text-justify">
+									Pada hari ini <strong>{getHari(data.tanggal)}</strong>, tanggal <strong>{formatDateNoDay(data.tanggal)}</strong>, saya telah melakukan tindakan pelanggaran. Dengan ini saya menyatakan dengan sejujurnya dan penuh kesadaran bahwa:
+								</p>
+
+								<div className="mb-4">
+									<h4 className="font-bold text-sm mb-1">1. Deskripsi Peristiwa (Apa yang terjadi?)</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.deskripsiPeristiwa}</div>
+								</div>
+
+								<div className="mb-4">
+									<h4 className="font-bold text-sm mb-1">2. Analisis Dampak (Siapa yang saya rugikan?)</h4>
+									<div className="pl-4">
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+									</div>
+								</div>
+
+								<div className="mb-4">
+									<h4 className="font-bold text-sm mb-1">3. Pernyataan Penyesalan (Apa yang saya rasakan sekarang?)</h4>
+									<div className="pl-4">
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+									</div>
+								</div>
+
+								<div className="mb-4">
+									<h4 className="font-bold text-sm mb-1">4. Rencana Perbaikan (Bagaimana cara saya menebusnya?)</h4>
+									<div className="pl-4">
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+									</div>
+								</div>
+
+								<div className="mb-6">
+									<h4 className="font-bold text-sm mb-1">5. Kesanggupan Menerima Konsekuensi</h4>
+									<div className="pl-4">
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+										<div className="border-b border-black border-dotted mb-6 w-full h-4"></div>
+									</div>
+								</div>
+
+								{/* Bagian penutup dan tanda tangan dibuat agar tidak terpotong setengah jika pindah halaman */}
+								<div style={{ pageBreakInside: 'avoid' }}>
+									<p className="mb-8 text-sm text-justify">Demikian surat refleksi dan komitmen ini saya buat dengan sebenar-benarnya dan penuh tanggung jawab tanpa paksaan dari pihak manapun.</p>
+
+									<div className="mt-4 text-[11pt]">
+										<div className="flex justify-between text-center px-4 mb-6">
+											<div className="min-w-[200px]">
+												<p className="mb-16">Siswa yang Bersangkutan,</p>
+												<p className="font-bold underline">{data.namaSiswa}</p>
+											</div>
+											<div className="min-w-[200px]">
+												<p className="mb-16">Orang Tua / Wali,</p>
+												<p className="font-bold underline">{data.namaOrangTua}</p>
+											</div>
+										</div>
+										<div className="flex justify-center text-center">
+											<div className="min-w-[250px]">
+												<p className="mb-1">Mengetahui,</p>
+												<p className="mb-16">Guru Bimbingan dan Konseling,</p>
+												<p className="font-bold underline">{data.namaPetugas || data.createdBy}</p>
+												<p>{data.statusIdPetugas || 'NIP'}. {data.nipPetugas || '-'}</p>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+							);
+						})()}
+						
+                        {data.type === 'PERNYATAAN' && (<div>
+                            <div className="text-center mb-4"><h3 className="font-bold underline text-[12pt] uppercase">SURAT PERNYATAAN ORANG TUA / WALI</h3></div>
+                            <p className="mb-1">Saya yang bertanda tangan di bawah ini:</p>
+                            <table className="w-full mb-2 pl-4"><tbody><tr><td className="w-48 py-0.5 align-top">Nama Orang Tua/Wali</td><td>: <strong>{data.namaOrangTua}</strong></td></tr><tr><td className="py-0.5 align-top">Alamat</td><td>: {data.alamatOrangTua}</td></tr><tr><td className="py-0.5 align-top">No. HP / WA</td><td>: {data.noHpOrangTua}</td></tr></tbody></table>
+                            <p className="mb-1">Selaku Orang Tua / Wali dari siswa:</p>
+                            <table className="w-full mb-2 pl-4"><tbody><tr><td className="w-48 py-0.5 align-top">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr><tr><td className="py-0.5 align-top">NISN</td><td>: {data.nisn || '-'}</td></tr><tr><td className="py-0.5 align-top">Jenis Kelamin</td><td>: {data.jenisKelamin}</td></tr><tr><td className="py-0.5 align-top">Kelas</td><td>: {data.kelas}</td></tr></tbody></table>
+                            {data.permasalahan && (<p className="mb-2 text-justify">{data.permasalahan}</p>)}
+                            <p className="mb-2 font-bold">Dengan ini menyatakan dengan sesungguhnya bahwa:</p>
+                            <div className="border border-black p-4 mb-4 bg-gray-50 print:bg-transparent min-h-[100px] text-justify italic">"{data.isiPernyataan}"</div>
+                            <p className="mb-4 text-justify">Demikian surat pernyataan ini saya buat dengan sadar tanpa paksaan dari pihak manapun.</p>
+                            <div className="flex justify-between items-end mt-4 px-2"><div className="text-center min-w-[200px] mb-8"><p className="mb-12">Siswa Yang Bersangkutan,</p><p className="font-bold underline whitespace-nowrap">{data.namaSiswa}</p><p className="text-[10pt]">NIS. {data.nisn || '........................'}</p></div><div className="text-center min-w-[250px] mb-8"><p className="mb-2">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p><p className="mb-12">Orang Tua / Wali,</p><p className="font-bold underline whitespace-nowrap">{data.namaOrangTua}</p></div></div>
+                            <div className="flex justify-center mt-0 gap-4 items-end"><div className="flex flex-col items-center justify-end h-full pb-2"><img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" /></div><div className="text-center min-w-[250px]"><p className="mb-12">Mengetahui,<br/>{data.jabatan}</p><p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p><p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p></div></div>
+                        </div>)}
+                        
+                        {data.type === 'PERNYATAAN_KELOMPOK' && (
+                            <div>
+                                {/* ==================================================================== */}
+                                {/* HALAMAN 1: PENJELASAN & ISI PERNYATAAN                                */}
+                                {/* ==================================================================== */}
+                                <div>
+                                    <div className="text-center mb-4">
+                                        <h3 className="font-bold underline text-[12pt] uppercase">SURAT PERNYATAAN SISWA</h3>
+                                        <p className="text-[10.5pt] italic">(Melibatkan Beberapa Siswa / Kelompok)</p>
+                                    </div>
+                                    <p className="mb-2 text-justify">Yang bertanda tangan di bawah ini, kami para siswa yang namanya tercantum pada lampiran lembar pengesahan surat ini:</p>
+                                    <table className="w-full mb-3 border-collapse border border-black text-[10.5pt]">
+                                        <thead>
+                                            <tr className="bg-gray-100">
+                                                <th className="border border-black p-1.5 w-10 text-center">No</th>
+                                                <th className="border border-black p-1.5 text-center">Nama Siswa</th>
+                                                <th className="border border-black p-1.5 text-center w-28">Kelas</th>
+                                                <th className="border border-black p-1.5 text-center w-32">NISN</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {(data.daftarSiswaPernyataan && data.daftarSiswaPernyataan.length > 0) ? data.daftarSiswaPernyataan.map((s, i) => (
+                                                <tr key={i}>
+                                                    <td className="border border-black p-1.5 text-center">{i + 1}</td>
+                                                    <td className="border border-black p-1.5"><strong>{s.nama}</strong></td>
+                                                    <td className="border border-black p-1.5 text-center">{s.kelas}</td>
+                                                    <td className="border border-black p-1.5 text-center">{s.nisn || '-'}</td>
+                                                </tr>
+                                            )) : (
+                                                <tr><td colSpan="4" className="border border-black p-2 text-center text-gray-400 italic">Belum ada data siswa</td></tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                    {data.permasalahan && (<div className="mb-2"><p className="font-bold mb-0.5">Sehubungan dengan:</p><p className="text-justify">{data.permasalahan}</p></div>)}
+                                    <p className="mb-2 font-bold">Dengan ini kami menyatakan dengan sesungguhnya bahwa:</p>
+                                    <div className="border border-black p-4 mb-4 bg-gray-50 print:bg-transparent min-h-[100px] text-justify italic">"{data.isiPernyataan}"</div>
+                                    <p className="mb-4 text-justify">Demikian surat pernyataan ini kami buat bersama dengan sadar dan tanpa paksaan dari pihak manapun, untuk dipergunakan sebagaimana mestinya.</p>
+                                    <div className="flex justify-end mt-4 px-2" style={{ pageBreakInside: 'avoid' }}>
+                                        <div className="text-center min-w-[250px]">
+                                            <p className="mb-1">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                            <p className="mb-12">Mengetahui,<br/>{data.jabatan}</p>
+                                            <p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+                                            <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* ==================================================================== */}
+                                {/* PEMISAH HALAMAN (LEMBAR PENGESAHAN & TANDA TANGAN KE LEMBAR KE-2)    */}
+                                {/* ==================================================================== */}
+                                <div style={{ pageBreakBefore: 'always' }} className="pt-2">
+                                    <div className="text-center mb-5" style={{ pageBreakInside: 'avoid' }}>
+                                        <h3 className="font-bold text-[12pt] uppercase tracking-widest border-b-2 border-black pb-2 inline-block">LEMBAR PENGESAHAN DAN TANDA TANGAN</h3>
+                                        <p className="text-[10.5pt] mt-2">Lampiran Surat Pernyataan Siswa perihal:</p>
+                                        <p className="text-[11pt] font-bold mt-0.5 px-6 text-justify">"{data.permasalahan || data.isiPernyataan || '-'}"</p>
+                                    </div>
+
+                                    <p className="mb-4 text-justify leading-snug">Dengan membubuhkan tanda tangan di bawah ini, kami masing-masing menyatakan telah membaca, memahami, dan menyetujui isi surat pernyataan diatas.</p>
+
+                                    <h4 className="font-bold text-[11pt] mt-2 mb-2">I. TANDA TANGAN SISWA YANG BERSANGKUTAN</h4>
+                                    <table className="w-full border-collapse border border-black text-[10.5pt] mb-6">
+                                        <thead>
+                                            <tr className="bg-gray-100">
+                                                <th className="border border-black p-1.5 w-10 text-center">No</th>
+                                                <th className="border border-black p-1.5 text-center">Nama Siswa</th>
+                                                <th className="border border-black p-1.5 text-center w-24">Kelas</th>
+                                                <th className="border border-black p-1.5 text-center w-40">Tanda Tangan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {(data.daftarSiswaPernyataan && data.daftarSiswaPernyataan.length > 0) ? data.daftarSiswaPernyataan.map((s, i) => (
+                                                <tr key={i}>
+                                                    <td className="border border-black p-1.5 text-center">{i + 1}</td>
+                                                    <td className="border border-black p-1.5"><strong>{s.nama}</strong></td>
+                                                    <td className="border border-black p-1.5 text-center">{s.kelas}</td>
+                                                    <td className="border border-black p-3 text-center">&nbsp;</td>
+                                                </tr>
+                                            )) : (
+                                                <tr><td colSpan="4" className="border border-black p-2 text-center text-gray-400 italic">Belum ada data siswa</td></tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+
+                                    <h4 className="font-bold text-[11pt] mt-2 mb-2">II. TANDA TANGAN PIHAK-PIHAK TERKAIT</h4>
+                                    <table className="w-full border-collapse border border-black text-[10.5pt] mb-6">
+                                        <thead>
+                                            <tr className="bg-gray-100">
+                                                <th className="border border-black p-1.5 w-10 text-center">No</th>
+                                                <th className="border border-black p-1.5 text-center">Nama</th>
+                                                <th className="border border-black p-1.5 text-center w-52">Jabatan / Peran</th>
+                                                <th className="border border-black p-1.5 text-center w-40">Tanda Tangan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {(data.daftarPihakPernyataan && data.daftarPihakPernyataan.length > 0) ? data.daftarPihakPernyataan.map((p, i) => (
+                                                <tr key={i}>
+                                                    <td className="border border-black p-1.5 text-center">{i + 1}</td>
+                                                    <td className="border border-black p-1.5"><strong>{p.nama}</strong>{p.nip && (<><br/><span className="text-[9pt] font-normal">NIP. {p.nip}</span></>)}</td>
+                                                    <td className="border border-black p-1.5 text-center">{p.jabatan}</td>
+                                                    <td className="border border-black p-3 text-center">&nbsp;</td>
+                                                </tr>
+                                            )) : (
+                                                <tr><td colSpan="4" className="border border-black p-2 text-center text-gray-400 italic">Belum ada pihak terkait</td></tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+
+                                    <div className="flex justify-center mt-4 gap-4 items-end" style={{ pageBreakInside: 'avoid' }}>
+                                        <div className="flex flex-col items-center justify-end h-full pb-2"><img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" /></div>
+                                        <div className="text-center min-w-[250px]">
+                                            <p className="mb-1">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                            <p className="mb-12">Mengetahui,<br/>{data.jabatan}</p>
+                                            <p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+                                            <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {data.type === 'UNDANGAN' && (<div><div className="flex justify-between mb-4"><div><table className="leading-snug"><tbody><tr><td>Nomor</td><td>: {data.nomorSurat}</td></tr><tr><td>Lampiran</td><td>: {data.lampiran || '-'}</td></tr><tr><td>Perihal</td><td className="font-bold">: {data.perihal || 'Undangan'}</td></tr></tbody></table></div><div className="text-right"><p>{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p></div></div><p className="mb-2">Yth. Bapak/Ibu/Wali dari:</p><table className="w-full mb-4 pl-4"><tbody><tr><td className="w-40 align-top">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr><tr><td className="align-top">Kelas</td><td>: {data.kelas}</td></tr><tr><td className="align-top">NISN</td><td>: {data.nisn || '-'}</td></tr></tbody></table><p className="mb-4">Di Tempat</p><p className="mb-4 text-justify">Dengan hormat,<br/>Dalam rangka menjalin sinergi yang baik untuk mendukung proses belajar dan perkembangan positif ananda tercinta di sekolah, kami bermaksud mengundang Bapak/Ibu untuk bersilaturahmi dan berdiskusi pada:</p><table className="w-full mb-3 pl-4"><tbody><tr><td className="w-40 py-1">Hari / Tanggal</td><td>: {data.hariTanggalAcara}</td></tr><tr><td className="py-1">Waktu</td><td>: {data.waktuAcara}</td></tr><tr><td className="py-1">Tempat</td><td>: {data.tempatAcara}</td></tr></tbody></table><div className="mb-6"><p className="mb-3">Adapun hal penting yang akan kita diskusikan bersama terkait dengan:</p><div className="border border-black p-3 text-center w-[85%] mx-auto bg-gray-50 print:bg-transparent">"{data.keperluan}"</div></div><p className="mb-8 text-justify">Mengingat pentingnya acara tersebut, kami sangat mengharapkan kehadiran Bapak/Ibu tepat pada waktunya. Atas perhatian dan kerjasamanya kami ucapkan terima kasih.</p><div className="flex justify-between mt-12 px-8">{data.namaWaliKelas && (<div className="text-center min-w-[200px]"><p className="mb-16">Mengetahui,<br/>Wali Kelas</p><p className="font-bold underline whitespace-nowrap">{data.namaWaliKelas}</p><p>{data.statusIdWaliKelas || 'NIP'}. {data.nipWaliKelas || '-'}</p></div>)}<div className="flex gap-4 items-end ml-auto"><div className="flex flex-col items-center justify-end h-full pb-2"><img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" /></div><div className="text-center min-w-[250px]"><p className="mb-16"><br/>{data.jabatan}</p><p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p><p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p></div></div></div></div>)}
+                        
+                        {data.type === 'KONTRAK' && (<div><div className="text-center mb-4"><h3 className="font-bold underline text-[12pt] uppercase">KONTRAK PERILAKU SISWA</h3></div><table className="w-full mb-2 border-collapse border border-black text-[11pt]"><tbody><tr><td className="border border-black p-1 font-bold bg-gray-100" colSpan="2">INFORMASI SISWA</td></tr><tr><td className="border border-black p-1 w-48">Nama Siswa</td><td className="border border-black p-1 font-bold">{data.namaSiswa}</td></tr><tr><td className="border border-black p-1">NISN</td><td className="border border-black p-1">{data.nisn}</td></tr><tr><td className="border border-black p-1">Kelas / Gender</td><td className="border border-black p-1">{data.kelas} / {data.jenisKelamin}</td></tr><tr><td className="border border-black p-1">Tanggal Kontrak</td><td className="border border-black p-1">{formatDate(data.tanggalKontrak)}</td></tr><tr><td className="border border-black p-1">Tanggal Tinjauan</td><td className="border border-black p-1">{formatDate(data.tanggalTinjauan) || '-'}</td></tr></tbody></table><div className="space-y-2 text-[11pt]"><div className="border border-black p-1"><p className="font-bold underline mb-0.5">Deskripsi Perilaku yang Akan Diubah:</p><p className="whitespace-pre-line leading-snug">{data.deskripsiPerilaku}</p></div><div className="border border-black p-1"><p className="font-bold underline mb-0.5">Tujuan Perubahan Perilaku:</p><p className="whitespace-pre-line leading-snug">{data.tujuanPerubahan}</p></div><div className="border border-black p-1"><p className="font-bold underline mb-0.5">Rencana Tindakan Siswa:</p><p className="whitespace-pre-line leading-snug">{data.rencanaTindakan}</p></div><div className="grid grid-cols-2 gap-2"><div className="border border-black p-1"><p className="font-bold underline mb-0.5">Konsekuensi:</p><p className="whitespace-pre-line leading-snug">{data.konsekuensi}</p></div><div className="border border-black p-1"><p className="font-bold underline mb-0.5">Status Kontrak:</p><p className="font-bold uppercase leading-snug">{data.statusKontrak}</p></div></div></div><p className="mt-4 mb-2 text-justify text-[11pt] leading-snug">Saya telah membaca dan memahami isi kontrak ini. Saya setuju untuk mengikuti rencana di atas dan menerima konsekuensi yang telah ditetapkan.</p><div className="flex justify-between items-end mt-4 px-2 text-[11pt]"><div className="text-center min-w-[200px] mb-8"><p className="mb-12">Siswa,</p><p className="font-bold underline whitespace-nowrap">{data.namaSiswa}</p></div><div className="text-center min-w-[200px] mb-8"><p className="mb-12">Orang Tua / Wali,</p><p className="font-bold underline">..............................</p></div></div><div className="flex justify-center mt-0 gap-4 items-end"><div className="flex flex-col items-center justify-end h-full pb-2"><img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" /></div><div className="text-center min-w-[250px]"><p className="mb-1">Mengetahui,</p><p className="mb-12">{data.jabatan}</p><p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p><p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p></div></div></div>)}
+
+                        {data.type === 'TUGAS_HOMEVISIT' && (
+                            <div>
+                                <div className="text-center mb-6">
+                                    <h3 className="font-bold underline text-[12pt] uppercase">SURAT TUGAS KUNJUNGAN RUMAH</h3>
+                                    <p>Nomor: {data.nomorSurat}</p>
+                                </div>
+                                <div className="mb-3">
+                                    <p className="mb-2">Yang bertanda tangan di bawah ini:</p>
+                                    <table className="w-full mb-2 pl-4">
+                                        <tbody>
+                                            <tr><td className="w-40 align-top">Nama</td><td>: <span className="font-bold">{data.penandaTangan}</span></td></tr>
+                                            <tr><td className="align-top">NIP</td><td>: {data.nipPenandaTangan || '-'}</td></tr>
+											{data.pangkatPejabat && <tr><td className="py-0.5 align-top">Pangkat/Gol.</td><td>: {data.pangkatPejabat} {data.golonganPejabat ? `/ ${data.golonganPejabat}` : ''}</td></tr>}
+                                            <tr><td className="align-top">Jabatan</td><td>: {data.jabatan}</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="mb-2 text-center font-bold text-[12pt]">MEMBERI TUGAS KEPADA:</div>
+                                <div className="mb-2 px-4">
+                                    <table className="w-full border-collapse border border-black text-[10.5pt]">
+                                        <thead>
+                                            <tr className="bg-gray-100">
+                                                <th className="border border-black p-1.5 w-10 text-center">No</th>
+                                                <th className="border border-black p-1.5 text-center">Nama Lengkap</th>
+                                                <th className="border border-black p-1.5 text-center w-32">NIP / NIPPPK</th>
+                                                <th className="border border-black p-1.5 text-center w-40">Unsur / Jabatan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {(data.daftarPegawai && data.daftarPegawai.length > 0) ? data.daftarPegawai.map((p, i) => (
+                                                <tr key={i}>
+                                                    <td className="border border-black p-1.5 text-center">{i + 1}</td>
+                                                    <td className="border border-black p-1.5"><strong>{p.nama}</strong></td>
+                                                    <td className="border border-black p-1.5 text-center">{p.nip || '-'}</td>
+                                                    <td className="border border-black p-1.5 text-center">{p.jabatan}</td>
+                                                </tr>
+                                            )) : (
+                                                <tr>
+                                                    <td className="border border-black p-1.5 text-center">1</td>
+                                                    <td className="border border-black p-1.5"><strong>{data.namaPetugas}</strong></td>
+                                                    <td className="border border-black p-1.5 text-center">{data.nipPetugas || '-'}</td>
+                                                    <td className="border border-black p-1.5 text-center">Guru BK / Konselor</td>
+                                                </tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="mb-3">
+                                    <p className="mb-2">Untuk melaksanakan <strong>Kunjungan Rumah (Home Visit)</strong> kepada siswa:</p>
+                                    <table className="w-full mb-2 pl-4">
+                                        <tbody>
+                                            <tr><td className="w-40 align-top">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+                                            <tr><td className="align-top">Kelas</td><td>: {data.kelas}</td></tr>
+                                            <tr><td className="align-top">Alamat</td><td>: {data.alamatOrangTua || '-'}</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="mb-3">
+                                    <p className="mb-2">Adapun kegiatan tersebut akan dilaksanakan pada:</p>
+                                    <table className="w-full mb-2 pl-4">
+                                        <tbody>
+                                            <tr><td className="w-40 align-top">Hari / Tanggal</td><td>: {data.hariTanggalAcara}</td></tr>
+                                            <tr><td className="align-top">Waktu</td><td>: {data.waktuAcara}</td></tr>
+                                            <tr><td className="align-top">Keperluan</td><td>: {data.keperluan}</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <p className="mb-3 text-justify">Demikian surat tugas ini diberikan untuk dilaksanakan dengan penuh tanggung jawab.</p>
+                                <div className="flex justify-end gap-4 items-end">
+                                    <div className="flex flex-col items-center justify-end h-full pb-2"><img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" /></div>
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="mb-2">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                        <p className="mb-16 font-bold">{data.jabatan},</p>
+                                        <p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+                                        <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {data.type === 'LAPORAN_HOMEVISIT' && (
+                            <div>
+                                <div className="text-center mb-6">
+                                    <h3 className="font-bold underline text-[12pt] uppercase">LAPORAN HASIL KUNJUNGAN RUMAH</h3>
+                                    <p>(HOME VISIT REPORT)</p>
+                                </div>
+                                <table className="w-full border-collapse border border-black mb-6">
+                                    <tbody>
+                                        <tr><td className="border border-black p-2 font-bold w-48 bg-gray-100">Nama Siswa</td><td className="border border-black p-2">{data.namaSiswa}</td></tr>
+                                        <tr><td className="border border-black p-2 font-bold bg-gray-100">Kelas</td><td className="border border-black p-2">{data.kelas}</td></tr>
+                                        <tr><td className="border border-black p-2 font-bold bg-gray-100">Hari / Tanggal</td><td className="border border-black p-2">{data.hariTanggalAcara}</td></tr>
+                                        <tr><td className="border border-black p-2 font-bold bg-gray-100">Pihak yang Ditemui</td><td className="border border-black p-2">{(data.daftarPihakDitemui && data.daftarPihakDitemui.length > 0) ? data.daftarPihakDitemui.map((p, i) => `${p.nama} (${p.status})`).join(', ') : `${data.pihakDitemui} (${data.statusPihakDitemui})`}</td></tr>
+                                    </tbody>
+                                </table>
+                                <div className="mb-4">
+                                    <h4 className="font-bold underline mb-1">A. GAMBARAN MASALAH / TUJUAN KUNJUNGAN</h4>
+                                    <div className="border border-black p-2 min-h-[80px] text-justify whitespace-pre-line">{data.gambaranMasalah}</div>
+                                </div>
+                                <div className="mb-4">
+                                    <h4 className="font-bold underline mb-1">B. HASIL PEMBICARAAN</h4>
+                                    <div className="border border-black p-2 min-h-[100px] text-justify whitespace-pre-line">{data.hasilPembicaraan}</div>
+                                </div>
+                                <div className="mb-6">
+                                    <h4 className="font-bold underline mb-1">C. RENCANA TINDAK LANJUT (KESEPAKATAN)</h4>
+                                    <div className="border border-black p-2 min-h-[80px] text-justify whitespace-pre-line">{data.tindakLanjut}</div>
+                                </div>
+                                {/* Tanda Tangan Halaman 1 (Hanya Kepsek & BK) */}
+                                <div className="flex justify-between items-end mt-12 px-2" style={{ pageBreakInside: 'avoid' }}>
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="mb-1">Mengetahui,</p>
+                                        <p className="mb-16">{data.jabatan}</p>
+                                        <p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+                                        <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p>
+                                    </div>
+                                    <div className="flex flex-col items-center justify-end h-full pb-2">
+                                        <img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" />
+                                    </div>
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="mb-1">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                        <p className="mb-16">Pelapor / Guru BK</p>
+                                        <p className="font-bold underline whitespace-nowrap">{data.namaPetugas}</p>
+                                        <p>{data.statusIdPetugas || 'NIP'}. {data.nipPetugas || '-'}</p>
+                                    </div>
+                                </div>
+
+                                {/* HALAMAN 2: LAMPIRAN DAFTAR HADIR (Terbuat Otomatis) */}
+                                <div style={{ pageBreakBefore: 'always', fontFamily: 'var(--font-cetak)' }} className="pt-8 text-black">
+                                    <div className="text-center mb-6">
+                                        <h3 className="font-bold underline text-[12pt] uppercase tracking-wider">LAMPIRAN DAFTAR HADIR</h3>
+                                        <p className="font-bold text-[11pt]">KUNJUNGAN RUMAH (HOME VISIT)</p>
+                                    </div>
+
+                                    <table className="w-full mb-6 text-[11pt]">
+                                        <tbody>
+                                            <tr><td className="w-40 py-1 font-bold">Nama Siswa</td><td>: {data.namaSiswa}</td></tr>
+                                            <tr><td className="py-1 font-bold">Kelas</td><td>: {data.kelas}</td></tr>
+                                            <tr><td className="py-1 font-bold">Hari / Tanggal</td><td>: {data.hariTanggalAcara}</td></tr>
+                                        </tbody>
+                                    </table>
+
+                                    <table className="w-full border-collapse border border-black text-[11pt]">
+                                        <thead>
+                                            <tr className="bg-gray-100">
+                                                <th className="border border-black p-2 w-12 text-center">No</th>
+                                                <th className="border border-black p-2 text-text-center">Nama Lengkap</th>
+                                                <th className="border border-black p-2 w-48 text-center">Unsur / Jabatan</th>
+                                                <th className="border border-black p-2 w-40 text-center">Tanda Tangan</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {/* Baris 1: Siswa */}
+                                            <tr>
+                                                <td className="border border-black p-3 text-center">1</td>
+                                                <td className="border border-black p-3">{data.namaSiswa}</td>
+                                                <td className="border border-black p-3 text-center">Siswa</td>
+                                                <td className="border border-black p-3"></td>
+                                            </tr>
+                                            {/* Baris Pihak Ditemui (dinamis) */}
+                                            {(() => {
+                                                const daftar = (data.daftarPihakDitemui && data.daftarPihakDitemui.length > 0)
+                                                    ? data.daftarPihakDitemui
+                                                    : [{ nama: data.pihakDitemui, status: data.statusPihakDitemui }];
+                                                let no = data.namaSiswa ? 2 : 1;
+                                                return daftar.map((p, i) => (
+                                                    <tr key={'pd'+i}>
+                                                        <td className="border border-black p-3 text-center">{no + i}</td>
+                                                        <td className="border border-black p-3">{p.nama}</td>
+                                                        <td className="border border-black p-3 text-center">{p.status}</td>
+                                                        <td className="border border-black p-3"></td>
+                                                    </tr>
+                                                ));
+                                            })()}
+                                            {/* Guru BK Utama */}
+                                            {(() => {
+                                                const daftar = (data.daftarPihakDitemui && data.daftarPihakDitemui.length > 0)
+                                                    ? data.daftarPihakDitemui
+                                                    : [{ nama: data.pihakDitemui, status: data.statusPihakDitemui }];
+                                                const no = (data.namaSiswa ? 1 : 0) + daftar.length + 1;
+                                                return (
+                                                    <tr>
+                                                        <td className="border border-black p-3 text-center">{no}</td>
+                                                        <td className="border border-black p-3">{data.namaPetugas}</td>
+                                                        <td className="border border-black p-3 text-center">Guru BK</td>
+                                                        <td className="border border-black p-3"></td>
+                                                    </tr>
+                                                );
+                                            })()}
+                                            {/* Tim Pendamping */}
+                                            {(() => {
+                                                const daftar = (data.daftarPihakDitemui && data.daftarPihakDitemui.length > 0)
+                                                    ? data.daftarPihakDitemui
+                                                    : [{ nama: data.pihakDitemui, status: data.statusPihakDitemui }];
+                                                const baseNo = (data.namaSiswa ? 1 : 0) + daftar.length + 2;
+                                                return (data.daftarPegawai || []).map((p, i) => (
+                                                    <tr key={'dp'+i}>
+                                                        <td className="border border-black p-3 text-center">{baseNo + i}</td>
+                                                        <td className="border border-black p-3">{p.nama}</td>
+                                                        <td className="border border-black p-3 text-center">{p.jabatan}</td>
+                                                        <td className="border border-black p-3"></td>
+                                                    </tr>
+                                                ));
+                                            })()}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        )}
+						
+						{data.type === 'KONFERENSI_KASUS' && (
+							<div>
+								{/* HALAMAN 1: BERITA ACARA */}
+								<div className="text-center mb-6">
+									<h3 className="font-bold underline text-[12pt] uppercase">BERITA ACARA KONFERENSI KASUS</h3>
+									<p>Nomor: {data.nomorSurat}</p>
+								</div>
+								<p className="mb-4 text-justify">Pada hari ini <strong>{data.hariTanggalAcara}</strong>, bertempat di <strong>{data.tempatAcara}</strong>, telah dilaksanakan kegiatan Konferensi Kasus untuk membahas permasalahan dan menyepakati solusi penanganan bagi siswa:</p>
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-40 py-1">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+										<tr><td className="py-1">NISN</td><td>: {data.nisn || '-'}</td></tr>
+										<tr><td className="py-1">Kelas / Gender</td><td>: {data.kelas} / {data.jenisKelamin}</td></tr>
+										<tr><td className="py-1">Orang Tua / Wali</td><td>: {data.namaOrangTua}</td></tr>
+									</tbody>
+								</table>
+								<div className="mb-2">
+                                    <h4 className="font-bold text-sm mb-0.5">A. Gambaran Masalah / Topik Bahasan</h4>
+                                    <div className="text-justify whitespace-pre-line pl-4">{data.permasalahan}</div>
+                                </div>
+                                <div className="mb-4">
+                                    <h4 className="font-bold text-sm mb-0.5">B. Hasil Konferensi / Kesepakatan</h4>
+                                    <div className="text-justify whitespace-pre-line pl-4">{data.hasilKonferensi}</div>
+                                </div>
+                                <p className="mb-6 text-sm text-justify">Demikian berita acara konferensi kasus ini dibuat untuk ditindaklanjuti bersama secara kooperatif.</p>
+
+                                {/* Tanda Tangan Konferensi Kasus */}
+                                <div className="flex justify-between items-end mt-8 px-4 text-[11pt]">
+                                    <div className="text-center min-w-[250px]">
+                                        <p>Mengetahui,</p>
+                                        <p className="mb-12">{data.jabatan}</p>
+                                        <p className="font-bold underline">{data.penandaTangan}</p>
+                                        <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p>
+                                    </div>
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="invisible">Mengetahui,</p>
+                                        <p className="mb-12">Guru BK / Konselor,</p>
+                                        <p className="font-bold underline">{data.namaPetugas}</p>
+                                        <p>{data.statusIdPetugas || 'NIP'}. {data.nipPetugas || '-'}</p>
+                                    </div>
+                                </div>
+
+								{/* HALAMAN 2: LAMPIRAN (Akan tercetak di halaman baru otomatis saat print) */}
+								<div style={{ pageBreakBefore: 'always' }} className="pt-8">
+									<div className="text-center mb-6">
+										<h3 className="font-bold underline text-[12pt] uppercase">LAMPIRAN DAFTAR HADIR</h3>
+										<p>Kegiatan Konferensi Kasus Siswa a.n. {data.namaSiswa}</p>
+									</div>
+									<table className="w-full border-collapse border border-black text-sm">
+										<thead>
+											<tr className="bg-gray-100">
+												<th className="border border-black p-2 w-10">No</th>
+												<th className="border border-black p-2">Nama Lengkap</th>
+												<th className="border border-black p-2 w-48">Unsur / Jabatan</th>
+												<th className="border border-black p-2 w-40">Tanda Tangan</th>
+											</tr>
+										</thead>
+										<tbody>
+											<tr><td className="border border-black p-3 text-center">1</td><td className="border border-black p-3">{data.namaSiswa}</td><td className="border border-black p-3 text-center">Siswa</td><td className="border border-black p-3"></td></tr>
+											<tr><td className="border border-black p-3 text-center">2</td><td className="border border-black p-3">{data.namaOrangTua}</td><td className="border border-black p-3 text-center">Orang Tua / Wali</td><td className="border border-black p-3"></td></tr>
+											<tr><td className="border border-black p-3 text-center">3</td><td className="border border-black p-3">{data.namaPetugas}</td><td className="border border-black p-3 text-center">Guru BK</td><td className="border border-black p-3"></td></tr>
+											<tr><td className="border border-black p-3 text-center">4</td><td className="border border-black p-3">{data.penandaTangan}</td><td className="border border-black p-3 text-center">{data.jabatan}</td><td className="border border-black p-3"></td></tr>
+											{(data.pesertaKonferensi || []).map((p, i) => (
+												<tr key={i}><td className="border border-black p-3 text-center">{i + 5}</td><td className="border border-black p-3">{p.nama}</td><td className="border border-black p-3 text-center">{p.unsur}</td><td className="border border-black p-3"></td></tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							</div>
+						)}
+
+                        {data.type === 'ALIH_KASUS' && (
+                            <div>
+                                <div className="flex justify-between mb-8">
+                                    <div>
+                                        <table className="leading-snug">
+                                            <tbody>
+                                                <tr><td>Nomor</td><td>: {data.nomorSurat}</td></tr>
+                                                <tr><td>Lampiran</td><td>: 1 (Satu) Berkas</td></tr>
+                                                <tr><td>Perihal</td><td className="font-bold">: Alih Tangan Kasus (Referral)</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    <div className="text-right"><p>{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p></div>
+                                </div>
+
+                                <div className="mb-6">
+                                    <p>Kepada Yth.</p>
+                                    <p className="font-bold">{data.pihakTujuan}</p>
+                                    <p>di Tempat</p>
+                                </div>
+
+                                <p className="mb-2 text-justify">Dengan hormat,</p>
+                                <p className="mb-4 text-justify">Berdasarkan hasil pemantauan dan layanan bimbingan konseling yang telah kami lakukan di sekolah, kami memandang perlu untuk mengalih-tangankan penanganan siswa berikut kepada Bapak/Ibu/Saudara yang lebih berwenang/ahli di bidangnya:</p>
+
+                                <table className="w-full mb-6 pl-4">
+                                    <tbody>
+                                        <tr><td className="w-48 align-top py-1">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+                                        <tr><td className="align-top py-1">Kelas / Gender</td><td>: {data.kelas} / {data.jenisKelamin}</td></tr>
+                                        <tr><td className="align-top py-1">Alamat</td><td>: {data.alamatOrangTua || '-'}</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <div className="mb-4">
+                                    <p className="font-bold underline mb-1">Rincian Masalah / Gejala yang Tampak:</p>
+                                    <p className="text-justify whitespace-pre-line">{data.rincianMasalah}</p>
+                                </div>
+                                
+                                <div className="mb-6">
+                                    <p className="font-bold underline mb-1">Riwayat Penanganan di Sekolah:</p>
+                                    <p className="text-justify whitespace-pre-line">{data.riwayatPenanganan}</p>
+                                </div>
+
+                                <p className="mb-8 text-justify">Besar harapan kami agar Bapak/Ibu dapat memberikan bantuan penanganan yang sesuai untuk siswa tersebut. Demikian surat pengantar ini kami buat, atas perhatian dan kerjasamanya kami ucapkan terima kasih.</p>
+
+                                <div className="flex justify-between items-end mt-12 px-2">
+                                    <div className="text-center min-w-[200px]">
+                                        <p className="mb-16">Guru BK / Konselor,</p>
+                                        <p className="font-bold underline">{data.namaPetugas}</p>
+                                        <p>{data.statusIdPetugas || 'NIP'}. {data.nipPetugas || '-'}</p>
+                                    </div>
+                                    <div className="flex gap-4 items-end">
+                                        <div className="flex flex-col items-center justify-end h-full pb-2"><img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" /></div>
+                                        <div className="text-center min-w-[200px]">
+                                            <p className="mb-16">Mengetahui,<br/>{data.jabatan}</p>
+                                            <p className="font-bold underline">{data.penandaTangan}</p>
+                                            <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+						
+						{data.type === 'ADVOKASI' && (
+							<div>
+								<div className="text-center mb-4">
+									<h3 className="font-bold underline text-[12pt] uppercase">BERITA ACARA ADVOKASI SISWA</h3>
+									<p>Nomor: {data.nomorSurat}</p>
+								</div>
+								<p className="mb-3 text-justify">Pada hari ini <strong>{formatDate(data.tanggal)}</strong>, bertempat di <strong>{data.tempat || 'Ruang BK'}</strong>, telah dilaksanakan upaya pendampingan/advokasi untuk menjembatani penyelesaian masalah dan pemenuhan hak belajar bagi siswa:</p>
+								
+								<table className="w-full mb-3 pl-4">
+									<tbody>
+										<tr><td className="w-40 py-0.5">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+										<tr><td className="py-0.5">Kelas</td><td>: {data.kelas}</td></tr>
+										<tr><td className="py-0.5">Nama Orang Tua</td><td>: {data.namaOrangTua}</td></tr>
+										<tr><td className="py-0.5">Pihak Terkait</td><td>: <strong>{data.pihakTerkait} ({data.statusPihakTerkait})</strong></td></tr>
+									</tbody>
+								</table>
+
+								<div className="mb-2">
+									<h4 className="font-bold text-sm mb-0.5">A. Latar Belakang Masalah</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.latarBelakang}</div>
+								</div>
+								
+								<div className="mb-2">
+									<h4 className="font-bold text-sm mb-0.5">B. Tujuan Advokasi</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.tujuanAdvokasi}</div>
+								</div>
+
+								<div className="mb-4">
+									<h4 className="font-bold text-sm mb-0.5">C. Hasil Kesepakatan / Keputusan</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.hasilAdvokasi}</div>
+								</div>
+
+								<p className="mb-4 text-sm text-justify">Demikian berita acara ini dibuat sebagai bentuk pertanggungjawaban profesional dan untuk dipergunakan sebagaimana mestinya.</p>
+
+								{/* Tanda Tangan Khusus Advokasi - Formasi 2 Di Atas, 1 Di Tengah Bawah */}
+								<div className="mt-6 text-[11pt]">
+									<div className="flex justify-between text-center px-4 mb-6">
+										<div className="min-w-[200px]">
+											<p className="mb-12">Siswa / Klien,</p>
+											<p className="font-bold underline">{data.namaSiswa}</p>
+										</div>
+										<div className="min-w-[200px]">
+											<p className="mb-12">{data.statusPihakTerkait || 'Pihak Terkait'},</p>
+											<p className="font-bold underline">{data.pihakTerkait}</p>
+										</div>
+									</div>
+									<div className="flex justify-center text-center">
+										<div className="min-w-[250px]">
+											<p className="mb-12">Guru BK / Konselor,</p>
+											<p className="font-bold underline">{data.namaPetugas}</p>
+											<p>{data.statusIdPetugas || 'NIP'}. {data.nipPetugas || '-'}</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						)}
+						
+						{data.type === 'KONSELING_KELOMPOK' && (
+							<div>
+								{/* HALAMAN 1: BERITA ACARA INTI */}
+								<div className="text-center mb-6">
+									<h3 className="font-bold underline text-[12pt] uppercase">BERITA ACARA KONSELING KELOMPOK</h3>
+									<p>Nomor: {data.nomorSurat}</p>
+								</div>
+								<p className="mb-4 text-justify">Pada hari ini telah dilaksanakan layanan Konseling Kelompok (KKP) dengan rincian pelaksanaan sebagai berikut:</p>
+								
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-48 py-1 align-top">Hari / Tanggal</td><td className="align-top">: <strong>{data.hariTanggalAcara}</strong></td></tr>
+										<tr><td className="py-1 align-top">Waktu</td><td className="align-top">: {data.waktuAcara}</td></tr>
+										<tr><td className="py-1 align-top">Tempat</td><td className="align-top">: {data.tempatAcara}</td></tr>
+										{data.teknikKonseling && <tr><td className="py-1 align-top">Pendekatan / Teknik</td><td className="align-top">: {data.teknikKonseling}</td></tr>}
+										<tr><td className="py-1 align-top">Jumlah Klien</td><td className="align-top">: {(data.klienKonseling || []).length} Orang Siswa</td></tr>
+									</tbody>
+								</table>
+								
+								<div className="mb-2">
+									<h4 className="font-bold text-sm mb-0.5">A. Fokus Masalah</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.fokusMasalah}</div>
+								</div>
+								
+								<div className="mb-2">
+									<h4 className="font-bold text-sm mb-0.5">B. Dinamika Konseling</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.dinamikaKonseling}</div>
+								</div>
+
+								<div className="mb-2">
+									<h4 className="font-bold text-sm mb-0.5">C. Hasil & Evaluasi (Laiseg)</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.evaluasiKonseling}</div>
+								</div>
+								
+								<div className="mb-4">
+									<h4 className="font-bold text-sm mb-0.5">D. Rencana Tindak Lanjut</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.tindakLanjutKonseling}</div>
+								</div>
+								
+								<p className="mb-6 text-sm text-justify">Demikian berita acara ini dibuat sebagai bukti fisik penanganan dan pemberian layanan Konseling Kelompok.</p>
+
+								{/* Tanda Tangan Khusus Konseling (Hanya Guru BK) */}
+                                <div className="flex justify-end items-end mt-12 px-4 text-[11pt]">
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="mb-16">Konselor / Guru BK,</p>
+                                        <p className="font-bold underline">{data.namaPetugas}</p>
+                                        <p>{data.statusIdPetugas || 'NIP'}. {data.nipPetugas || '-'}</p>
+                                    </div>
+                                </div>
+
+								{/* HALAMAN 2: LAMPIRAN (Akan tercetak di halaman baru otomatis) */}
+								<div style={{ pageBreakBefore: 'always' }} className="pt-8">
+									<div className="text-center mb-6">
+										<h3 className="font-bold underline text-[12pt] uppercase">DAFTAR HADIR & IKRAR KERAHASIAAN KLIEN</h3>
+										<h3 className="font-bold text-[12pt] uppercase">KONSELING KELOMPOK</h3>
+									</div>
+									
+									<div className="border-2 border-black p-3 mb-4 bg-gray-50 text-justify italic font-semibold">
+										"Dengan menandatangani daftar hadir ini, kami selaku anggota kelompok berjanji dan bersedia untuk menjaga kerahasiaan atas seluruh identitas, percakapan, dan permasalahan yang dibahas di dalam sesi konseling ini dari pihak luar mana pun."
+									</div>
+
+									<table className="w-full mb-4 text-sm">
+										<tbody>
+											<tr><td className="w-40 py-1">Hari / Tanggal</td><td>: {data.hariTanggalAcara}</td></tr>
+											<tr><td className="py-1">Konselor</td><td>: {data.namaPetugas}</td></tr>
+										</tbody>
+									</table>
+
+									<table className="w-full border-collapse border border-black text-sm">
+										<thead>
+											<tr className="bg-gray-100">
+												<th className="border border-black p-2 w-10">No</th>
+												<th className="border border-black p-2">Nama Lengkap Klien</th>
+												<th className="border border-black p-2 w-32">Kelas</th>
+												<th className="border border-black p-2 w-40">Tanda Tangan</th>
+											</tr>
+										</thead>
+										<tbody>
+											{(data.klienKonseling || []).map((p, i) => (
+												<tr key={i}>
+													<td className="border border-black p-3 text-center">{i + 1}</td>
+													<td className="border border-black p-3">{p.nama}</td>
+													<td className="border border-black p-3 text-center">{p.kelas}</td>
+													<td className="border border-black p-3"></td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							</div>
+						)}
+						
+						{data.type === 'BIMBINGAN_KELOMPOK' && (
+							<div>
+								{/* HALAMAN 1: BERITA ACARA INTI */}
+								<div className="text-center mb-6">
+									<h3 className="font-bold underline text-[12pt] uppercase">BERITA ACARA BIMBINGAN KELOMPOK</h3>
+									<p>Nomor: {data.nomorSurat}</p>
+								</div>
+								<p className="mb-4 text-justify">Pada hari ini telah dilaksanakan layanan Bimbingan Kelompok (BKP) dengan rincian kegiatan sebagai berikut:</p>
+								
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-48 py-1 align-top">Hari / Tanggal</td><td className="align-top">: <strong>{data.hariTanggalAcara}</strong></td></tr>
+										<tr><td className="py-1 align-top">Waktu</td><td className="align-top">: {data.waktuAcara}</td></tr>
+										<tr><td className="py-1 align-top">Tempat</td><td className="align-top">: {data.tempatAcara}</td></tr>
+										<tr><td className="py-1 align-top">Topik / Materi</td><td className="align-top">: <strong>{data.topikBimbingan}</strong></td></tr>
+										<tr><td className="py-1 align-top">Jumlah Peserta</td><td className="align-top">: {(data.pesertaBimbingan || []).length} Orang Siswa</td></tr>
+									</tbody>
+								</table>
+								
+								<div className="mb-2">
+									<h4 className="font-bold text-sm mb-0.5">A. Tujuan Bimbingan</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.tujuanBimbingan}</div>
+								</div>
+								
+								<div className="mb-2">
+									<h4 className="font-bold text-sm mb-0.5">B. Uraian Kegiatan</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.uraianKegiatan}</div>
+								</div>
+
+								<div className="mb-4">
+									<h4 className="font-bold text-sm mb-0.5">C. Hasil Bimbingan</h4>
+									<div className="text-justify whitespace-pre-line pl-4">{data.hasilBimbingan}</div>
+								</div>
+								
+								<p className="mb-6 text-sm text-justify">Demikian berita acara ini dibuat sebagai bukti fisik pelaksanaan layanan Bimbingan dan Konseling.</p>
+
+								{/* Tanda Tangan */}
+								<div className="flex justify-between items-end mt-8 px-4 text-[11pt]">
+									<div className="text-center min-w-[250px]">
+										<p>Mengetahui,</p>
+										<p className="mb-12">{data.jabatan}</p>
+										<p className="font-bold underline">{data.penandaTangan}</p>
+										<p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p>
+									</div>
+									<div className="text-center min-w-[250px]">
+										<p className="invisible">Mengetahui,</p>
+										<p className="mb-12">Pemimpin Kelompok / Guru BK,</p>
+										<p className="font-bold underline">{data.namaPetugas}</p>
+										<p>{data.statusIdPetugas || 'NIP'}. {data.nipPetugas || '-'}</p>
+									</div>
+								</div>
+
+								{/* HALAMAN 2: LAMPIRAN (Akan tercetak di halaman baru otomatis) */}
+								<div style={{ pageBreakBefore: 'always' }} className="pt-8">
+									<div className="text-center mb-6">
+										<h3 className="font-bold underline text-[12pt] uppercase">DAFTAR HADIR PESERTA</h3>
+										<h3 className="font-bold text-[12pt] uppercase">BIMBINGAN KELOMPOK</h3>
+									</div>
+									
+									<table className="w-full mb-6 text-sm">
+										<tbody>
+											<tr><td className="w-40 py-1">Hari / Tanggal</td><td>: {data.hariTanggalAcara}</td></tr>
+											<tr><td className="py-1">Waktu / Tempat</td><td>: {data.waktuAcara} / {data.tempatAcara}</td></tr>
+											<tr><td className="py-1">Topik Bahasan</td><td>: <strong>{data.topikBimbingan}</strong></td></tr>
+											<tr><td className="py-1">Pemimpin Kelompok</td><td>: {data.namaPetugas}</td></tr>
+										</tbody>
+									</table>
+
+									<table className="w-full border-collapse border border-black text-sm">
+										<thead>
+											<tr className="bg-gray-100">
+												<th className="border border-black p-2 w-10">No</th>
+												<th className="border border-black p-2">Nama Lengkap Siswa</th>
+												<th className="border border-black p-2 w-32">Kelas</th>
+												<th className="border border-black p-2 w-40">Tanda Tangan</th>
+											</tr>
+										</thead>
+										<tbody>
+											{(data.pesertaBimbingan || []).map((p, i) => (
+												<tr key={i}>
+													<td className="border border-black p-3 text-center">{i + 1}</td>
+													<td className="border border-black p-3">{p.nama}</td>
+													<td className="border border-black p-3 text-center">{p.kelas}</td>
+													<td className="border border-black p-3"></td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
+							</div>
+						)}
+						
+						{/* KERTAS CETAK SURAT IZIN SISWA - FORMAT KOLOM RAPI & PADAT */}
+						{data.type === 'SURAT_IZIN' && (
+							<div className="text-[11.5pt]" style={{ fontFamily: 'var(--font-cetak)' }}>
+								<div className="text-center mb-6">
+									<h3 className="font-bold underline text-[12pt] uppercase tracking-wider">SURAT KETERANGAN IZIN SISWA</h3>
+									<p>Nomor: {data.nomorSurat}</p>
+								</div>
+
+								<p className="mb-3 text-justify">Yang bertanda tangan di bawah ini, Wali Kelas {data.kelas} <strong>{schoolData.namaSekolah}</strong> menerangkan bahwa:</p>
+								
+								<table className="w-full mb-3 ml-6">
+									<tbody>
+										<tr><td className="w-44 py-0.5">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+										<tr><td className="py-0.5">NIS / NISN</td><td>: {data.nisn || '-'}</td></tr>
+										<tr><td className="py-0.5">Kelas</td><td>: {data.kelas}</td></tr>
+									</tbody>
+								</table>
+
+								<p className="mb-4 text-justify leading-snug indent-8">
+									Memberikan izin kepada siswa tersebut untuk <strong>Tidak Mengikuti</strong> Kegiatan Belajar Mengajar (KBM) di sekolah, selama <strong>{data.lamaIzin}</strong> hari, terhitung mulai tanggal <strong>{formatDate(data.tanggalMulai)}</strong> sampai dengan tanggal <strong>{formatDate(data.tanggalSelesai)}</strong>.
+								</p>
+
+								{/* TABEL INFORMASI IZIN */}
+								<div className="ml-6 mb-4">
+									<table className="w-full border-collapse border border-gray-400">
+										<thead>
+											<tr className="bg-gray-100">
+												<th className="border border-gray-400 px-3 py-1.5 text-center w-1/3">Komponen Keterangan</th>
+												<th className="border border-gray-400 px-3 py-1.5 text-center">Penjelasan / Detail</th>
+											</tr>
+										</thead>
+										<tbody>
+											<tr>
+												<td className="border border-gray-400 px-3 py-1.5 font-semibold">Alasan Izin</td>
+												<td className="border border-gray-400 px-3 py-1.5">{data.alasanIzin}</td>
+											</tr>
+											<tr>
+												<td className="border border-gray-400 px-3 py-1.5 font-semibold">Metode Pelaporan Ortu</td>
+												<td className="border border-gray-400 px-3 py-1.5">{data.metodePelaporan}</td>
+											</tr>
+											<tr>
+												<td className="border border-gray-400 px-3 py-1.5 font-semibold">Catatan Tambahan</td>
+												<td className="border border-gray-400 px-3 py-1.5">{data.catatanTambahan || '-'}</td>
+											</tr>
+										</tbody>
+									</table>
+								</div>
+
+								<p className="mb-6 text-justify leading-snug indent-8">
+									Demikian surat keterangan izin ini dibuat agar dapat dipergunakan sebagaimana mestinya dan menjadi maklum bagi Bapak/Ibu Guru Mata Pelajaran.
+								</p>
+
+								{/* FORMAT TANDA TANGAN SEJAJAR 2 BARIS */}
+								<div className="w-full text-center" style={{ pageBreakInside: 'avoid' }}>
+									{/* Baris 1: Siswa & Orang Tua */}
+									<div className="flex justify-between px-4 mb-6">
+										<div className="w-1/2">
+											<p className="mb-16 mt-5">Siswa yang bersangkutan,</p>
+											<p className="font-bold underline">{data.namaSiswa}</p>
+										</div>
+										<div className="w-1/2">
+											<p className="mb-1">{SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+											<p className="mb-16">Orang Tua / Wali Siswa,</p>
+											<p className="font-bold underline">{data.namaOrangTua}</p>
+										</div>
+									</div>
+
+									{/* Baris 2: Kepala Sekolah & Wali Kelas */}
+									<div className="flex justify-between px-4">
+										<div className="w-1/2">
+											<p className="mb-1">Mengetahui,</p>
+											<p className="mb-16">{data.jabatan},</p>
+											<p className="font-bold underline">{data.penandaTangan}</p>
+											<p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+										</div>
+										<div className="w-1/2">
+											<p className="mb-1">Menyetujui,</p>
+											<p className="mb-16">Wali Kelas {data.kelas},</p>
+											<p className="font-bold underline">{data.namaWaliKelas || '..........................'}</p>
+											<p>{data.statusIdWaliKelas || 'NIP'}. {data.nipWaliKelas || '-'}</p>
+										</div>
+									</div>
+								</div>
+							</div>
+						)}
+
+                        {data.type === 'SKBB' && (
+                            <div>
+                                <div className="text-center mb-6">
+                                    <h3 className="font-bold underline text-[12pt] uppercase">SURAT KETERANGAN BERKELAKUAN BAIK</h3>
+                                    <p>Nomor: {data.nomorSurat}</p>
+                                </div>
+                                <p className="mb-2 text-justify">Yang bertanda tangan di bawah ini:</p>
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-40 py-0.5 align-top">Nama</td><td>: <strong>{data.penandaTangan}</strong></td></tr>
+										<tr><td className="py-0.5 align-top">NIP</td><td>: {data.nipPenandaTangan || '-'}</td></tr>
+										{data.pangkatPejabat && <tr><td className="py-0.5 align-top">Pangkat/Gol.</td><td>: {data.pangkatPejabat} {data.golonganPejabat ? `/ ${data.golonganPejabat}` : ''}</td></tr>}
+										<tr><td className="py-0.5 align-top">Jabatan</td><td>: {data.jabatan}</td></tr>
+									</tbody>
+								</table>
+								<p className="mb-2 text-justify">Dengan ini menerangkan bahwa:</p>
+                                <table className="w-full mb-6 pl-4">
+                                    <tbody>
+                                        <tr><td className="w-48 align-top py-0.5">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+                                        <tr><td className="align-top py-0.5">NISN</td><td>: {data.nisn || '-'}</td></tr>
+                                        <tr><td className="align-top py-0.5">Kelas</td><td>: {data.kelas}</td></tr>
+                                        <tr><td className="align-top py-0.5">Jenis Kelamin</td><td>: {data.jenisKelamin}</td></tr>
+                                        <tr><td className="align-top py-0.5">Asal Sekolah</td><td>: {(window.SUPERAPP_IDENTITAS||{}).nama}</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <p className="mb-2 text-justify indent-8">Berdasarkan catatan tata tertib siswa dan laporan Bimbingan Konseling di sekolah kami, nama tersebut di atas adalah benar-benar siswa kami dan selama menjadi siswa:</p>
+                                
+                                <div className="border-2 border-black p-4 mb-4 mx-8 font-bold text-center uppercase bg-gray-50">
+                                    BERKELAKUAN BAIK
+                                </div>
+                                
+                                <p className="mb-2 text-justify indent-8">Serta tidak pernah terlibat dalam tindakan Kriminal, Penyalahgunaan Narkoba, maupun Pelanggaran Berat Tata Tertib sekolah lainnya.</p>
+                                
+                                <p className="mb-2">Surat keterangan ini diberikan untuk keperluan:</p>
+                                <div className="font-bold italic text-center mb-6">"{data.keperluan}"</div>
+
+                                <p className="mb-6 text-justify indent-8">Demikian surat keterangan ini dibuat dengan sesungguhnya untuk dapat dipergunakan sebagaimana mestinya.</p>
+
+                                <div className="flex justify-end gap-4 items-end mt-12">
+                                    <div className="flex flex-col items-center justify-end h-full pb-2"><img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" /></div>
+                                    <div className="text-center min-w-[250px]">
+                                        <p className="mb-2">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                        <p className="mb-16">{data.jabatan},</p>
+                                        <p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+                                        <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+						
+						{data.type === 'MEDIASI' && (() => {
+                            const p1 = data.pihak1 || [];
+                            const p2 = data.pihak2 || [];
+
+                            const narasiPihak = (list) => list.map((s, i) => {
+                                const sambung = i < list.length - 2 ? ', ' : i === list.length - 2 ? ', dan ' : '';
+                                return `${s.namaSiswa} siswa kelas ${s.kelas} yang diwakili oleh orang tua/wali bernama ${s.namaOrangTua}${sambung}`;
+                            }).join('');
+
+                            const namaWkP2 = new Set(p2.filter(s => s.namaWaliKelas).map(s => s.namaWaliKelas));
+                            const seenWk = new Set();
+                            const wk1 = [];
+                            p1.forEach(s => { if (s.namaWaliKelas && !seenWk.has(s.namaWaliKelas)) { seenWk.add(s.namaWaliKelas); wk1.push({ ...s, labelPihak: namaWkP2.has(s.namaWaliKelas) ? 'Pihak I & II' : 'Pihak I' }); } });
+                            const wk2 = [];
+                            p2.forEach(s => { if (s.namaWaliKelas && !seenWk.has(s.namaWaliKelas)) { seenWk.add(s.namaWaliKelas); wk2.push({ ...s, labelPihak: 'Pihak II' }); } });
+
+                            let rowNum = 0;
+
+                            return (
+                                <div>
+                                    {/* LEMBAR 1: BERITA ACARA */}
+                                    <div className="text-center mb-6">
+                                        <h3 className="font-bold underline text-[12pt] uppercase">BERITA ACARA MEDIASI</h3>
+                                        <p>Nomor: {data.nomorSurat}</p>
+                                    </div>
+
+                                    <p className="mb-4 text-justify">
+                                        Pada hari ini, <strong>{formatDate(data.tanggal)}</strong>, bertempat di Ruang Bimbingan dan Konseling {schoolData.namaSekolah}, telah dilaksanakan mediasi antara:
+                                    </p>
+
+                                    <p className="mb-3 text-justify">
+                                        <strong>Pihak I</strong> yaitu {narasiPihak(p1)};
+                                    </p>
+
+                                    <p className="mb-3 text-center font-bold italic">dengan</p>
+
+                                    <p className="mb-6 text-justify">
+                                        <strong>Pihak II</strong> yaitu {narasiPihak(p2)}.
+                                    </p>
+
+                                    <div className="mb-4">
+                                        <h4 className="font-bold text-sm mb-1">A. PERMASALAHAN</h4>
+                                        <div className="text-justify whitespace-pre-line pl-4">{data.permasalahan}</div>
+                                    </div>
+
+                                    <div className="mb-6">
+                                        <h4 className="font-bold text-sm mb-1">B. HASIL MEDIASI / KESEPAKATAN</h4>
+                                        <div className="text-justify whitespace-pre-line pl-4">{data.hasilMediasi}</div>
+                                    </div>
+
+                                    <p className="mb-8 text-sm">Demikian berita acara ini dibuat untuk dipatuhi bersama.</p>
+
+                                    {/* TANDA TANGAN LEMBAR 1 */}
+                                    <div className="flex justify-between items-end px-4 text-[11pt]">
+                                        <div className="text-center min-w-[240px]">
+                                            <p>Mengetahui,</p>
+                                            <p className="mb-16">{data.jabatan},</p>
+                                            <p className="font-bold underline">{data.penandaTangan}</p>
+                                            <p className="text-xs">{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                        </div>
+                                        <div className="text-center min-w-[240px]">
+                                            <p className="invisible">Mengetahui,</p>
+                                            <p className="mb-16">Guru BK / Konselor,</p>
+                                            <p className="font-bold underline">{data.namaSaksi}</p>
+                                            <p className="text-xs">{data.statusIdSaksi || 'NIP'}. {data.nipSaksi || '-'}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* LEMBAR 2: TABEL TANDA TANGAN */}
+                                    <div style={{ pageBreakBefore: 'always' }} className="pt-6">
+                                        <div className="text-center mb-6">
+                                            <h3 className="font-bold underline text-[12pt] uppercase">DAFTAR HADIR & TANDA TANGAN</h3>
+                                            <p className="text-sm">Berita Acara Mediasi — {formatDate(data.tanggal)}</p>
+                                        </div>
+
+                                        <table className="w-full border-collapse border border-black text-sm">
+                                            <thead>
+                                                <tr className="bg-gray-100">
+                                                    <th className="border border-black p-2 w-10">No</th>
+                                                    <th className="border border-black p-2">Nama Lengkap</th>
+                                                    <th className="border border-black p-2 w-44">Unsur / Jabatan</th>
+                                                    <th className="border border-black p-2 w-40">Tanda Tangan</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {p1.map((s, i) => { rowNum++; return (
+                                                    <tr key={'p1s'+i}>
+                                                        <td className="border border-black p-3 text-center">{rowNum}</td>
+                                                        <td className="border border-black p-3">{s.namaSiswa} ({s.kelas})</td>
+                                                        <td className="border border-black p-3 text-center">Siswa Pihak I</td>
+                                                        <td className="border border-black p-3"></td>
+                                                    </tr>
+                                                ); })}
+                                                {p2.map((s, i) => { rowNum++; return (
+                                                    <tr key={'p2s'+i}>
+                                                        <td className="border border-black p-3 text-center">{rowNum}</td>
+                                                        <td className="border border-black p-3">{s.namaSiswa} ({s.kelas})</td>
+                                                        <td className="border border-black p-3 text-center">Siswa Pihak II</td>
+                                                        <td className="border border-black p-3"></td>
+                                                    </tr>
+                                                ); })}
+                                                {p1.map((s, i) => { rowNum++; return (
+                                                    <tr key={'p1o'+i}>
+                                                        <td className="border border-black p-3 text-center">{rowNum}</td>
+                                                        <td className="border border-black p-3">{s.namaOrangTua}</td>
+                                                        <td className="border border-black p-3 text-center">Orang Tua Pihak I</td>
+                                                        <td className="border border-black p-3"></td>
+                                                    </tr>
+                                                ); })}
+                                                {p2.map((s, i) => { rowNum++; return (
+                                                    <tr key={'p2o'+i}>
+                                                        <td className="border border-black p-3 text-center">{rowNum}</td>
+                                                        <td className="border border-black p-3">{s.namaOrangTua}</td>
+                                                        <td className="border border-black p-3 text-center">Orang Tua Pihak II</td>
+                                                        <td className="border border-black p-3"></td>
+                                                    </tr>
+                                                ); })}
+                                                {wk1.map((s, i) => { rowNum++; return (
+                                                    <tr key={'wk1'+i}>
+                                                        <td className="border border-black p-3 text-center">{rowNum}</td>
+                                                        <td className="border border-black p-3">{s.namaWaliKelas}</td>
+                                                        <td className="border border-black p-3 text-center">Wali Kelas {s.labelPihak}</td>
+                                                        <td className="border border-black p-3"></td>
+                                                    </tr>
+                                                ); })}
+                                                {wk2.map((s, i) => { rowNum++; return (
+                                                    <tr key={'wk2'+i}>
+                                                        <td className="border border-black p-3 text-center">{rowNum}</td>
+                                                        <td className="border border-black p-3">{s.namaWaliKelas}</td>
+                                                        <td className="border border-black p-3 text-center">Wali Kelas {s.labelPihak}</td>
+                                                        <td className="border border-black p-3"></td>
+                                                    </tr>
+                                                ); })}
+                                                <tr>
+                                                    <td className="border border-black p-3 text-center">{++rowNum}</td>
+                                                    <td className="border border-black p-3">{data.namaSaksi}</td>
+                                                    <td className="border border-black p-3 text-center">Guru BK / Konselor</td>
+                                                    <td className="border border-black p-3"></td>
+                                                </tr>
+                                                <tr>
+                                                    <td className="border border-black p-3 text-center">{++rowNum}</td>
+                                                    <td className="border border-black p-3">{data.penandaTangan}</td>
+                                                    <td className="border border-black p-3 text-center">{data.jabatan}</td>
+                                                    <td className="border border-black p-3"></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+
+						{data.type === 'KOLABORASI' && (() => {
+                            const pihakList = data.daftarPihakKolaborasi || [];
+                            const siswaList = data.daftarSiswaKolaborasi || [];
+
+                            return (
+                                <div>
+                                    {/* LEMBAR 1: BERITA ACARA */}
+                                    <div className="text-center mb-6">
+                                        <h3 className="font-bold underline text-[12pt] uppercase">BERITA ACARA KOLABORASI</h3>
+                                        <p>Nomor: {data.nomorSurat}</p>
+                                    </div>
+
+                                    <p className="mb-4 text-justify">
+                                        Pada hari ini, <strong>{formatDate(data.tanggal)}</strong>{data.waktuKolaborasi ? <> pukul <strong>{formatJam(data.waktuKolaborasi)}</strong></> : ''}, bertempat di <strong>{data.tempatKolaborasi || 'Ruang BK'}</strong>, telah dilaksanakan kolaborasi antara pihak-pihak berikut, dalam rangka pelaksanaan layanan Bimbingan dan Konseling Tahun Ajaran <strong>{data.tahunAjaran}</strong> Semester <strong>{data.semesterKolaborasi}</strong>, pada Komponen <strong>{data.komponenLayanan}</strong> dengan Bidang Layanan <strong>{data.bidangLayanan}</strong>:
+                                    </p>
+
+                                    <table className="w-full border-collapse border border-black text-sm mb-4">
+                                        <thead>
+                                            <tr className="bg-gray-100">
+                                                <th className="border border-black p-1.5 w-10">No</th>
+                                                <th className="border border-black p-1.5">Nama</th>
+                                                <th className="border border-black p-1.5 w-40">Jabatan</th>
+                                                <th className="border border-black p-1.5 w-52">Instansi</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {pihakList.map((p, i) => (
+                                                <tr key={i}>
+                                                    <td className="border border-black p-1.5 text-center">{i + 1}</td>
+                                                    <td className="border border-black p-1.5">
+                                                        {p.nama}
+                                                        {p.nip && <div className="text-xs">NIP. {p.nip}</div>}
+                                                    </td>
+                                                    <td className="border border-black p-1.5 text-center">{p.jabatan}</td>
+                                                    <td className="border border-black p-1.5 text-center">{p.instansi}</td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+
+                                    {data.adaLatarBelakangSiswa && siswaList.length > 0 && (
+                                        <div className="mb-4">
+                                            <h4 className="font-bold text-sm mb-1">SISWA TERKAIT</h4>
+                                            <table className="w-full border-collapse border border-black text-sm">
+                                                <thead>
+                                                    <tr className="bg-gray-100">
+                                                        <th className="border border-black p-1.5 w-10">No</th>
+                                                        <th className="border border-black p-1.5">Nama Siswa</th>
+                                                        <th className="border border-black p-1.5 w-32">Kelas</th>
+                                                        <th className="border border-black p-1.5 w-32">NISN</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {siswaList.map((s, i) => (
+                                                        <tr key={i}>
+                                                            <td className="border border-black p-1.5 text-center">{i + 1}</td>
+                                                            <td className="border border-black p-1.5">{s.namaSiswa}</td>
+                                                            <td className="border border-black p-1.5 text-center">{s.kelas}</td>
+                                                            <td className="border border-black p-1.5 text-center">{s.nisn || '-'}</td>
+                                                        </tr>
+                                                    ))}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    )}
+
+                                    <div className="mb-4">
+                                        <h4 className="font-bold text-sm mb-1">A. TUJUAN</h4>
+                                        <p className="text-justify mb-1">Adapun tujuan dilaksanakannya kolaborasi ini adalah sebagai berikut:</p>
+                                        <div className="text-justify whitespace-pre-line pl-4">{data.tujuanKolaborasi}</div>
+                                    </div>
+                                    <div className="mb-4">
+                                        <h4 className="font-bold text-sm mb-1">B. TOPIK / PERMASALAHAN</h4>
+                                        <p className="text-justify mb-1">Topik atau permasalahan yang dibahas dalam kolaborasi ini adalah sebagai berikut:</p>
+                                        <div className="text-justify whitespace-pre-line pl-4">{data.topikKolaborasi}</div>
+                                    </div>
+                                    <div className="mb-4">
+                                        <h4 className="font-bold text-sm mb-1">C. PERAN MASING-MASING PIHAK</h4>
+                                        <p className="text-justify mb-1">Adapun peran dan kontribusi masing-masing pihak dalam kolaborasi ini adalah sebagai berikut:</p>
+                                        <div className="text-justify whitespace-pre-line pl-4">{data.peranKolaborasi}</div>
+                                    </div>
+                                    <div className="mb-4">
+                                        <h4 className="font-bold text-sm mb-1">D. HASIL</h4>
+                                        <p className="text-justify mb-1">Berdasarkan pembahasan bersama, diperoleh hasil/kesepakatan sebagai berikut:</p>
+                                        <div className="text-justify whitespace-pre-line pl-4">{data.hasilKolaborasi}</div>
+                                    </div>
+                                    <div className="mb-6">
+                                        <h4 className="font-bold text-sm mb-1">E. TINDAK LANJUT</h4>
+                                        <p className="text-justify mb-1">Sebagai tindak lanjut dari kolaborasi ini, akan dilaksanakan hal-hal sebagai berikut:</p>
+                                        <div className="text-justify whitespace-pre-line pl-4">{data.tindakLanjutKolaborasi}</div>
+                                    </div>
+
+                                    <p className="mb-8 text-sm">Demikian berita acara ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.</p>
+
+                                    <div className="flex justify-end px-4 text-[11pt]">
+                                        <div className="text-center min-w-[240px]">
+                                            <p>Mengetahui,</p>
+                                            <p className="mb-16">{data.jabatan},</p>
+                                            <p className="font-bold underline">{data.penandaTangan}</p>
+                                            <p className="text-xs">{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                        </div>
+                                    </div>
+
+                                    {/* LEMBAR 2: TABEL TANDA TANGAN DINAMIS */}
+                                    <div style={{ pageBreakBefore: 'always' }} className="pt-6">
+                                        <div className="text-center mb-6">
+                                            <h3 className="font-bold underline text-[12pt] uppercase">DAFTAR HADIR & TANDA TANGAN</h3>
+                                            <p className="text-sm">Berita Acara Kolaborasi — {formatDate(data.tanggal)}</p>
+                                        </div>
+
+                                        <table className="w-full border-collapse border border-black text-sm">
+                                            <thead>
+                                                <tr className="bg-gray-100">
+                                                    <th className="border border-black p-2 w-10">No</th>
+                                                    <th className="border border-black p-2">Nama Lengkap</th>
+                                                    <th className="border border-black p-2 w-44">Jabatan / Instansi</th>
+                                                    <th className="border border-black p-2 w-40">Tanda Tangan</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {pihakList.map((p, i) => (
+                                                    <tr key={'pk'+i}>
+                                                        <td className="border border-black p-3 text-center">{i + 1}</td>
+                                                        <td className="border border-black p-3">
+                                                            {p.nama}
+                                                            {p.nip && <div className="text-xs">NIP. {p.nip}</div>}
+                                                        </td>
+                                                        <td className="border border-black p-3 text-center">{p.jabatan}{p.instansi ? ` — ${p.instansi}` : ''}</td>
+                                                        <td className="border border-black p-3"></td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+
+                                        <div className="flex justify-end px-4 mt-10 text-[11pt]">
+                                            <div className="text-center min-w-[240px]">
+                                                <p>Mengetahui,</p>
+                                                <p className="mb-16">{data.jabatan},</p>
+                                                <p className="font-bold underline">{data.penandaTangan}</p>
+                                                <p className="text-xs">{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+						
+						{/* KERTAS CETAK SK PANITIA SEKOLAH (DENGAN LAMPIRAN OTOMATIS HALAMAN BARU) */}
+						{data.type === 'SK_PANITIA' && (
+							<div className="text-[11pt]" style={{ fontFamily: 'var(--font-cetak)' }}>
+								
+								{/* ========================================================= */}
+								{/* HALAMAN 1 & 2: KONSIDERAN (Bisa panjang ke bawah) */}
+								{/* ========================================================= */}
+								<div className="text-center mb-6 leading-tight mt-4">
+									<p className="font-bold text-[11pt] whitespace-pre-line uppercase">{data.judulSk}</p>
+									<p className="font-bold text-[11pt] mt-1">NOMOR: {data.nomorSurat}</p>
+								</div>
+								
+								<div className="text-center mb-6 leading-relaxed">
+									<p className="font-bold text-[11pt]">DENGAN RAHMAT TUHAN YANG MAHA ESA</p>
+									<p className="font-bold text-[11pt] mt-1">KEPALA {schoolData.namaSekolah.toUpperCase()}</p>
+								</div>
+
+								<table className="w-full text-justify mb-4 align-top border-none text-[10.5pt]">
+									<tbody>
+										<tr>
+											<td className="w-[110px] font-bold align-top py-1">Menimbang</td>
+											<td className="w-[15px] align-top py-1">:</td>
+											<td className="align-top py-1">
+												<ol className="list-[lower-alpha] pl-5 m-0 space-y-1">
+													{(data.menimbangSk || '').split('\n').filter(Boolean).map((text, i) => (
+														<li key={i}>{text.replace(/^[a-z]\.\s*/, '')}</li>
+													))}
+												</ol>
+											</td>
+										</tr>
+										<tr>
+											<td className="w-[110px] font-bold align-top py-1">Mengingat</td>
+											<td className="w-[15px] align-top py-1">:</td>
+											<td className="align-top py-1">
+												<ol className="list-decimal pl-5 m-0 space-y-1">
+													{(data.mengingatSk || '').split('\n').filter(Boolean).map((text, i) => (
+														<li key={i}>{text.replace(/^\d+\.\s*/, '')}</li>
+													))}
+												</ol>
+											</td>
+										</tr>
+										{data.memperhatikanSk && (
+											<tr>
+												<td className="w-[110px] font-bold align-top py-1">Memperhatikan</td>
+												<td className="w-[15px] align-top py-1">:</td>
+												<td className="align-top py-1">
+													<ol className="list-decimal pl-5 m-0 space-y-1">
+														{(data.memperhatikanSk || '').split('\n').filter(Boolean).map((text, i) => (
+															<li key={i}>{text.replace(/^\d+\.\s*/, '')}</li>
+														))}
+													</ol>
+												</td>
+											</tr>
+										)}
+									</tbody>
+								</table>
+
+								<div className="text-center font-bold text-[12pt] mb-4 mt-4 tracking-widest">MEMUTUSKAN:</div>
+								
+								<table className="w-full text-justify align-top border-none mb-6 text-[10.5pt]">
+									<tbody>
+										<tr>
+											<td className="w-[110px] font-bold align-top pb-3">Menetapkan</td>
+											<td className="w-[15px] align-top pb-3">:</td>
+											<td className="align-top pb-3">
+												<span className="uppercase font-bold"></span>
+											</td>
+										</tr>
+										<tr>
+											<td className="w-[110px] font-bold align-top pb-1">Pertama</td>
+											<td className="w-[15px] align-top pb-1">:</td>
+											<td className="align-top pb-1">Menunjuk nama-nama yang tercantum pada lampiran keputusan ini sebagai Panitia Pelaksana.</td>
+										</tr>
+										<tr>
+											<td className="w-[110px] font-bold align-top pb-1">Kedua</td>
+											<td className="w-[15px] align-top pb-1">:</td>
+											<td className="align-top pb-1">Menugaskan kepada panitia tersebut untuk melaksanakan tugas dengan sebaik-baiknya dan penuh tanggung jawab, serta melaporkan hasil kegiatannya kepada Kepala Sekolah.</td>
+										</tr>
+										<tr>
+											<td className="w-[110px] font-bold align-top pb-1">Ketiga</td>
+											<td className="w-[15px] align-top pb-1">:</td>
+											<td className="align-top pb-1">{data.sumberDanaSk}</td>
+										</tr>
+										<tr>
+											<td className="w-[110px] font-bold align-top pb-1">Keempat</td>
+											<td className="w-[15px] align-top pb-1">:</td>
+											<td className="align-top pb-1">Keputusan ini mulai berlaku sejak tanggal ditetapkan, dan apabila di kemudian hari terdapat kekeliruan, maka akan diadakan perbaikan sebagaimana mestinya.</td>
+										</tr>
+									</tbody>
+								</table>
+
+								{/* ========================================================= */}
+								{/* AREA BAWAH: TEMBUSAN (KIRI) & TANDA TANGAN (KANAN) */}
+								{/* ========================================================= */}
+								<div className="flex justify-between items-end mt-10 px-2" style={{ pageBreakInside: 'avoid' }}>
+									
+									{/* TEMBUSAN DI SEBELAH KIRI */}
+									<div className="text-[9pt] leading-relaxed self-end pb-2">
+										<p className="font-bold mb-1">Tembusan:</p>
+										<ol className="list-decimal pl-4">
+											<li>Pengawas Sekolah</li>
+											<li>Yang bersangkutan untuk diketahui</li>
+											<li>Arsip</li>
+										</ol>
+									</div>
+
+									{/* BLOK TANDA TANGAN DI SEBELAH KANAN */}
+									<div className="flex gap-4 items-end">
+										<div className="flex flex-col items-center justify-end h-full pb-2">
+											{qrUrl && <img src={qrUrl} alt="Validasi" className="w-[2.2cm] h-[2.2cm]" />}
+										</div>
+										<div className="text-center min-w-[250px]">
+											<p className="mb-1">Ditetapkan di: {data.tempat || SUPERAPP_KOTA()}</p>
+											<p className="mb-2 border-b border-black pb-2 inline-block">Pada Tanggal: {formatDateNoDay(data.tanggal)}</p>
+											<p className="mb-16 font-normal mt-1">{data.jabatan},</p>
+											<p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+											{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+											<p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+										</div>
+									</div>
+
+								</div>
+
+								{/* ========================================================= */}
+								{/* HALAMAN 3: KHUSUS LAMPIRAN SK (Selalu Pindah Halaman) */}
+								{/* ========================================================= */}
+								<div style={{ pageBreakBefore: 'always', paddingTop: '10px' }}>
+									
+									{/* Kop Lampiran */}
+									<table className="w-full text-[10pt] mb-8 leading-snug">
+										<tbody>
+											<tr><td className="w-[100px] align-top">Lampiran SK</td><td className="w-[15px] align-top">:</td><td>SK Panitia Pelaksana</td></tr>
+											<tr><td className="w-[100px] align-top">Nomor</td><td className="w-[15px] align-top">:</td><td>{data.nomorSurat}</td></tr>
+											<tr><td className="w-[100px] align-top">Tanggal</td><td className="w-[15px] align-top">:</td><td>{formatDateNoDay(data.tanggal)}</td></tr>
+										</tbody>
+									</table>
+									
+									<h3 className="font-bold text-center text-[12pt] mb-6 uppercase tracking-wider">
+										{data.judulSk?.replace(/KEPUTUSAN.*?TENTANG\s*/i, '')}
+									</h3>
+									<h3 className="font-bold text-center text-[12pt] mb-6 uppercase tracking-wider">
+										DAFTAR SUSUNAN PANITIA
+									</h3>
+									
+									{/* Tabel Panitia - Menggunakan table-fixed agar tidak melar sembarangan */}
+									<table className="w-full border-collapse border border-black text-[10.5pt] table-fixed">
+										<thead>
+											<tr className="bg-gray-100">
+												<th className="border border-black p-2 w-[8%] text-center">No</th>
+												<th className="border border-black p-2 w-[37%] text-center">Nama Lengkap / NIP</th>
+												<th className="border border-black p-2 w-[25%] text-center">Jabatan</th>
+												<th className="border border-black p-2 w-[30%] text-center">Peran dalam Kepanitiaan</th>
+											</tr>
+										</thead>
+										<tbody>
+											{(data.daftarPanitia || []).map((p, idx) => (
+												<tr key={idx} style={{ pageBreakInside: 'avoid' }}>
+													<td className="border border-black p-2 text-center align-top">{idx + 1}</td>
+													<td className="border border-black p-2 align-top text-left">
+														<span className="font-bold">{p.nama}</span><br/>
+														<span className="text-[9.5pt]">NIP. {p.nip || '-'}</span>
+													</td>
+													<td className="border border-black p-2 align-top text-center">{p.jabatanOrganik}</td>
+													<td className="border border-black p-2 align-top text-center font-normal">{p.peranPanitia}</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+
+									{/* Blok Tanda Tangan Lampiran */}
+									<div className="flex justify-end items-end mt-6 px-2" style={{ pageBreakInside: 'avoid' }}>
+										<div className="text-center min-w-[250px]">
+											<p className="mb-16 font-normal">{data.jabatan},</p>
+											<p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+											{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+											<p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+										</div>
+									</div>
+								</div>
+
+							</div>
+						)}
+						
+						{/* KERTAS CETAK SURAT PERKEMBANGAN SISWA */}
+						{data.type === 'SURAT_PERKEMBANGAN' && (
+							<div className="text-[11pt]" style={{ fontFamily: 'var(--font-cetak)', color: 'black' }}>
+								
+								{/* === HALAMAN 1: PENGANTAR RESMI === */}
+								<div className="text-center mb-6">
+									<h3 className="font-bold underline text-[12pt] uppercase tracking-wider">SURAT PEMBERITAHUAN PERKEMBANGAN SISWA</h3>
+								</div>
+								
+								<table className="w-full mb-6 align-top">
+									<tbody>
+										<tr><td className="w-24 pb-1">Nomor</td><td className="w-4 pb-1">:</td><td className="pb-1">{data.nomorSurat}</td></tr>
+										<tr><td className="w-24 pb-1">Lampiran</td><td className="w-4 pb-1">:</td><td className="pb-1">1 (Satu) Bundel Evaluasi</td></tr>
+										<tr><td className="w-24 pb-1">Perihal</td><td className="w-4 pb-1">:</td><td className="pb-1 font-bold">Pemberitahuan Perkembangan Siswa</td></tr>
+									</tbody>
+								</table>
+
+								<div className="mb-6">
+									<p>Kepada Yth.</p>
+									<p>Bapak/Ibu Orang Tua / Wali dari:</p>
+									<p className="font-bold">{data.namaSiswa} (Kelas: {data.kelas})</p>
+									<p>di Tempat</p>
+								</div>
+
+								<p className="mb-2 text-justify">Assalamualaikum Warahmatullahi Wabarakatuh,</p>
+								<p className="mb-2 text-justify">Salam sejahtera bagi kita semua.</p>
+								<p className="mb-2 text-justify indent-8 leading-relaxed">
+									Semoga Bapak/Ibu sekalian senantiasa berada dalam keadaan sehat walafiat dan sukses dalam menjalankan aktivitas sehari-hari.
+								</p>
+								<p className="mb-2 text-justify indent-8 leading-relaxed">
+									Melalui surat ini, kami dari Layanan Bimbingan dan Konseling (BK) ingin menyampaikan laporan berkala mengenai perkembangan ananda <strong>{data.namaSiswa}</strong> selama mengikuti kegiatan pembelajaran di sekolah pada semester ini.
+								</p>
+								<p className="mb-2 text-justify indent-8 leading-relaxed">
+									Sebagai bagian dari upaya optimalisasi potensi ananda, kami telah melakukan pengamatan, pendampingan, serta evaluasi menyeluruh baik dari aspek akademik, sikap (perilaku), maupun sosial-emosional. Berdasarkan hasil layanan BK yang telah berjalan, berikut kami lampirkan catatan perkembangan, hasil evaluasi, serta rencana tindak lanjut yang perlu kita sinergikan bersama.
+								</p>
+								<p className="mb-2 text-justify indent-8 leading-relaxed">
+									Kami sangat mengharapkan kerja sama Bapak/Ibu untuk terus memantau dan memberikan motivasi kepada ananda di rumah, agar perubahan positif yang diharapkan dapat tercapai dengan maksimal.
+								</p>
+								<p className="mb-2 text-justify indent-8 leading-relaxed">
+									Demikian surat pemberitahuan ini kami sampaikan. Atas perhatian, kepercayaan, dan kerja sama yang baik dari Bapak/Ibu, kami ucapkan terima kasih.
+								</p>
+								<p className="mb-8 text-justify">Wassalamualaikum Warahmatullahi Wabarakatuh.</p>
+
+								{/* TANDA TANGAN YANG SEJAJAR SEMPURNA & ADA BARCODE DITENGAH */}
+								<div className="flex justify-between mt-12 px-6 relative" style={{ pageBreakInside: 'avoid' }}>
+									<div className="text-center min-w-[200px]">
+										<p>Mengetahui,</p>
+										<p className="mb-16">{data.jabatan},</p>
+										<p className="font-bold underline whitespace-nowrap">{data.penandaTangan}</p>
+										<p className="text-[10pt]">{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+									</div>
+									
+									{/* BARCODE VALIDASI DI TENGAH */}
+									<div className="absolute left-1/2 bottom-6 transform -translate-x-1/2 flex flex-col items-center">
+										<img 
+											src={`https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(`Dokumen Resmi Sekolah\nPerihal: Surat Perkembangan Siswa\nNama: ${data.namaSiswa}\nKelas: ${data.kelas}\nTanggal: ${formatDateNoDay(data.tanggal)}\nStatus: VALID`)}`} 
+											alt="QR Code" 
+											className="w-[65px] h-[65px]"
+										/>
+										<p className="text-[7pt] mt-1 text-gray-500 font-bold tracking-widest">VALIDASI</p>
+									</div>
+
+									<div className="text-center min-w-[200px]">
+										<p>{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+										<p className="mb-16">Guru Bimbingan dan Konseling,</p>
+										<p className="font-bold underline whitespace-nowrap">{data.guruBK || data.createdBy}</p>
+										<p className="text-[10pt]">{data.statusIdGuruBK || 'NIP'}. {data.nipGuruBK || '-'}</p>
+									</div>
+								</div>
+
+								{/* === HALAMAN 2: LAMPIRAN EVALUASI (OTOMATIS PINDAH HALAMAN) === */}
+								<div style={{ pageBreakBefore: 'always', paddingTop: '10px' }}>
+									<div className="text-center mb-6">
+										<h3 className="font-bold text-[12pt] uppercase tracking-wider">LAMPIRAN SURAT PEMBERITAHUAN</h3>
+										<h3 className="font-bold text-[12pt] uppercase tracking-wider underline">RINCIAN PERKEMBANGAN DAN EVALUASI SISWA</h3>
+									</div>
+
+									{/* I. PROFIL & CATATAN */}
+									<div className="mb-4">
+										<h4 className="font-bold text-[11pt] mb-4">I. PROFIL DAN CATATAN PERKEMBANGAN</h4>
+										
+										{/* Identitas Siswa & Guru BK (Format Susun Bawah & Spasi 1.5) */}
+										<div className="mb-6 pl-4">
+											<table className="w-full text-[11pt] leading-relaxed">
+												<tbody>
+													<tr>
+														<td className="w-32 align-top">Nama Siswa</td>
+														<td className="w-4 align-top">:</td>
+														<td className="align-top font-bold">{data.namaSiswa}</td>
+													</tr>
+													<tr>
+														<td className="w-32 align-top pb-3">Kelas</td>
+														<td className="w-4 align-top pb-3">:</td>
+														<td className="align-top pb-3">{data.kelas}</td>
+													</tr>
+													<tr>
+														<td className="w-32 align-top">Guru BK</td>
+														<td className="w-4 align-top">:</td>
+														<td className="align-top font-bold">{data.guruBK || data.createdBy}</td>
+													</tr>
+													<tr>
+														<td className="w-32 align-top">NIP</td>
+														<td className="w-4 align-top">:</td>
+														<td className="align-top">{data.nipGuruBK || '-'}</td>
+													</tr>
+												</tbody>
+											</table>
+										</div>
+
+										{/* Penjelasan Bidang Turun ke Bawah dengan Penomoran Cerdas */}
+										<div className="space-y-3 text-justify pl-2 mt-4">
+											{data.catatanPribadi && (
+												<div>
+													<p className="font-bold">Bidang Pribadi:</p>
+													<div className="mt-1 text-gray-800 text-justify">
+														{data.catatanPribadi.split('\n').filter(t => t.trim() !== '').length > 1 
+															? (
+																<ol className="list-decimal pl-5">
+																	{data.catatanPribadi.split('\n').filter(t => t.trim() !== '').map((txt, i) => (
+																		<li key={i} className="mb-1 pl-1">{txt.trim()}</li>
+																	))}
+																</ol>
+															)
+															: <p className="mb-1">{data.catatanPribadi.trim()}</p>
+														}
+													</div>
+												</div>
+											)}
+											{data.catatanSosial && (
+												<div>
+													<p className="font-bold">Bidang Sosial:</p>
+													<div className="mt-1 text-gray-800 text-justify">
+														{data.catatanSosial.split('\n').filter(t => t.trim() !== '').length > 1 
+															? (
+																<ol className="list-decimal pl-5">
+																	{data.catatanSosial.split('\n').filter(t => t.trim() !== '').map((txt, i) => (
+																		<li key={i} className="mb-1 pl-1">{txt.trim()}</li>
+																	))}
+																</ol>
+															)
+															: <p className="mb-1">{data.catatanSosial.trim()}</p>
+														}
+													</div>
+												</div>
+											)}
+											{data.catatanBelajar && (
+												<div>
+													<p className="font-bold">Bidang Belajar:</p>
+													<div className="mt-1 text-gray-800 text-justify">
+														{data.catatanBelajar.split('\n').filter(t => t.trim() !== '').length > 1 
+															? (
+																<ol className="list-decimal pl-5">
+																	{data.catatanBelajar.split('\n').filter(t => t.trim() !== '').map((txt, i) => (
+																		<li key={i} className="mb-1 pl-1">{txt.trim()}</li>
+																	))}
+																</ol>
+															)
+															: <p className="mb-1">{data.catatanBelajar.trim()}</p>
+														}
+													</div>
+												</div>
+											)}
+											{data.catatanKarir && (
+												<div>
+													<p className="font-bold">Bidang Karir:</p>
+													<div className="mt-1 text-gray-800 text-justify">
+														{data.catatanKarir.split('\n').filter(t => t.trim() !== '').length > 1 
+															? (
+																<ol className="list-decimal pl-5">
+																	{data.catatanKarir.split('\n').filter(t => t.trim() !== '').map((txt, i) => (
+																		<li key={i} className="mb-1 pl-1">{txt.trim()}</li>
+																	))}
+																</ol>
+															)
+															: <p className="mb-1">{data.catatanKarir.trim()}</p>
+														}
+													</div>
+												</div>
+											)}
+											{(!data.catatanPribadi && !data.catatanSosial && !data.catatanBelajar && !data.catatanKarir) && (
+												<p className="italic text-gray-500 pl-2">- Tidak ada catatan khusus untuk profil siswa -</p>
+											)}
+										</div>
+									</div>
+
+									{/* II. HASIL EVALUASI */}
+									<div className="mb-4">
+										<h4 className="font-bold text-[11pt] mb-2 mt-4">II. HASIL EVALUASI GURU BK</h4>
+										{/* KALIMAT PENGANTAR BARU */}
+										<p className="text-[11pt] text-justify mb-2 pl-2">
+											Berdasarkan layanan bimbingan dan konseling, dan pendampingan yang telah diberikan kepada siswa ananda <strong>{data.namaSiswa}</strong>, berikut adalah rangkuman hasil evaluasinya:
+										</p>
+										<table className="w-full border-collapse border border-black mb-4 text-[10.5pt]">
+											<thead>
+												<tr className="bg-gray-100 text-center">
+													<th className="border border-black p-2 w-10">No</th>
+													<th className="border border-black p-2 w-40">Aspek Evaluasi</th>
+													<th className="border border-black p-2">Kondisi Awal</th>
+													<th className="border border-black p-2">Kondisi Saat Ini</th>
+													<th className="border border-black p-2">Kesimpulan Guru BK</th>
+												</tr>
+											</thead>
+											<tbody>
+												{(data.evaluasiList || []).map((ev, i) => (
+													<tr key={i} className="text-justify align-top">
+														<td className="border border-black p-2 text-center">{i + 1}</td>
+														<td className="border border-black p-2 font-bold">{ev.aspek}</td>
+														<td className="border border-black p-2">{ev.awal}</td>
+														<td className="border border-black p-2">{ev.saatIni}</td>
+														<td className="border border-black p-2">{ev.kesimpulan}</td>
+													</tr>
+												))}
+												{(!data.evaluasiList || data.evaluasiList.length === 0) && (
+													<tr><td colSpan="5" className="border border-black p-4 text-center italic text-gray-500">Tidak ada data evaluasi.</td></tr>
+												)}
+											</tbody>
+										</table>
+									</div>
+
+									{/* III. RENCANA TINDAK LANJUT */}
+									<div className="mb-6 text-[11pt]">
+										<h4 className="font-bold mb-2">III. RENCANA TINDAK LANJUT</h4>
+										{/* KALIMAT PENGANTAR BARU */}
+										<p className="text-[11pt] text-justify mb-2 pl-2">
+											Untuk menjaga kesinambungan perkembangan positif ananda <strong>{data.namaSiswa}</strong>, berikut langkah-langkah tindak lanjut yang akan dilaksanakan:
+										</p>
+										<div className="pl-2 space-y-3">
+											<div>
+												<span className="font-bold">A. Langkah Tindak Lanjut oleh Guru BK di Sekolah:</span>
+												<div className="mt-1 text-justify text-gray-800">
+													{(data.tindakLanjutSekolah || '-').split('\n').filter(t => t.trim() !== '').length > 1
+														? (
+															<ol className="list-decimal pl-5">
+																{(data.tindakLanjutSekolah || '-').split('\n').filter(t => t.trim() !== '').map((txt, i) => (
+																	<li key={i} className="mb-1 pl-1">{txt.trim()}</li>
+																))}
+															</ol>
+														)
+														: <p className="mb-1">{(data.tindakLanjutSekolah || '-').trim()}</p>
+													}
+												</div>
+											</div>
+											<div>
+												<span className="font-bold">B. Rekomendasi Tindak Lanjut untuk Orang Tua di Rumah:</span>
+												<div className="mt-1 text-justify text-gray-800">
+													{(data.rekomendasiRumah || '-').split('\n').filter(t => t.trim() !== '').length > 1
+														? (
+															<ol className="list-decimal pl-5">
+																{(data.rekomendasiRumah || '-').split('\n').filter(t => t.trim() !== '').map((txt, i) => (
+																	<li key={i} className="mb-1 pl-1">{txt.trim()}</li>
+																))}
+															</ol>
+														)
+														: <p className="mb-1">{(data.rekomendasiRumah || '-').trim()}</p>
+													}
+												</div>
+											</div>
+										</div>
+									</div>
+
+									{/* GARIS GUNTING & LEMBAR KONFIRMASI */}
+									<div style={{ pageBreakInside: 'avoid' }}>
+										<div className="w-full flex items-center gap-2 my-6 text-gray-400">
+											<span>✂️</span>
+											<div className="border-t-2 border-dashed border-gray-400 flex-1"></div>
+										</div>
+
+										<div className="border border-black p-4 rounded-md relative">
+											<div className="text-center mb-4">
+												<h4 className="font-bold text-[11pt] underline uppercase tracking-wider">LEMBAR KONFIRMASI ORANG TUA/WALI</h4>
+												<p className="text-[9pt] italic">(Mohon diisi, digunting, dan dikembalikan kepada Wali Kelas / Guru BK)</p>
+											</div>
+											
+											<p className="mb-2 text-justify">Saya yang bertanda tangan di bawah ini, selaku orang tua/wali dari siswa bernama <strong>{data.namaSiswa}</strong> (Kelas {data.kelas}), menyatakan telah membaca dan memahami surat pemberitahuan perkembangan anak kami yang dikirimkan oleh pihak sekolah.</p>
+											<p className="mb-1 text-justify">Tanggapan / Catatan Orang Tua:</p>
+											<div className="border-b border-black border-dashed h-6 w-full mb-2"></div>
+											<div className="border-b border-black border-dashed h-6 w-full mb-2"></div>
+											<div className="border-b border-black border-dashed h-6 w-full mb-4"></div>
+
+											<div className="flex justify-end text-center mt-6">
+												<div className="min-w-[200px]">
+													<p className="mb-16">..........................., ................................ 20......<br/>Orang Tua / Wali Siswa,</p>
+													<p className="font-bold underline">( .............................................................. )</p>
+												</div>
+											</div>
+										</div>
+									</div>
+								</div>
+
+							</div>
+						)}
+						
+						{/* CETAK BUKU TAMU PINTAR (DETEKSI OTOMATIS) */}
+                        {data.type === 'BUKU_TAMU' && (() => {
+                            // Mesin pendeteksi peran tamu
+                            const isOrtu = data.namaSiswa && data.namaSiswa.startsWith('Ortu:');
+                            const isTamu = data.namaSiswa && data.namaSiswa.startsWith('Tamu:');
+                            const isSiswa = !isOrtu && !isTamu;
+                            
+                            // Membersihkan tulisan "Ortu:" / "Tamu:" agar namanya rapi saat dicetak
+                            const cleanName = data.namaSiswa ? data.namaSiswa.replace('Ortu: ', '').replace('Tamu: ', '') : '-';
+
+                            return (
+                                <div>
+                                    <div className="text-center mb-8">
+                                        <h3 className="font-bold underline text-[12pt] uppercase tracking-wider">BUKTI KUNJUNGAN RUANG BK</h3>
+                                    </div>
+                                    <p className="mb-6 text-justify">Telah berkunjung ke ruang Bimbingan dan Konseling {schoolData.namaSekolah}, <strong>{isOrtu ? 'orang tua / wali siswa' : (isTamu ? 'tamu umum / instansi' : 'siswa')}</strong> dengan identitas sebagai berikut:</p>
+                                    
+                                    <div className="border border-black p-6 mb-6 bg-gray-50/50">
+                                        <table className="w-full text-sm">
+                                            <tbody>
+                                                <tr><td className="w-40 py-2 border-b border-gray-200">Nama Lengkap</td><td className="border-b border-gray-200">: <strong>{cleanName}</strong></td></tr>
+                                                <tr><td className="py-2 border-b border-gray-200">{isOrtu ? 'Siswa yang Diwakili' : (isTamu ? 'Instansi / Jabatan' : 'Kelas / NISN')}</td><td className="border-b border-gray-200">: {isSiswa ? `${data.kelas} / ${data.nisn || '-'}` : data.kelas}</td></tr>
+                                                <tr><td className="py-2 border-b border-gray-200">Waktu Kunjungan</td><td className="border-b border-gray-200">: {formatDate(data.tanggal)} | Pukul {data.waktuAcara}</td></tr>
+                                                <tr><td className="py-2 align-top pt-3">Tujuan / Keperluan</td><td className="align-top pt-3 text-justify">: {data.keperluan}</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+
+                                    <p className="mb-10 text-justify text-sm">Kunjungan ini telah dicatat secara resmi ke dalam pangkalan data <strong>Buku Tamu Harian Bimbingan dan Konseling</strong> sebagai {isOrtu ? 'bukti koordinasi dan kunjungan orang tua/wali' : (isTamu ? 'bukti kunjungan kedinasan/tamu' : 'bukti partisipasi aktif siswa')}.</p>
+
+                                    <div className="flex justify-between items-start mt-12 px-4 text-[11pt]">
+                                        <div className="text-center w-[250px]">
+                                            <p className="mb-1 invisible">Tempat, Tanggal</p>
+                                            <p className="mb-20">{isOrtu ? 'Orang Tua / Wali,' : (isTamu ? 'Tamu / Instansi,' : 'Siswa yang berkunjung,')}</p>
+                                            <p className="font-bold underline">{cleanName}</p>
+                                        </div>
+                                        <div className="text-center w-[250px]">
+                                            <p className="mb-1">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                            <p className="mb-20">{data.jabatan || 'Guru BK / Konselor Piket'},</p>
+                                            <p className="font-bold underline">{data.penandaTangan}</p>
+                                            {data.nipPenandaTangan && data.nipPenandaTangan !== '-' && (
+                                                <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            );
+                        })()}
+						
+						{data.type === 'REKOMENDASI_STUDI' && (
+                            <div className="text-[11pt]">
+                                <div className="text-center mb-6">
+                                    <h3 className="font-bold underline text-[12pt] uppercase tracking-wide">SURAT KETERANGAN REKOMENDASI PEMINATAN / STUDI</h3>
+                                    <p>Nomor: {data.nomorSurat}</p>
+                                </div>
+
+                                <p className="mb-2 text-justify">Yang bertanda tangan di bawah ini:</p>
+								<table className="w-full mb-4 pl-4">
+									<tbody>
+										<tr><td className="w-40 py-0.5 align-top">Nama</td><td>: <strong>{data.penandaTangan}</strong></td></tr>
+										<tr><td className="py-0.5 align-top">NIP</td><td>: {data.nipPenandaTangan || '-'}</td></tr>
+										{data.pangkatPejabat && <tr><td className="py-0.5 align-top">Pangkat/Gol.</td><td>: {data.pangkatPejabat} {data.golonganPejabat ? `/ ${data.golonganPejabat}` : ''}</td></tr>}
+										<tr><td className="py-0.5 align-top">Jabatan</td><td>: {data.jabatan}</td></tr>
+									</tbody>
+								</table>
+								<p className="mb-2 text-justify">Bersama dengan Guru Bimbingan dan Konseling, dengan ini menerangkan dengan sesungguhnya bahwa:</p>
+
+                                <table className="w-full mb-4 pl-4">
+                                    <tbody>
+                                        <tr><td className="w-40 py-0.5">Nama Lengkap</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+                                        <tr><td className="py-0.5">NISN</td><td>: {data.nisn || '-'}</td></tr>
+                                        <tr><td className="py-0.5">Kelas</td><td>: {data.kelas}</td></tr>
+                                        <tr><td className="py-0.5">Jenis Kelamin</td><td>: {data.jenisKelamin || '-'}</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <p className="mb-2 text-justify">
+                                    Berdasarkan hasil evaluasi, pengamatan perilaku, serta capaian akademik dan non-akademik selama menempuh pendidikan, siswa tersebut memiliki rekam jejak sebagai berikut:
+                                </p>
+
+                                <div className="mb-2">
+                                    <p className="font-bold mb-1">A. Capaian Akademik (Mata Pelajaran Dominan)</p>
+                                    <table className="w-full border-collapse border border-black mb-1 text-[10pt]">
+                                        <thead>
+                                            <tr className="bg-gray-100">
+                                                <th className="border border-black px-2 py-1 w-12 text-center">No</th>
+                                                <th className="border border-black px-2 py-1 text-left">Mata Pelajaran</th>
+                                                <th className="border border-black px-2 py-1 w-32 text-center">Nilai Rata-rata</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {data.nilaiMapel && data.nilaiMapel.length > 0 ? (
+                                                data.nilaiMapel.map((m, i) => (
+                                                    <tr key={i}>
+                                                        <td className="border border-black px-2 py-1 text-center">{i + 1}</td>
+                                                        <td className="border border-black px-2 py-1">{m.mapel}</td>
+                                                        <td className="border border-black px-2 py-1 text-center font-bold">{m.nilai}</td>
+                                                    </tr>
+                                                ))
+                                            ) : (
+                                                <tr><td colSpan="3" className="border border-black px-2 py-1 text-center italic">Tidak ada data nilai yang dilampirkan</td></tr>
+                                            )}
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <div className="mb-2">
+                                    <p className="font-bold mb-1">B. Capaian Non-Akademik & Asesmen Psikologis</p>
+                                    <ul className="list-disc pl-6 text-justify">
+                                        <li className="mb-1"><strong>Prestasi / Keaktifan:</strong> {data.prestasi || 'Tidak ada catatan khusus.'}</li>
+                                        <li><strong>Hasil Asesmen/Minat:</strong> {data.hasilAsesmen || 'Tidak ada catatan khusus.'}</li>
+                                    </ul>
+                                </div>
+
+                                <div className="mb-2">
+                                    <p className="font-bold mb-1">C. Kesimpulan & Rekomendasi</p>
+                                    <p className="text-justify mb-2">Memperhatikan potensi dan capaian di atas, maka siswa tersebut <strong>sangat direkomendasikan</strong> untuk melanjutkan pendidikan ke:</p>
+                                    <div className="p-3 border-2 border-black text-center mb-3 bg-gray-50">
+                                        <p className="font-bold text-[12pt] uppercase tracking-wider">{data.targetStudi}</p>
+                                    </div>
+                                    <p className="text-justify italic">"{data.uraianRekomendasi}"</p>
+                                </div>
+
+                                <p className="text-justify mb-4">
+                                    Demikian surat keterangan rekomendasi ini dibuat dengan sebenar-benarnya untuk dapat dipergunakan sebagai bahan pertimbangan oleh <strong>{data.tujuanSurat}</strong>.
+                                </p>
+
+                                <div className="flex justify-between items-end mt-4 px-2">
+                                    <div className="text-center min-w-[200px]">
+                                        <p className="mb-1">Mengetahui,</p>
+                                        <p className="mb-16">{data.jabatan}</p>
+                                        <p className="font-bold underline">{data.penandaTangan}</p>
+										{data.pangkatPejabat && <p>{data.pangkatPejabat}</p>}
+                                        <p>{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan || '-'}</p>
+                                    </div>
+                                    <div className="flex flex-col items-center justify-end h-full pb-2">
+                                        <img src={qrUrl} alt="Validasi" className="w-[2cm] h-[2cm]" />
+                                    </div>
+                                    <div className="text-center min-w-[200px]">
+                                        <p className="mb-1">{data.tempat || SUPERAPP_KOTA()}, {formatDateNoDay(data.tanggal)}</p>
+                                        <p className="mb-16">Guru Bimbingan dan Konseling</p>
+                                        <p className="font-bold underline">{data.namaPetugas}</p>
+                                        <p>{data.statusIdPetugas || 'NIP'}. {data.nipPetugas || '-'}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {data.type === 'BERHENTI' && (
+                            <div>
+                                <div className="text-center mb-6">
+                                    <h3 className="font-bold underline text-[12pt] uppercase">SURAT KETERANGAN PENGUNDURAN DIRI</h3>
+                                    <p>Nomor: {data.nomorSurat}</p>
+                                </div>
+                                <p className="mb-4">Yang bertanda tangan di bawah ini:</p>
+                                <table className="w-full mb-4 pl-4">
+                                    <tbody>
+                                        <tr><td className="w-48 py-1">Nama Orang Tua/Wali</td><td>: <strong>{data.namaOrangTua}</strong></td></tr>
+                                        <tr><td className="py-1">Alamat</td><td>: {data.alamatOrangTua}</td></tr>
+                                        <tr><td className="py-1">Selaku Orang Tua dari</td><td>:</td></tr>
+                                        <tr><td className="py-1 pl-4">Nama Siswa</td><td>: <strong>{data.namaSiswa}</strong></td></tr>
+                                        <tr><td className="py-1 pl-4">NISN</td><td>: {data.nisn}</td></tr>
+                                        <tr><td className="py-1 pl-4">Kelas</td><td>: {data.kelas}</td></tr>
+                                    </tbody>
+                                </table>
+
+                                <p className="mb-2 text-justify">Dengan ini mengajukan permohonan <strong>PENGUNDURAN DIRI / BERHENTI</strong> sebagai siswa di {schoolData.namaSekolah}, dikarenakan:</p>
+                                <div className="border border-black p-4 mb-4 bg-gray-50 italic text-justify">
+                                    "{data.alasanBerhenti}"
+                                </div>
+                                
+                                <p className="mb-6 text-justify">Demikian surat pernyataan pengunduran diri ini saya buat dengan kesadaran sendiri tanpa paksaan dari pihak manapun.</p>
+
+                                <div className="mt-8 space-y-12 text-center text-sm">
+								  {/* Baris Atas: Siswa & Orang Tua */}
+								  <div className="grid grid-cols-2 gap-x-8">
+									<div className="flex flex-col justify-between h-36">
+									  <p>Siswa yang bersangkutan,</p>
+									  <div>
+										<p className="font-bold underline">{data.namaSiswa}</p>
+									  </div>
+									</div>
+									
+									<div className="flex flex-col justify-between h-36">
+									  <div>
+										<p>{data.tempat}, {formatDateNoDay(data.tanggal)}</p>
+										<p>Orang Tua / Wali,</p>
+									  </div>
+									  <div>
+										<p className="font-bold underline">{data.namaOrangTua}</p>
+									  </div>
+									</div>
+								  </div>
+
+								  {/* Baris Bawah: Saksi & Mengetahui (Pejabat/Sekolah) */}
+								  <div className="grid grid-cols-2 gap-x-8">
+									<div className="flex flex-col justify-between h-36">
+									  <p>Saksi ({data.statusSaksi}),</p>
+									  <div>
+										<p className="font-bold underline">{data.namaSaksi}</p>
+										<p className="text-xs">{data.statusIdSaksi || 'NIP'}. {data.nipSaksi}</p>
+									  </div>
+									</div>
+
+									<div className="flex flex-col justify-between h-36">
+									  <p>Mengetahui,<br />{data.jabatan},</p>
+									  <div>
+										<p className="font-bold underline">{data.penandaTangan}</p>
+										<p className="text-xs">{data.statusIdPenandaTangan || 'NIP'}. {data.nipPenandaTangan}</p>
+									  </div>
+									</div>
+								  </div>
+								</div>
+                            </div>
+                        )}
+
+                    </div>
+                </div>
+            );
+        }
+
+        // --- MESIN WAKTU WITA (MAKASSAR PATEN) ---
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const d = new Date(dateString);
+            // Paksa format ke Zona Waktu Makassar, lengkap dengan Nama Hari
+            return new Intl.DateTimeFormat('id-ID', { 
+                timeZone: 'Asia/Makassar', 
+                weekday: 'long', 
+                day: 'numeric', 
+                month: 'long', 
+                year: 'numeric' 
+            }).format(d);
+        }
+		
+		// Fungsi Tanggal khusus untuk area Tanda Tangan (Tanpa Nama Hari)
+        function formatDateNoDay(dateString) {
+            if (!dateString) return '-';
+            const d = new Date(dateString);
+            return new Intl.DateTimeFormat('id-ID', { 
+                timeZone: 'Asia/Makassar', 
+                day: 'numeric', 
+                month: 'long', 
+                year: 'numeric' 
+            }).format(d);
+        }
+
+        function formatJam(jamStr) {
+            if (!jamStr) return '-';
+            // Hilangkan tanda kutip jika ada
+            let str = String(jamStr).replace(/'/g, ''); 
+            if (str.includes('T')) {
+                const d = new Date(str);
+                return new Intl.DateTimeFormat('id-ID', {
+                    timeZone: 'Asia/Makassar',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: false
+                }).format(d).replace('.', ':');
+            }
+            return str;
+        }
+		
+		// --- MESIN PENJINAK TANGGAL UNTUK FORM INPUT ---
+        function formatDateForInput(dateString) {
+            const d = dateString ? new Date(dateString) : new Date();
+            if (isNaN(d.getTime())) return new Date().toISOString().split('T')[0];
+            
+            // Konversi paksa ke WITA lalu ambil YYYY-MM-DD
+            const witaTime = new Date(d.toLocaleString('en-US', { timeZone: 'Asia/Makassar' }));
+            const year = witaTime.getFullYear();
+            const month = String(witaTime.getMonth() + 1).padStart(2, '0');
+            const day = String(witaTime.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+		
+		// Fungsi untuk memberikan warna otomatis pada label jenis surat
+        function getBadgeStyle(type) {
+            const styles = {
+                'SKORSING': 'bg-red-100 text-red-700 border-red-200',
+                'PERNYATAAN': 'bg-orange-100 text-orange-700 border-orange-200',
+                'PERNYATAAN_KELOMPOK': 'bg-amber-100 text-amber-800 border-amber-300',
+				'REFLEKSI': 'bg-yellow-100 text-yellow-700 border-yellow-200',
+				'PROBATION': 'bg-purple-100 text-purple-700 border-purple-200',
+                'KONTRAK': 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                'UNDANGAN': 'bg-blue-100 text-blue-700 border-blue-200',
+                'TUGAS_HOMEVISIT': 'bg-indigo-100 text-indigo-700 border-indigo-200',
+                'LAPORAN_HOMEVISIT': 'bg-cyan-100 text-cyan-700 border-cyan-200',
+                'ALIH_KASUS': 'bg-fuchsia-100 text-fuchsia-700 border-fuchsia-200',
+                'KONFERENSI_KASUS': 'bg-indigo-100 text-indigo-700 border-indigo-200',
+                'MEDIASI': 'bg-pink-100 text-pink-700 border-pink-200',
+                'ADVOKASI': 'bg-rose-100 text-rose-700 border-rose-200',
+                'BIMBINGAN_KELOMPOK': 'bg-emerald-100 text-emerald-700 border-emerald-200',
+                'KONSELING_KELOMPOK': 'bg-violet-100 text-violet-700 border-violet-200',
+                'SKBB': 'bg-teal-100 text-teal-700 border-teal-200',
+                'BERHENTI': 'bg-gray-200 text-gray-700 border-gray-300',
+                'KOLABORASI': 'bg-teal-100 text-teal-700 border-teal-200',
+				'SURAT_TUGAS_GURU': 'bg-teal-100 text-teal-800 border-teal-300',
+				'SK_AKTIF': 'bg-cyan-100 text-cyan-800 border-cyan-300',
+				'UNDANGAN_RAPAT': 'bg-blue-100 text-blue-800 border-blue-300',
+				'REKOMENDASI_PINDAH': 'bg-fuchsia-100 text-fuchsia-800 border-fuchsia-300',
+				'DISPENSASI': 'bg-orange-100 text-orange-800 border-orange-300',
+				'SURAT_IZIN': 'bg-teal-100 text-teal-800 border-teal-300',
+				'BUKU_TAMU': 'bg-sky-100 text-sky-700 border-sky-200',
+				'REKOMENDASI_STUDI': 'bg-blue-100 text-blue-800 border-blue-300',
+				'IZIN_PENELITIAN': 'bg-emerald-100 text-emerald-800 border-emerald-300',
+				'UNDANGAN_KEGIATAN': 'bg-amber-100 text-amber-800 border-amber-300',
+				'SK_PANITIA': 'bg-purple-100 text-purple-800 border-purple-300', // <--- BARU: WARNA LABEL SK
+            };
+            return styles[type] || 'bg-slate-100 text-slate-700 border-slate-200';
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);

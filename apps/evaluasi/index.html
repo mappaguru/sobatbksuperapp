@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <script src="../../shared/sesi.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evaluasi - Kinerja BK</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.1/jspdf.plugin.autotable.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] },
+                    colors: { 
+                        darkbg: '#0f172a',
+                        glassbg: 'rgba(255, 255, 255, 0.75)',
+                        gold: '#b45309',
+                        goldhover: '#92400e'
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+    
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <p class="mt-4 font-bold text-gold animate-pulse tracking-widest uppercase text-sm" id="loader-text">Menyiapkan Sistem...</p>
+    </div>
+
+    <div class="max-w-5xl mx-auto text-center pt-4 md:pt-8 mb-8" id="globalHeader">
+        <img id="logoSekolah" data-identitas-src="logo" src="" alt="Logo Sekolah" class="h-20 w-20 md:h-24 md:w-24 object-cover mx-auto mb-4 drop-shadow-2xl rounded-full border-2 border-slate-200 bg-slate-100 p-1">
+        
+        <h1 class="text-3xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-200 to-amber-500 mb-1 tracking-tight glow-text">RUANG EVALUASI BK</h1>
+        
+        <p class="text-xs md:text-sm text-amber-600/80 font-medium tracking-wide italic mb-3">"Mengukur Proses, Memastikan Hasil, Mengoptimalkan Layanan BK"</p>
+        
+        <h2 id="namaSekolah" class="text-xs md:text-base text-slate-600 font-semibold tracking-[0.2em] uppercase" data-identitas="nama"></h2>
+        
+        <div class="flex justify-center items-center gap-4 text-xs font-semibold tracking-wider text-slate-600 mb-4 bg-slate-100 w-fit mx-auto px-4 py-2 rounded-full border border-slate-200/70 mt-4">
+            <div class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                <span id="txtHari">Memuat Hari...</span>
+            </div>
+            <div class="w-px h-3 bg-slate-300"></div>
+            <div class="flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <span id="txtJam" class="font-mono">00:00:00</span>
+            </div>
+        </div>
+    </div>
+
+    <section id="section-landing" class="page-section active max-w-xl mx-auto">
+        <div class="glass-panel p-8 md:p-12 text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-amber-400 to-transparent opacity-50"></div>
+            <div class="text-5xl mb-6">🔒</div>
+            <h3 class="text-2xl font-bold text-slate-800 mb-2">Portal Penilaian</h3>
+            <p class="text-slate-600 text-sm mb-8">Otentikasi kunci akses Anda untuk memulai sesi pengisian instrumen evaluasi secara aman.</p>
+            <input type="text" id="inputAuthCode" class="w-full text-center px-4 py-4 rounded-xl dark-input mb-6 font-extrabold uppercase tracking-[0.4em] text-xl" placeholder="KODE TOKEN">
+            <button onclick="prosesMasukEvaluasi()" class="w-full luxury-btn py-4 rounded-xl font-bold text-lg tracking-wide uppercase">Verifikasi Token</button>
+        </div>
+        <div class="mt-8 text-center">
+            <button onclick="switchSection('section-admin-login')" class="text-slate-500 hover:text-amber-600 text-sm font-semibold transition-colors flex items-center justify-center gap-2 mx-auto">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                Akses Khusus Admin
+            </button>
+        </div>
+    </section>
+
+    <section id="section-admin-login" class="page-section max-w-md mx-auto">
+        <div class="glass-panel p-8 text-center relative overflow-hidden">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-blue-500 to-transparent opacity-50"></div>
+            <div class="text-5xl mb-6">👨‍💻</div>
+            <h2 class="text-2xl font-bold text-slate-800 mb-2">Portal Pengelola</h2>
+            <p class="text-slate-600 text-sm mb-8">Masuk untuk melihat dasbor analisis evaluasi.</p>
+            <input type="text" id="adminUser" class="w-full text-center px-4 py-3 rounded-xl dark-input mb-4 font-bold" placeholder="Username">
+            <div class="relative mb-8">
+                <input type="password" id="adminPass" class="w-full text-center px-4 pr-12 py-3 rounded-xl dark-input font-bold" placeholder="Password">
+                <button type="button" onclick="toggleAdminPassVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-amber-600 transition-colors" tabindex="-1" aria-label="Lihat/Sembunyikan Password">
+                    <svg id="iconAdminPassOpen" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                    <svg id="iconAdminPassClosed" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.774 3.162 10.066 7.498a10.522 10.522 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243L9.88 9.88"></path></svg>
+                </button>
+            </div>
+            <button onclick="prosesLoginAdmin()" class="w-full bg-blue-600 hover:bg-blue-500 text-slate-800 py-4 rounded-xl font-bold text-lg transition-all shadow-[0_0_15px_rgba(37,99,235,0.4)]">Masuk Dashboard</button>
+            <button onclick="switchSection('section-landing')" class="mt-6 text-slate-600 hover:text-slate-800 text-sm transition-colors">⬅ Kembali ke Halaman Utama</button>
+        </div>
+    </section>
+
+    <section id="section-evaluasi" class="page-section max-w-4xl mx-auto pb-12">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-6 glass-panel p-4 md:p-6">
+            <h2 class="text-xl md:text-2xl font-extrabold text-slate-800">Lembar Evaluasi</h2>
+            <button onclick="window.location.reload()" class="mt-4 md:mt-0 outline-btn px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2"><span>✕</span> Batalkan</button>
+        </div>
+
+        <div class="glass-panel p-6 md:p-8 mb-6 relative">
+            <h3 class="text-lg font-bold border-b border-slate-200 pb-3 mb-6 text-amber-600 flex items-center gap-2">1. Identitas Anda</h3>
+            <div class="mb-6">
+                <label class="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">Peran Anda</label>
+                <select id="roleSelect" onchange="aturFormIdentitas()" class="w-full px-4 py-3.5 rounded-xl dark-input font-semibold cursor-pointer">
+                    <option value="">-- Silakan Pilih Peran --</option>
+                    <option value="Siswa">Siswa</option>
+                    <option value="Guru">Guru / Wali Kelas</option>
+                    <option value="Kepala Sekolah">Kepala Sekolah</option>
+                    <option value="Pengawas">Pengawas</option>
+                    <option value="Orang Tua">Orang Tua / Wali Siswa</option>
+                </select>
+            </div>
+            <div id="areaIdentitasDinamis" class="hidden transition-all duration-500 bg-slate-100 p-5 rounded-xl border border-slate-200"></div>
+        </div>
+
+        <div class="glass-panel p-6 md:p-8 mb-6 relative">
+            <h3 class="text-lg font-bold border-b border-slate-200 pb-3 mb-6 text-amber-600 flex items-center gap-2">2. Fokus Penilaian</h3>
+            <div class="grid md:grid-cols-3 gap-6"> <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">Pilih Layanan BK</label>
+                    <select id="layananSelect" onchange="tampilkanKomponenLayanan()" class="w-full px-4 py-3.5 rounded-xl dark-input font-semibold"></select>
+                    <p id="ketKomponenLayanan" class="hidden text-xs text-emerald-600 font-semibold mt-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-lg w-fit"></p>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">Jenis Evaluasi</label>
+                    <select id="tipeSelect" class="w-full px-4 py-3.5 rounded-xl dark-input font-semibold">
+                        <option value="">-- Pilih Jenis --</option>
+                        <option value="Proses">Evaluasi Proses (Pelaksanaan)</option>
+                        <option value="Hasil">Evaluasi Hasil (Dampak)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wider">Nama Guru BK</label>
+                    <select id="targetGuruSelect" class="w-full px-4 py-3.5 rounded-xl dark-input font-semibold">
+                        <option value="">-- Pilih Guru BK --</option>
+                    </select>
+                </div>
+            </div>
+            <button onclick="fetchPernyataan()" class="w-full mt-8 outline-btn hover:bg-slate-100 py-4 rounded-xl font-bold tracking-widest uppercase transition-all">Tampilkan Instrumen ⬇</button>
+        </div>
+
+        <div id="wrapperKuesioner" class="glass-panel p-6 md:p-8 hidden relative">
+            <h3 class="text-lg font-bold border-b border-slate-200 pb-3 mb-6 text-amber-600 flex items-center gap-2">3. Instrumen Penilaian</h3>
+            
+            <div class="mb-6 bg-slate-100 p-4 md:p-5 rounded-xl border border-slate-200 shadow-inner">
+                <p class="text-sm text-amber-600 font-bold mb-1 uppercase tracking-wider">Petunjuk Pengisian:</p>
+                <p class="text-xs text-slate-600 mb-4">Silakan berikan penilaian dengan memilih salah satu angka (1-5) yang paling sesuai. Keterangan skala penilaian:</p>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-center text-xs font-bold text-slate-700">
+                    <div class="bg-slate-100 py-3 px-2 rounded-lg border border-slate-200 hover:border-amber-500/50 transition-colors"><span class="text-amber-500 text-lg block mb-1">1</span>Sangat Kurang</div>
+                    <div class="bg-slate-100 py-3 px-2 rounded-lg border border-slate-200 hover:border-amber-500/50 transition-colors"><span class="text-amber-500 text-lg block mb-1">2</span>Kurang</div>
+                    <div class="bg-slate-100 py-3 px-2 rounded-lg border border-slate-200 hover:border-amber-500/50 transition-colors"><span class="text-amber-500 text-lg block mb-1">3</span>Cukup</div>
+                    <div class="bg-slate-100 py-3 px-2 rounded-lg border border-slate-200 hover:border-amber-500/50 transition-colors"><span class="text-amber-500 text-lg block mb-1">4</span>Baik</div>
+                    <div class="bg-slate-100 py-3 px-2 rounded-lg border border-slate-200 hover:border-amber-500/50 transition-colors"><span class="text-amber-500 text-lg block mb-1">5</span>Sangat Baik</div>
+                </div>
+            </div>
+            <div id="containerPertanyaan" class="space-y-6 mb-8"></div>
+            
+            <div class="bg-slate-100 p-6 rounded-2xl border border-slate-200">
+                <label class="block text-xs font-bold text-slate-600 mb-3 uppercase tracking-wider">Saran / Masukan (Opsional)</label>
+                <textarea id="inputSaran" rows="3" class="w-full px-4 py-4 rounded-xl dark-input resize-none" placeholder="Tuliskan saran Anda untuk layanan yang lebih baik..."></textarea>
+            </div>
+            <button onclick="submitDataEvaluasi()" class="w-full luxury-btn py-5 rounded-xl font-extrabold mt-8 text-lg tracking-widest uppercase flex justify-center items-center gap-2 shadow-[0_0_20px_rgba(251,191,36,0.3)]">Kirim Data Evaluasi</button>
+        </div>
+    </section>
+
+    <section id="section-dashboard" class="page-section max-w-7xl mx-auto py-8">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-8 glass-panel p-6 border-b-4 border-b-blue-500">
+            <div>
+                <h2 class="text-3xl font-bold text-slate-800 mb-1">Dashboard Pengelola</h2>
+                <p class="text-slate-600 text-sm">Rekapitulasi Data dan Manajemen Laporan</p>
+            </div>
+            <div class="flex items-center gap-3 mt-4 md:mt-0">
+                <button onclick="switchSection('section-modul-efektif'); muatSemuaDataModulEfektif();" class="outline-btn hover:border-emerald-500 hover:text-emerald-600 px-6 py-2 rounded-xl font-bold text-sm">📅 Modul Efektif BK</button>
+                <button onclick="switchSection('section-kelola-token'); muatDaftarToken();" class="outline-btn hover:border-amber-500 hover:text-amber-600 px-6 py-2 rounded-xl font-bold text-sm">🔑 Kelola Token</button>
+                <button onclick="window.location.reload()" class="outline-btn hover:border-red-500 hover:text-red-600 px-6 py-2 rounded-xl font-bold text-sm">Keluar Admin</button>
+            </div>
+        </div>
+
+        <div class="glass-panel p-6 mb-8 border border-amber-500/30 bg-amber-900/10">
+            <h3 class="text-lg font-bold mb-4 text-amber-600 flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                Pusat Cetak Laporan PDF (Otomatis Analisis)
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button onclick="openPrintSettings('layanan')" class="luxury-btn py-3 rounded-xl font-bold text-sm tracking-widest uppercase">📄 Cetak Per Layanan</button>
+                <button onclick="openPrintSettings('user')" class="luxury-btn py-3 rounded-xl font-bold text-sm tracking-widest uppercase">📄 Cetak Per Responden</button>
+                <button onclick="generatePDF('global')" class="bg-blue-600 hover:bg-blue-500 text-slate-800 shadow-[0_0_15px_rgba(37,99,235,0.4)] py-3 rounded-xl font-bold text-sm tracking-widest uppercase transition-all">📈 Cetak Rekap Global</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-6 mb-8">
+            <div class="glass-panel p-6 text-center border-t-2 border-t-amber-400">
+                <div class="text-slate-600 text-xs font-bold uppercase tracking-wider mb-2">Total Evaluasi</div>
+                <div id="statTotal" class="text-4xl font-extrabold text-slate-800">0</div>
+            </div>
+            <div class="glass-panel p-6 text-center border-t-2 border-t-blue-400">
+                <div class="text-slate-600 text-xs font-bold uppercase tracking-wider mb-2">Rata-rata Proses</div>
+                <div id="statAvgProses" class="text-4xl font-extrabold text-slate-800">0.0</div>
+            </div>
+            <div class="glass-panel p-6 text-center border-t-2 border-t-emerald-400">
+                <div class="text-slate-600 text-xs font-bold uppercase tracking-wider mb-2">Rata-rata Hasil</div>
+                <div id="statAvgHasil" class="text-4xl font-extrabold text-slate-800">0.0</div>
+            </div>
+            <div class="glass-panel p-6 text-center border-t-2 border-t-purple-400">
+                <div class="text-slate-600 text-xs font-bold uppercase tracking-wider mb-2">Rata-rata Gabungan</div>
+                <div id="statAvgGabungan" class="text-4xl font-extrabold text-slate-800">0.0</div>
+            </div>
+        </div>
+
+        <div class="grid md:grid-cols-3 gap-8 mb-8">
+            <div class="md:col-span-2 glass-panel p-6">
+                <h3 class="text-lg font-bold mb-4 text-slate-800 border-b border-slate-200 pb-2">Grafik Kinerja Layanan</h3>
+                <div class="relative w-full h-64 md:h-80"><canvas id="barChart"></canvas></div>
+            </div>
+            <div class="glass-panel p-6">
+                <h3 class="text-lg font-bold mb-4 text-slate-800 border-b border-slate-200 pb-2">Partisipasi Peran</h3>
+                <div class="relative w-full h-64 md:h-80 flex justify-center"><canvas id="pieChart"></canvas></div>
+            </div>
+        </div>
+
+        <div class="glass-panel p-6">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b border-slate-200 pb-4">
+                <h3 class="text-lg font-bold text-slate-800 shrink-0">Riwayat Pengisian</h3>
+                <div class="flex flex-wrap items-center gap-2 w-full md:w-auto text-sm">
+                    <select id="filterLayanan" onchange="filterTable()" class="dark-input px-3 py-2 rounded-lg cursor-pointer"><option value="">Semua Layanan</option></select>
+                    <select id="filterRole" onchange="filterTable()" class="dark-input px-3 py-2 rounded-lg cursor-pointer">
+                        <option value="">Semua Peran</option><option value="Siswa">Siswa</option><option value="Guru">Guru</option><option value="Orang Tua">Orang Tua</option><option value="Kepala Sekolah">Kepala Sekolah</option><option value="Pengawas">Pengawas</option>
+                    </select>
+                    <input type="date" id="filterTglAwal" onchange="filterTable()" class="dark-input px-3 py-2 rounded-lg" title="Mulai Tanggal"><span class="text-slate-500 font-bold">-</span>
+                    <input type="date" id="filterTglAkhir" onchange="filterTable()" class="dark-input px-3 py-2 rounded-lg" title="Sampai Tanggal">
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-amber-600 text-xs uppercase tracking-wider">
+                            <th class="p-3">No</th><th class="p-3">Waktu</th><th class="p-3">Nama Lengkap</th><th class="p-3">Peran</th><th class="p-3">Layanan BK</th><th class="p-3">Evaluasi</th><th class="p-3 text-center">Skor</th><th class="p-3 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody" class="text-sm text-slate-700"></tbody>
+                </table>
+            </div>
+            <div class="flex justify-between items-center mt-6">
+                <span id="pageInfo" class="text-xs text-slate-600">Halaman 1 dari 1</span>
+                <div class="flex gap-2">
+                    <button onclick="prevPage()" class="outline-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest">⬅ Prev</button>
+                    <button onclick="nextPage()" class="outline-btn px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-widest">Next ➡</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="section-modul-efektif" class="page-section max-w-6xl mx-auto py-8">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-8 glass-panel p-6 border-b-4 border-b-emerald-500">
+            <div>
+                <h2 class="text-3xl font-bold text-slate-800 mb-1">Modul Minggu & JP Efektif BK</h2>
+                <p class="text-slate-600 text-sm">Kalender Akademik, JP BK per Kelas, dan Distribusi Alokasi 4 Komponen Layanan</p>
+            </div>
+            <button onclick="switchSection('section-dashboard')" class="mt-4 md:mt-0 outline-btn hover:border-emerald-500 hover:text-emerald-600 px-6 py-2 rounded-xl font-bold text-sm">⬅ Kembali ke Dashboard</button>
+        </div>
+
+        <div class="glass-panel p-4 md:p-6 mb-6 flex flex-col md:flex-row items-center gap-4">
+            <label class="text-xs font-bold text-slate-600 uppercase tracking-wider shrink-0">Tahun Pelajaran</label>
+            <select id="inputTahunAjaran" data-periode="tahun" class="dark-input px-4 py-2.5 rounded-xl font-bold w-full md:w-48 text-center"><option value="2026/2027">2026/2027</option></select>
+            <button onclick="muatSemuaDataModulEfektif()" class="luxury-btn px-6 py-2.5 rounded-xl font-bold text-sm tracking-wide whitespace-nowrap w-full md:w-auto">🔄 Muat Data Tahun Pelajaran</button>
+            <div id="wrapperPilihGuruBK" class="hidden flex items-center gap-2 w-full md:w-auto md:ml-auto">
+                <label class="text-xs font-bold text-slate-600 uppercase tracking-wider shrink-0">👁️ Lihat Data Guru BK</label>
+                <select id="selectGuruBKView" onchange="ubahGuruBKView()" class="dark-input px-4 py-2.5 rounded-xl font-bold w-full md:w-56"></select>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-6 border-b border-slate-200 pb-4">
+            <button data-modultab="tab-kalender" onclick="switchModulTab('tab-kalender')" class="modul-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide">🗓️ Kalender Akademik</button>
+            <button data-modultab="tab-kelasjp" onclick="switchModulTab('tab-kelasjp')" class="modul-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide">🏫 Kelas & JP BK</button>
+            <button data-modultab="tab-mingguefektif" onclick="switchModulTab('tab-mingguefektif')" class="modul-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide">📆 Laporan Minggu Efektif</button>
+            <button data-modultab="tab-jamefektif" onclick="switchModulTab('tab-jamefektif')" class="modul-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide">⏱️ Laporan JP Efektif</button>
+            <button data-modultab="tab-alokasi" onclick="switchModulTab('tab-alokasi')" class="modul-tab-btn px-4 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wide">📊 Distribusi Alokasi Layanan</button>
+        </div>
+
+        <!-- TAB 1: KALENDER AKADEMIK -->
+        <div id="tab-kalender" class="modul-tab-content">
+            <div class="glass-panel p-6 md:p-8 mb-6">
+                <h3 class="text-lg font-bold border-b border-slate-200 pb-3 mb-6 text-emerald-600" id="formKalenderTitle">Tambah Kegiatan / Libur</h3>
+                <input type="hidden" id="kalenderIdKegiatan" value="">
+                <div class="grid md:grid-cols-4 gap-4 mb-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-2 uppercase">Tanggal Mulai</label>
+                        <input type="date" id="kalenderTglMulai" class="w-full dark-input px-3 py-3 rounded-xl font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-2 uppercase">Tanggal Selesai</label>
+                        <input type="date" id="kalenderTglSelesai" class="w-full dark-input px-3 py-3 rounded-xl font-semibold">
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold text-slate-600 mb-2 uppercase">Jenis Kegiatan / Libur</label>
+                        <input type="text" id="kalenderJenisKegiatan" placeholder="cth. Libur Nasional, PTS, MPLS, dll" class="w-full dark-input px-3 py-3 rounded-xl font-semibold">
+                    </div>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="simpanKalenderAkademikUI()" id="btnSimpanKalender" class="luxury-btn px-6 py-3 rounded-xl font-bold text-sm">💾 Simpan Kegiatan</button>
+                    <button onclick="batalEditKalender()" id="btnBatalEditKalender" class="hidden outline-btn px-6 py-3 rounded-xl font-bold text-sm">✕ Batal Ubah</button>
+                </div>
+            </div>
+
+            <div class="glass-panel p-6">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 border-b border-slate-200 pb-2 gap-3">
+                    <h3 class="text-lg font-bold text-slate-800">Daftar Kegiatan & Libur — Tahun Pelajaran <span id="labelTahunKalender" class="text-emerald-600">-</span></h3>
+                    <button onclick="cetakPDFKalenderAkademik()" class="luxury-btn px-6 py-2.5 rounded-xl font-bold text-sm">🖨️ Cetak PDF</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-emerald-600 text-xs uppercase tracking-wider">
+                                <th class="p-3">Semester</th><th class="p-3">Tanggal Mulai</th><th class="p-3">Tanggal Selesai</th><th class="p-3">Jenis Kegiatan</th><th class="p-3 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyKalender" class="text-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: KELAS & JP BK -->
+        <div id="tab-kelasjp" class="modul-tab-content hidden">
+            <div class="glass-panel p-6">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 border-b border-slate-200 pb-2 gap-3">
+                    <h3 class="text-lg font-bold text-slate-800">Jam Layanan BK per Minggu per Kelas</h3>
+                    <button onclick="simpanKelasJPUI()" class="luxury-btn px-6 py-2.5 rounded-xl font-bold text-sm">💾 Simpan Semua JP</button>
+                </div>
+                <p class="text-xs text-slate-600 mb-2">Daftar kelas otomatis tersinkron dari data Siswa. Isi jam pelajaran (JP) BK per minggu untuk masing-masing kelas/rombel.</p>
+                <p id="ketAsuhanGuruBK" class="text-xs text-amber-600/90 mb-4"></p>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-emerald-600 text-xs uppercase tracking-wider">
+                                <th class="p-3">Kelas</th><th class="p-3 w-40">JP BK / Minggu</th><th class="p-3">Guru BK Pengampu</th><th class="p-3 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyKelasJP" class="text-slate-700"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: LAPORAN MINGGU EFEKTIF -->
+        <div id="tab-mingguefektif" class="modul-tab-content hidden">
+            <div class="glass-panel p-6">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 border-b border-slate-200 pb-2 gap-3">
+                    <h3 class="text-lg font-bold text-slate-800">Laporan Minggu Efektif — <span id="labelTahunMinggu" class="text-emerald-600">-</span></h3>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs font-bold text-slate-600 uppercase tracking-wide whitespace-nowrap">Mode</label>
+                            <select id="selectModeMingguEfektif" onchange="ubahModeMingguEfektifUI()" class="dark-input px-3 py-2 rounded-xl font-bold text-sm">
+                                <option value="Otomatis">🔄 Otomatis (dari Kalender)</option>
+                                <option value="Manual">✍️ Manual (Isi Sendiri)</option>
+                            </select>
+                        </div>
+                        <button onclick="simpanMingguEfektifManualUI()" id="btnSimpanMingguManual" class="hidden luxury-btn px-6 py-2.5 rounded-xl font-bold text-sm">💾 Simpan Manual</button>
+                        <button onclick="cetakPDFMingguEfektif()" class="luxury-btn px-6 py-2.5 rounded-xl font-bold text-sm">🖨️ Cetak PDF</button>
+                    </div>
+                </div>
+                <p id="ketModeMingguEfektif" class="hidden text-xs text-amber-600/90 mb-4">✍️ Mode manual aktif — isi kolom <b>Minggu Total</b> dan <b>Tidak Efektif</b> untuk tiap bulan, lalu klik <b>Simpan Manual</b>.</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-emerald-600 text-xs uppercase tracking-wider">
+                                <th class="p-3">Bulan</th><th class="p-3">Semester</th><th class="p-3 text-center">Minggu Total</th><th class="p-3 text-center">Tidak Efektif</th><th class="p-3 text-center">Minggu Efektif</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyMingguEfektif" class="text-slate-700"></tbody>
+                        <tfoot id="tfootMingguEfektif" class="text-amber-600 font-bold"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: LAPORAN JAM EFEKTIF -->
+        <div id="tab-jamefektif" class="modul-tab-content hidden">
+            <div class="glass-panel p-6">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 border-b border-slate-200 pb-2 gap-3">
+                    <h3 class="text-lg font-bold text-slate-800">Laporan JP Efektif BK — <span id="labelTahunJam" class="text-emerald-600">-</span> <span id="labelGuruJam" class="text-amber-600 text-sm font-semibold"></span></h3>
+                    <button onclick="cetakPDFJamEfektif()" class="luxury-btn px-6 py-2.5 rounded-xl font-bold text-sm">🖨️ Cetak PDF</button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-emerald-600 text-xs uppercase tracking-wider">
+                                <th class="p-3">Kelas</th><th class="p-3 text-center">JP/Minggu</th><th class="p-3 text-center">JP Efektif Ganjil</th><th class="p-3 text-center">JP Efektif Genap</th><th class="p-3 text-center">Total Setahun</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyJamEfektif" class="text-slate-700"></tbody>
+                        <tfoot id="tfootJamEfektif" class="text-amber-600 font-bold"></tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 5: DISTRIBUSI ALOKASI LAYANAN -->
+        <div id="tab-alokasi" class="modul-tab-content hidden">
+            <div class="glass-panel p-6 mb-6">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-4 border-b border-slate-200 pb-2 gap-3">
+                    <h3 class="text-lg font-bold text-slate-800">Distribusi Alokasi Waktu 4 Komponen Layanan <span id="labelGuruAlokasi" class="text-amber-600 text-sm font-semibold"></span></h3>
+                    <div class="flex items-center gap-3">
+                        <span id="badgeTotalPersenAlokasi" class="px-4 py-2 rounded-xl font-extrabold text-sm whitespace-nowrap transition-all"></span>
+                        <select id="selectSemesterAlokasi" data-periode="semester" onchange="onGantiSemesterAlokasi()" class="dark-input px-4 py-2.5 rounded-xl font-bold">
+                            <option value="Ganjil">Semester Ganjil</option>
+                            <option value="Genap">Semester Genap</option>
+                        </select>
+                        <button onclick="cetakPDFAlokasi()" class="luxury-btn px-6 py-2.5 rounded-xl font-bold text-sm">🖨️ Cetak PDF</button>
+                    </div>
+                </div>
+                <div class="bg-slate-100 p-4 rounded-xl border border-slate-200 mb-6 text-sm flex flex-col md:flex-row md:items-center gap-4">
+                    <div class="flex items-center gap-2">
+                        <span class="text-slate-600">Jam Wajib per Minggu (SOP):</span>
+                        <input type="number" min="0" step="0.5" id="inputJamWajibMinggu" value="24" oninput="hitungUlangSemuaAlokasi()" class="dark-input px-3 py-1.5 rounded-lg w-24 text-center font-extrabold text-emerald-600">
+                        <span class="text-slate-600">jam</span>
+                    </div>
+                    <span id="warnJamWajibKosong" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">⚠️ Jam Wajib per Minggu masih 0 — semua jam komponen otomatis 0. Isi dulu jamnya.</span>
+                    <div class="text-xs text-slate-500 md:border-l md:border-slate-300 md:pl-4">
+                        Realisasi tatap muka klasikal (jadwal sekolah): <span id="infoTotalJamKlasikal" class="font-bold text-slate-700">0</span> jam/minggu — bagian dari Layanan Dasar
+                    </div>
+                </div>
+                <div id="containerAlokasiKomponen" class="space-y-6 mb-6"></div>
+                <div id="infoTotalCekAlokasi" class="text-xs text-slate-500 mb-4"></div>
+                <button onclick="simpanAlokasiLayananUI()" class="w-full luxury-btn py-4 rounded-xl font-extrabold tracking-widest uppercase">💾 Simpan Distribusi Alokasi</button>
+
+                <div class="mt-8 pt-6 border-t border-slate-200">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-2 mb-1">
+                        <h4 class="font-bold text-slate-800">Realisasi Jam Tatap Muka Klasikal per Kelas</h4>
+                        <span id="badgeTotalKlasikalPerKelas" class="px-4 py-2 rounded-xl font-extrabold text-sm whitespace-nowrap bg-emerald-100 text-emerald-700 w-fit"></span>
+                    </div>
+                    <p class="text-xs text-slate-500 mb-3">Ini komponen Layanan Dasar yang terjadwal rutin di kelas (1 JP atau 2 JP/kelas/minggu). Sisa Layanan Dasar dan 3 komponen lain (Responsif, Peminatan &amp; Perencanaan Individual, Dukungan Sistem) adalah jam kerja guru BK secara keseluruhan, tidak terikat per kelas.</p>
+                    <div class="overflow-x-auto rounded-xl border border-slate-200">
+                        <table class="w-full text-sm text-left" id="tabelAlokasiPerKelas">
+                            <thead class="bg-slate-100 text-slate-600 uppercase text-xs">
+                                <tr><th class="p-3">Kelas</th><th class="p-3 text-center">JP Klasikal / Minggu</th></tr>
+                            </thead>
+                            <tbody id="tbodyAlokasiPerKelas"></tbody>
+                            <tfoot id="tfootAlokasiPerKelas" class="text-amber-600 font-bold"></tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="section-kelola-token" class="page-section max-w-4xl mx-auto py-8">
+        <div class="flex flex-col md:flex-row justify-between items-center mb-8 glass-panel p-6 border-b-4 border-b-amber-500">
+            <div>
+                <h2 class="text-3xl font-bold text-slate-800 mb-1">Kelola Token Evaluasi</h2>
+                <p class="text-slate-600 text-sm">Token dipakai responden (siswa/guru/ortu/dsb) untuk masuk ke form evaluasi. Semua akun Guru BK bebas membuat/mengubah/menghapus token di sini.</p>
+            </div>
+            <button onclick="switchSection('section-dashboard')" class="outline-btn px-6 py-2 rounded-xl font-bold text-sm mt-4 md:mt-0">⬅ Kembali</button>
+        </div>
+
+        <div class="glass-panel p-6 mb-8">
+            <h3 class="text-lg font-bold mb-4 text-slate-800 border-b border-slate-200 pb-2">Buat Token Baru</h3>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <input type="text" id="tokenBaruKode" placeholder="Kosongkan = otomatis" class="dark-input px-4 py-3 rounded-xl md:col-span-1 uppercase" maxlength="20">
+                <input type="text" id="tokenBaruKeterangan" placeholder="Keterangan, mis. Evaluasi Semester Genap 2026" class="dark-input px-4 py-3 rounded-xl md:col-span-2">
+                <button onclick="tambahTokenBaru()" class="luxury-btn py-3 rounded-xl font-bold text-sm tracking-widest uppercase md:col-span-1">➕ Buat Token</button>
+            </div>
+        </div>
+
+        <div class="glass-panel p-6">
+            <h3 class="text-lg font-bold mb-4 text-slate-800 border-b border-slate-200 pb-2">Daftar Token</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-200 text-amber-600 text-xs uppercase tracking-wider">
+                            <th class="p-3">Kode Token</th><th class="p-3">Keterangan</th><th class="p-3 text-center">Status</th><th class="p-3 text-center">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyDaftarToken" class="text-sm text-slate-700"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+   <div id="printSetupModal" class="hidden fixed inset-0 z-[50] bg-slate-900/90 backdrop-blur-sm flex justify-center items-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 w-full max-w-md flex flex-col shadow-2xl p-6 relative">
+            <h3 class="text-xl font-bold text-amber-600 border-b border-slate-200 pb-3 mb-4" id="printModalTitle">Pengaturan Cetak</h3>
+            
+            <div id="printAreaLayanan" class="hidden space-y-4 mb-6">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-2 uppercase">Pilih Layanan</label>
+                    <select id="printSelectLayanan" onchange="ambilCatatanAktif()" class="w-full px-4 py-3 rounded-xl dark-input font-semibold"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-2 uppercase">Tipe Evaluasi</label>
+                    <select id="printSelectTipe" onchange="ambilCatatanAktif()" class="w-full px-4 py-3 rounded-xl dark-input font-semibold">
+                        <option value="Proses">Evaluasi Proses</option>
+                        <option value="Hasil">Evaluasi Hasil</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="printAreaUser" class="hidden space-y-4 mb-6">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-2 uppercase">Pilih Nama Responden</label>
+                    <select id="printSelectUser" onchange="ambilCatatanAktif()" class="w-full px-4 py-3 rounded-xl dark-input font-semibold"></select>
+                </div>
+            </div>
+
+            <div id="areaCatatanTambahan" class="mt-4 pt-4 border-t border-slate-200 hidden">
+                <p class="text-xs text-amber-600 font-bold mb-2 uppercase">📊 Ringkasan Data Otomatis:</p>
+                <div class="bg-slate-100 p-3 rounded-xl border border-slate-200 mb-5 flex justify-between items-center text-sm">
+                    <div><span class="text-slate-600 text-xs block" id="labelResponden">Responden</span> <span id="infoResponden" class="text-slate-800 font-extrabold">0</span></div>
+                    <div><span class="text-slate-600 text-xs block">Rata-rata</span> <span id="infoSkor" class="text-amber-600 font-extrabold">0.0</span></div>
+                    <div class="text-right"><span class="text-slate-600 text-xs block">Predikat</span> <span id="infoPredikat" class="text-emerald-600 font-extrabold">-</span></div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-xs font-bold text-slate-700 mb-2 uppercase">📝 Hasil Analisis Kualitatif</label>
+                    <textarea id="inputCatatanAnalisis" rows="3" class="w-full px-4 py-3 rounded-xl dark-input resize-none" placeholder="Ketik narasi analisis..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-2 uppercase">🚀 Rencana Tindak Lanjut</label>
+                    <textarea id="inputCatatanTindakLanjut" rows="3" class="w-full px-4 py-3 rounded-xl dark-input resize-none" placeholder="Ketik rencana tindak lanjut..."></textarea>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 mt-4">
+                <button onclick="document.getElementById('printSetupModal').classList.add('hidden')" class="outline-btn px-5 py-2 rounded-xl text-sm font-bold">Batal</button>
+                <button id="btnEksekusiCetak" class="bg-amber-500 hover:bg-amber-600 text-slate-900 px-5 py-2 rounded-xl text-sm font-extrabold tracking-wide">Buat Dokumen PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pdfModal" class="hidden fixed inset-0 z-[100] bg-slate-900/95 backdrop-blur-md flex justify-center items-center p-2 md:p-6">
+        <div class="bg-white rounded-xl border border-slate-200 w-full max-w-5xl h-[95vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="flex justify-between items-center p-4 bg-slate-50 border-b border-slate-200">
+                <h3 class="text-lg font-bold text-amber-600 flex items-center gap-2"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg> Pratinjau Laporan Resmi</h3>
+                <button onclick="document.getElementById('pdfModal').classList.add('hidden')" class="outline-btn px-4 py-1.5 rounded-lg text-sm text-red-600 border-red-500/50 hover:bg-red-500/10">Tutup</button>
+            </div>
+           <div class="flex-1 w-full bg-slate-200 hidden"> <iframe id="pdfPreviewIframe" class="w-full h-full border-none"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <footer class="max-w-5xl mx-auto text-center mt-12 pb-6 border-t border-slate-200/60 pt-6 text-slate-500 text-xs tracking-wide">
+        <p class="font-bold text-slate-600 mb-1">Ruang Evaluasi BK Project</p>
+        <p class="text-amber-600/80 font-semibold mb-2">Mappaguru Online - Muhammad Hasratul</p>
+        <p>Hak Cipta dilindungi Undang-undang &copy; <span id="tahunBerjalan">2026</span></p>
+    </footer>
+
+    <script src="../../shared/config.js"></script>
+    <script src="../../shared/identitas.js"></script>
+    <script src="script.js"></script>
+
+
+<script src="../../shared/sso.js" data-app="evaluasi"></script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Efek Animasi Surat Terbang (Loading) */
+        @keyframes fly-mail {
+            0% { transform: translate(-30px, 30px) rotate(-15deg) scale(0.8); opacity: 0; }
+            30% { transform: translate(-10px, 10px) rotate(-5deg) scale(1); opacity: 1; }
+            70% { transform: translate(10px, -10px) rotate(5deg) scale(1.1); opacity: 1; }
+            100% { transform: translate(40px, -40px) rotate(15deg) scale(0.8); opacity: 0; }
+        }
+        .animate-fly-mail {
+            animation: fly-mail 1.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* Autocomplete Dropdown Styles */
+        .autocomplete-items {
+            position: absolute; border: 1px solid #d4d4d4; border-bottom: none; border-top: none; z-index: 99;
+            top: 100%; left: 0; right: 0; max-height: 200px; overflow-y: auto; background-color: white; border-radius: 0 0 8px 8px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .autocomplete-items div { padding: 10px; cursor: pointer; background-color: #fff; border-bottom: 1px solid #d4d4d4; font-size: 0.875rem; }
+        .autocomplete-items div:hover { background-color: #e9e9e9; }
+        .autocomplete-active { background-color: DodgerBlue !important; color: #ffffff; }
+
+        @media print {
+            /* Kita atur margin langsung di kertas cetak, bukan di div-nya */
+            @page { size: 215mm 330mm; margin: 15mm 20mm; } 
+            
+            /* Hancurkan semua kuncian tinggi layar agar kertas bisa panjang ke bawah */
+            html, body, #root, .min-h-screen { 
+                background-color: #ffffff !important; 
+                height: auto !important; 
+                min-height: auto !important; 
+                overflow: visible !important; 
+                position: relative !important;
+            }
+            
+            /* Sembunyikan elemen UI aplikasi (Sidebar, Navbar, dll) */
+            aside, main, .no-print { 
+                display: none !important; 
+            }
+            
+            /* Bebaskan area surat agar mengalir alami mengikuti isi teks */
+            .print-area { 
+                display: block !important; 
+                position: relative !important; /* Ini kunci utamanya! Harus relative */
+                width: 100% !important; 
+                height: auto !important;
+                padding: 0 !important; 
+                margin: 0 !important;
+                box-shadow: none !important; 
+                overflow: visible !important;
+            }
+            
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        }
+		
+		/* --- KUSTOMISASI GLOBAL SWEETALERT PREMIUM (LUXURY EDITION) --- */
+        div:where(.swal2-container) div:where(.swal2-popup) {
+            border-radius: 2.5rem !important; /* Ekstra melengkung ala iOS */
+            font-family: 'Inter', sans-serif !important;
+            background: linear-gradient(145deg, #ffffff, #f8fafc) !important; /* Gradasi background halus */
+            border: 1px solid rgba(255, 255, 255, 0.8) !important;
+            box-shadow: 0 30px 60px -12px rgba(15, 23, 42, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.5) !important;
+            padding: 2.5em 2em !important;
+        }
+        /* Judul Mengkilap (Gradient Text) */
+        div:where(.swal2-container) h2:where(.swal2-title) {
+            font-weight: 900 !important;
+            font-size: 1.8rem !important;
+            background: linear-gradient(to right, #1e293b, #3b82f6, #6366f1) !important;
+            -webkit-background-clip: text !important;
+            -webkit-text-fill-color: transparent !important;
+            letter-spacing: -0.02em !important;
+            margin-bottom: 0.5rem !important;
+        }
+        /* Teks Keterangan Elegan */
+        div:where(.swal2-container) div:where(.swal2-html-container) {
+            color: #64748b !important;
+            font-weight: 600 !important;
+            font-size: 1.05rem !important;
+            line-height: 1.6 !important;
+        }
+        /* Bentuk Dasar Tombol */
+        div:where(.swal2-container) button:where(.swal2-styled) {
+            border-radius: 1.25rem !important;
+            font-weight: 900 !important;
+            padding: 14px 36px !important;
+            letter-spacing: 0.05em !important;
+            text-transform: uppercase !important;
+            font-size: 0.85rem !important;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+        /* Tombol OK / Biru (Glowing 3D) */
+        div:where(.swal2-container) button:where(.swal2-confirm) {
+            background: linear-gradient(135deg, #3b82f6, #6366f1) !important;
+            box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.5), inset 0 2px 4px rgba(255,255,255,0.3) !important;
+            color: #ffffff !important;
+            border: none !important;
+        }
+        div:where(.swal2-container) button:where(.swal2-confirm):hover {
+            transform: translateY(-4px) scale(1.02) !important;
+            box-shadow: 0 20px 35px -5px rgba(99, 102, 241, 0.6), inset 0 2px 4px rgba(255,255,255,0.4) !important;
+        }
+        /* Tombol Batal / Merah (Soft Hapus) */
+        div:where(.swal2-container) button:where(.swal2-deny) {
+            background: linear-gradient(135deg, #ef4444, #e11d48) !important;
+            box-shadow: 0 10px 25px -5px rgba(239, 68, 68, 0.5) !important;
+        }
+        div:where(.swal2-container) button:where(.swal2-deny):hover {
+            transform: translateY(-4px) scale(1.02) !important;
+            box-shadow: 0 20px 35px -5px rgba(239, 68, 68, 0.6) !important;
+        }
+        /* Tombol Cancel Biasa (Silver Elegan) */
+        div:where(.swal2-container) button:where(.swal2-cancel) {
+            background: #f1f5f9 !important;
+            color: #64748b !important;
+            box-shadow: inset 0 2px 4px rgba(255,255,255,1), 0 4px 10px -2px rgba(0,0,0,0.05) !important;
+            border: 1px solid #e2e8f0 !important;
+        }
+        div:where(.swal2-container) button:where(.swal2-cancel):hover {
+            background: #e2e8f0 !important;
+            color: #0f172a !important;
+            transform: translateY(-2px) !important;
+        }
+        /* Ikon Punya Bayangan Timbul */
+        div:where(.swal2-container) div:where(.swal2-icon) {
+            border-width: 0.25em !important;
+            filter: drop-shadow(0 15px 20px rgba(0,0,0,0.15)) !important;
+            margin-bottom: 2rem !important;
+        }
