@@ -1,7 +1,7 @@
 // ==========================================
         // KONFIGURASI SISTEM
         // ==========================================
-        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzJZHmWXKrReXL0fsqbhIGrBuMH4TFMH98YAkim0YaF8J-tuREfdoiR7-qvE2NqSP3cmA/exec";
+        const GAS_API_URL = SUPERAPP_CONFIG.fn("sobat-bk-api"); // Supabase Edge Function (sesi dikirim otomatis oleh shared/sesi.js)
 
 		let stateGuruUniversal = {
 			data: [],
@@ -11,7 +11,7 @@
 		};
         
         const DATABASE_SCHEMA = {
-			"Guru":        { headers: ["username","password","nama_lengkap","nip_nuptk","tempat_lahir","tanggal_lahir","jenis_kelamin","agama","alamat_lengkap","no_wa","email","pendidikan_terakhir","url_foto_profil","status_akun"] },
+			"Guru":        { headers: ["username","nama_lengkap","nip_nuptk","tempat_lahir","tanggal_lahir","jenis_kelamin","agama","alamat_lengkap","no_wa","email","pendidikan_terakhir","url_foto_profil","status_akun"] },
 			"Aplikasi":    { headers: ["id_aplikasi","nama_aplikasi","deskripsi","url_aplikasi","url_ikon","mode_buka","status"] },
 			"Portal":      { headers: ["id_portal","nama_layanan","deskripsi","url_layanan","url_ikon","mode_buka","status"] },
 			"Media Ajar":  { headers: ["id_media","nama_rplbk","deskripsi","url_media","url_cover","diupload_oleh","tanggal_upload","status"] },
@@ -118,6 +118,107 @@
 		}
 
         // ==========================================
+        // BERKAS: kompres otomatis di browser, unggah ke Drive BARU saat klik Simpan/Kirim
+        // ==========================================
+        const MAKS_GAMBAR_KB = 200, MAKS_PDF_KB = 1024;
+        let pendingUnggah = {};   // formulir admin: { kolom: berkas siap unggah }
+
+        function _muatGambar(file) {
+            return new Promise((res, rej) => {
+                const u = URL.createObjectURL(file), im = new Image();
+                im.onload = () => { URL.revokeObjectURL(u); res(im); };
+                im.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Gambar tidak dapat dibaca.')); };
+                im.src = u;
+            });
+        }
+        // Kecilkan gambar sampai <= maksKB (dimensi & kualitas diturunkan bertahap). png=true: tetap PNG (transparan, untuk ikon).
+        async function kompresGambar(file, { maksKB = MAKS_GAMBAR_KB, sisi = 1280, png = false } = {}) {
+            const im = await _muatGambar(file);
+            const toBlob = (cv, t, q) => new Promise(r => cv.toBlob(r, t, q));
+            let s = sisi;
+            for (let n = 0; n < 14; n++) {
+                const k = Math.min(1, s / Math.max(im.width, im.height));
+                const w = Math.max(1, Math.round(im.width * k)), h = Math.max(1, Math.round(im.height * k));
+                const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+                const ctx = cv.getContext('2d');
+                if (png) {
+                    ctx.drawImage(im, 0, 0, w, h);
+                    const b = await toBlob(cv, 'image/png');
+                    if (b && b.size <= maksKB * 1024) return { blob: b, mime: 'image/png', ext: 'png' };
+                } else {
+                    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(im, 0, 0, w, h);
+                    for (let q = 0.85; q >= 0.35; q -= 0.1) {
+                        const b = await toBlob(cv, 'image/jpeg', q);
+                        if (b && b.size <= maksKB * 1024) return { blob: b, mime: 'image/jpeg', ext: 'jpg' };
+                    }
+                }
+                s = Math.round(s * 0.8);
+                if (s < 64) break;
+            }
+            throw new Error('Gambar tidak dapat dikecilkan hingga ' + maksKB + ' KB.');
+        }
+        // Siapkan berkas (belum diunggah): gambar -> dikompres <200 KB, PDF -> maks 1 MB.
+        async function siapkanBerkas(file, opt = {}) {
+            const dasar = (file.name || 'berkas').replace(/\.[^.]+$/, '').slice(0, 60) || 'berkas';
+            if (file.type.startsWith('image/')) {
+                const png = !!opt.png && file.type === 'image/png';
+                const r = await kompresGambar(file, { png, sisi: png ? 512 : 1280 });
+                return { blob: r.blob, name: dasar + '.' + r.ext, mime: r.mime, kb: Math.ceil(r.blob.size / 1024) };
+            }
+            if (file.type === 'application/pdf') {
+                if (file.size > MAKS_PDF_KB * 1024) {
+                    throw new Error('PDF ' + Math.ceil(file.size / 1024) + ' KB melebihi batas 1 MB. ' +
+                        (opt.bolehTautan ? 'Kecilkan PDF-nya, atau tempel tautan (mis. Google Drive) pada kolom tautan.' : 'Kecilkan PDF-nya atau gunakan foto/scan berupa gambar.'));
+                }
+                return { blob: file, name: file.name || (dasar + '.pdf'), mime: file.type, kb: Math.ceil(file.size / 1024) };
+            }
+            throw new Error('Jenis berkas tidak didukung. Pilih gambar atau PDF.');
+        }
+        // Unggah ke Google Drive (lewat server). Dipanggil HANYA saat tombol Simpan/Kirim ditekan.
+        async function unggahBerkas(b) {
+            try {
+                const base64 = await toBase64(b.blob);
+                const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify({ action: 'upload', fileName: b.name, mimeType: b.mime, base64Data: base64.split(',')[1] }) });
+                const r = await res.json();
+                return r.status === 'success' ? { ok: true, url: r.url } : { ok: false, message: r.message || 'Gagal mengunggah berkas.' };
+            } catch (e) { return { ok: false, message: 'Gagal terhubung ke penyimpanan. Periksa koneksi internet.' }; }
+        }
+        // Tempel tautan manual (alternatif untuk PDF > 1 MB)
+        function setLinkBerkas(col, v) {
+            document.getElementById('hidden-' + col).value = (v || '').trim();
+            delete pendingUnggah[col];
+            const f = document.getElementById('input-' + col); if (f) f.value = '';
+            const i = document.getElementById('info-' + col); if (i) i.textContent = '';
+        }
+
+        // ID otomatis: AWALAN-TANGGAL-ACAK, mis. BRT-20261213-X7K2P
+        const AWALAN_ID = { 'Aplikasi': 'APL', 'Portal': 'PTL', 'Media Ajar': 'MDA', 'Video': 'VID', 'Berita': 'BRT', 'Karya': 'KRY', 'Foto Galeri': 'GLR', 'Testimoni': 'TST', 'QnA': 'QNA', 'Pengumuman': 'PGM', 'Pengaturan': 'PGT', 'Pengguna': 'PGN' };
+        function buatIdOtomatis(sheet) {
+            const tgl = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+            const acak = (Math.random().toString(36) + '00000').slice(2, 7).toUpperCase();
+            return (AWALAN_ID[sheet] || 'ID') + '-' + tgl + '-' + acak;
+        }
+
+        // Dropdown akun guru (dari Ruang Data) untuk menambah profil guru
+        async function muatAkunGuruRuangData() {
+            const sel = document.getElementById('input-username'); if (!sel) return;
+            try {
+                const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify({ action: 'daftar_akun_guru' }) });
+                const r = await res.json();
+                if (r.status !== 'success') { sel.innerHTML = `<option value="">${r.message || 'Gagal memuat akun guru'}</option>`; return; }
+                if (!r.data.length) { sel.innerHTML = '<option value="">Semua akun guru sudah punya profil</option>'; return; }
+                const q = t => String(t || '').replace(/"/g, '&quot;');
+                sel.innerHTML = '<option value="">-- Pilih akun guru dari Ruang Data --</option>' +
+                    r.data.map(g => `<option value="${q(g.username)}" data-nama="${q(g.nama_guru)}" data-nip="${q(g.nip)}">${q(g.nama_guru || g.username)} (${q(g.username)})</option>`).join('');
+                sel.onchange = () => {
+                    const o = sel.selectedOptions[0];
+                    const n = document.getElementById('input-nama_lengkap'); if (n && !n.value) n.value = o.dataset.nama || '';
+                    const p = document.getElementById('input-nip_nuptk'); if (p && !p.value) p.value = o.dataset.nip || '';
+                };
+            } catch (e) { sel.innerHTML = '<option value="">Gagal memuat akun guru</option>'; }
+        }
+
+        // ==========================================
         // LOGIKA NAVIGASI PUBLIK (SINGLE PAGE)
         // ==========================================
         function navigasiPublic(targetId, elBtn) {
@@ -151,7 +252,7 @@
 						<img src="../../assets/logo-sobatbk.png"
 							style="width:72px;height:72px;border-radius:1rem;object-fit:cover;margin:0 auto 12px;display:block;border:3px solid #f59e0b;box-shadow:0 4px 20px rgba(0,0,0,0.15);"
 							onerror="this.style.display='none'">
-						<p style="font-size:0.7rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:0.12em;margin-bottom:4px;">UPTD SMP NEGERI 35 SINJAI</p>
+						<p style="font-size:0.7rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:0.12em;margin-bottom:4px;"><span data-identitas="nama"></span></p>
 						<p style="font-size:1.4rem;font-weight:800;color:#0f172a;margin-bottom:2px;">SOBAT BK</p>
 						<p style="font-size:0.7rem;font-weight:700;color:#2563eb;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:16px;">Sistem Online Layanan BK & Administrasi Terpadu</p>
 						<div style="background:#f8fafc;border-radius:0.75rem;padding:10px 16px;margin-bottom:4px;">
@@ -859,18 +960,13 @@
             if (formValues) {
                 alertLoading("Memverifikasi...");
                 try {
-                    let res = await fetch(GAS_API_URL, { method: "POST", body: JSON.stringify({ action: "read", sheet: "Guru" }) });
+                    let res = await fetch(GAS_API_URL, { method: "POST", body: JSON.stringify({ action: "login_guru", username: formValues[0], password: formValues[1] }) });
                     let result = await res.json();
-                    
-                    if(result.status === "success") {
-                        let user = result.data.find(u => u.username === formValues[0] && u.password === formValues[1] && u.status_akun === "Aktif");
-                        if(user) { 
-                            loggedInUser = user; 
-                            Swal.close(); 
-                            initDashboard(user); 
-                        } 
-                        else { alertError("Kredensial salah atau akun dinonaktifkan."); }
-                    } else { alertError("Gagal terhubung ke basis data."); }
+                    if(result.status === "success" && result.user) {
+                        loggedInUser = result.user;
+                        Swal.close();
+                        initDashboard(result.user);
+                    } else { alertError(result.message || "Kredensial salah atau akun dinonaktifkan."); }
                 } catch(e) { alertError("Kesalahan jaringan."); }
             }
         }
@@ -1046,6 +1142,8 @@
 				if (result.isConfirmed) {
 					const nama = loggedInUser?.nama_lengkap || 'Guru BK';
 					loggedInUser = null;
+					sessionStorage.removeItem('sesi_sobat-bk-api');
+					try { const ss = JSON.parse(sessionStorage.getItem('superapp_session') || localStorage.getItem('superapp_session') || 'null'); if (ss && ss.token) sessionStorage.setItem('sobatbk_sso_manual', ss.token); } catch(e) {}
 					document.getElementById("dashboard-view").classList.add("hidden");
 					document.getElementById("dashboard-view").classList.remove("flex");
 					document.getElementById("public-view").classList.remove("hidden");
@@ -2122,6 +2220,7 @@
             const btnSave = document.getElementById('btn-save-crud');
             
             currentEditId = id;
+            pendingUnggah = {};
             let rowData = mode !== 'create' ? tableData.find(r => r[tableHeaders[0]] == id) : {};
             let isReadOnly = mode === 'view';
 
@@ -2134,6 +2233,11 @@
                 let val = rowData[col] || '';
                 let disabledAttr = isReadOnly ? 'disabled class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-500"' : 'class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"';
                 
+                // ID dibuat otomatis (tidak ditampilkan). Pengecualian: sheet Guru memakai akun Ruang Data.
+                if (col === tableHeaders[0] && currentSheet !== 'Guru') {
+                    htmlForm += `<input type="hidden" id="input-${col}" value="${mode === 'create' ? buatIdOtomatis(currentSheet) : val}">`;
+                    return;
+                }
                 htmlForm += `<div class="mb-4"><label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">${label}</label>`;
                 
 				// DROPDOWN & INPUT TEKS KHUSUS
@@ -2149,13 +2253,18 @@
 				};
 				const inputTeksBiasa = ['judul_foto', 'keterangan_foto'];
 				
-                if(col !== 'url_youtube' && !inputTeksBiasa.includes(col) && (col.includes("url_") || col.includes("cover") || col.includes("ikon") || col.includes("foto"))) {
+                if(currentSheet === 'Guru' && col === 'username' && mode === 'create') {
+                    htmlForm += `<select id="input-username" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition cursor-pointer"><option value="">Memuat akun guru...</option></select>
+                        <p class="text-[10px] text-slate-400 mt-1">Akun guru dibuat di Ruang Data SOBAT BK, lalu dipilih di sini.</p>`;
+                } else if(col !== 'url_youtube' && !inputTeksBiasa.includes(col) && (col.includes("url_") || col.includes("cover") || col.includes("ikon") || col.includes("foto"))) {
                     if(isReadOnly) {
 						htmlForm += val ? `<img src="${fixDriveUrl(val)}" class="h-24 rounded-lg object-contain border border-slate-200 bg-white p-1">` : `<span class="text-sm italic text-slate-400">Tidak ada file</span>`;
                     } else {
                         htmlForm += `
                             <input type="file" id="input-${col}" accept="image/*,application/pdf" class="w-full bg-white border border-slate-200 text-sm rounded-xl file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition file-uploader">
                             <input type="hidden" id="hidden-${col}" value="${val}">
+                            <input type="url" id="link-${col}" placeholder="atau tempel tautan (Google Drive, dll)" oninput="setLinkBerkas('${col}', this.value)" class="w-full mt-2 bg-white border border-slate-200 rounded-xl px-4 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500">
+                            <p id="info-${col}" class="text-[10px] text-emerald-600 font-bold mt-1"></p>
                             ${val ? `<p class="text-[10px] text-amber-600 font-bold mt-1 mt-2">File terlampir. Upload baru untuk mengganti.</p>` : ''}
                         `;
                     }
@@ -2199,6 +2308,7 @@
             });
 
             body.innerHTML = htmlForm;
+            if(mode === 'create' && currentSheet === 'Guru') muatAkunGuruRuangData();
 
 			// Inisialisasi Quill Editor jika ada kolom isi_berita
 			if(!isReadOnly && document.getElementById('quill-editor-isi_berita')) {
@@ -2234,25 +2344,25 @@
             if(!isReadOnly) {
                 document.querySelectorAll('.file-uploader').forEach(el => {
                     el.addEventListener('change', async function(e) {
-                        let file = e.target.files[0];
-                        if(file) {
-                            if(file.size > 200 * 1024) { alertError("Maksimal ukuran file 200 KB. Silakan kompres dahulu."); e.target.value = ""; return; }
-                            alertLoading("Mengunggah File ke Google Drive...");
-                            let base64 = await toBase64(file);
-                            try {
-                                let res = await fetch(GAS_API_URL, { 
-                                    method: "POST", 
-                                    body: JSON.stringify({ action: "upload", fileName: file.name, mimeType: file.type, base64Data: base64.split(',')[1] }) 
-                                });
-                                let result = await res.json();
-                                if(result.status === "success") {
-                                    document.getElementById(el.id.replace('input-', 'hidden-')).value = result.url;
-                                    Swal.fire({ icon: 'success', title: 'File Terunggah!', timer: 1000, showConfirmButton: false });
-                                } else { alertError(result.message); e.target.value = ""; }
-                            } catch (err) { alertError("Gagal terhubung ke Google Drive."); e.target.value = ""; }
+                        const col = el.id.replace('input-', '');
+                        const info = document.getElementById('info-' + col);
+                        const file = e.target.files[0];
+                        delete pendingUnggah[col];
+                        if(info) info.textContent = '';
+                        if(!file) return;
+                        try {
+                            if(info) info.textContent = 'Memproses berkas...';
+                            const siap = await siapkanBerkas(file, { png: col.includes('ikon'), bolehTautan: true });
+                            pendingUnggah[col] = siap;
+                            const l = document.getElementById('link-' + col); if(l) l.value = '';
+                            if(info) info.textContent = '✓ Siap (' + siap.kb + ' KB). Akan diunggah ke Google Drive saat Anda klik Simpan.';
+                        } catch(err) {
+                            if(info) info.textContent = '';
+                            alertError(err.message); e.target.value = '';
                         }
                     });
                 });
+
 
                 btnSave.onclick = () => saveCrudData(mode);
             }
@@ -2264,31 +2374,47 @@
         async function saveCrudData(mode) {
             let submitData = {};
             tableHeaders.forEach(col => {
-                if(col !== 'url_youtube' && (col.includes("url_") || col.includes("cover") || col.includes("ikon") || col.includes("foto"))) {
-					submitData[col] = document.getElementById(`hidden-${col}`).value;
-				} else {
-					submitData[col] = document.getElementById(`input-${col}`).value;
-				}
+                // Kolom file memakai input tersembunyi "hidden-<kolom>"; kolom lain memakai "input-<kolom>".
+                // Dibaca sesuai elemen yang ada, sehingga judul_foto / keterangan_foto (teks biasa) tidak keliru.
+                const elHidden = document.getElementById(`hidden-${col}`);
+                const el = elHidden || document.getElementById(`input-${col}`);
+                submitData[col] = el ? el.value : '';
             });
+            if(currentSheet === 'Guru' && mode === 'create' && !submitData.username) { alertError('Pilih akun guru dari daftar.'); return; }
+
+            // Berkas baru diunggah ke Google Drive SEKARANG (saat Simpan), bukan saat dipilih.
+            const diunggah = [];
+            const kolomBaru = Object.keys(pendingUnggah);
+            if(kolomBaru.length) {
+                alertLoading('Mengunggah berkas lalu menyimpan...');
+                for(const col of kolomBaru) {
+                    const up = await unggahBerkas(pendingUnggah[col]);
+                    if(!up.ok) { alertError(up.message); return; }     // formulir tetap terbuka, tidak ada data tersimpan
+                    submitData[col] = up.url; diunggah.push(up.url);
+                }
+            }
 
             closeCrudModal();
             alertLoading("Menyimpan ke Database...");
-            
-            // PERBAIKAN 2: Backend hanya kenal perintah "update", bukan "edit"
-            let finalAction = (mode === 'edit') ? 'update' : mode; 
+
+            let finalAction = (mode === 'edit') ? 'update' : mode;
             let payload = { action: finalAction, sheet: currentSheet, data: submitData };
-            
             if (finalAction === 'update') {
                 payload.idField = tableHeaders[0];
                 payload.idValue = currentEditId;
             }
 
+            let tersimpan = false;
             try {
                 let res = await fetch(GAS_API_URL, { method: "POST", body: JSON.stringify(payload) });
                 let result = await res.json();
-                if(result.status === "success") { alertSuccess(result.message); loadTableData(currentSheet); } 
+                if(result.status === "success") { tersimpan = true; pendingUnggah = {}; alertSuccess(result.message); loadTableData(currentSheet); }
                 else { alertError(result.message); }
-            } catch(e) { alertError("Gagal menghubungi server Google Sheets."); }
+            } catch(e) { alertError("Gagal menghubungi server."); }
+            // simpan gagal -> buang berkas yang barusan diunggah agar Drive tidak berantakan
+            if(!tersimpan && diunggah.length) {
+                fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify({ action: 'buang_berkas', urls: diunggah }) }).catch(() => {});
+            }
         }
 		
 		async function formTanggapiSaran(idSaran) {
@@ -2942,6 +3068,7 @@
 								class="flex-1 flex items-center justify-center gap-2 bg-emerald-50 text-emerald-600 border border-emerald-200 font-bold py-2.5 rounded-xl text-xs hover:bg-emerald-500 hover:text-white hover:border-emerald-500 transition">
 								<i class="ph-bold ph-check-circle"></i> Aktifkan
 							</button>`}
+							${(dj.status === 'Orang Tua' || String(row.id_pengguna).startsWith('ORT-')) ? `<button onclick="resetPinOrtu('${row.id_pengguna}')" title="Reset PIN" class="w-10 h-10 bg-amber-50 text-amber-500 rounded-xl hover:bg-amber-500 hover:text-white transition flex items-center justify-center shrink-0"><i class="ph-bold ph-key"></i></button>` : ''}
 							<button onclick="hapusData('${row.id_pengguna}')"
 								class="w-10 h-10 bg-red-50 text-red-400 rounded-xl hover:bg-red-500 hover:text-white transition flex items-center justify-center shrink-0">
 								<i class="ph-bold ph-trash text-sm"></i>
@@ -3198,15 +3325,7 @@
 			}).join('');
 		}
 		
-		function renderStatusDaftar() {
-			const statusList = ['Siswa', 'Orang Tua', 'Umum'];
-			document.getElementById('grid-status-daftar').innerHTML = statusList.map(s => `
-				<button onclick="pilihStatusDaftar('${s}')"
-					id="status-btn-${s.replace(' ', '-')}"
-					class="status-daftar-btn py-2.5 rounded-xl text-xs font-bold border-2 border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600 transition">
-					${s}
-				</button>`).join('');
-		}
+		function renderStatusDaftar() { /* pendaftaran hanya untuk orang tua: tidak ada pilihan status lagi */ }
 		
 		function renderPreviewLayanan() {
 			const data = [
@@ -3337,87 +3456,99 @@
 		// PROSES REGISTER
 		// ==========================================
 		async function prosesRegister() {
-			const username = document.getElementById('reg-username').value.trim();
+			const nisn = document.getElementById('reg-username').value.trim();
 			const nama = document.getElementById('reg-nama').value.trim();
 			const nohp = document.getElementById('reg-nohp').value.trim();
+			const hubungan = document.getElementById('reg-hubungan')?.value || 'Orang Tua';
 
-			// Deteksi status yang dipilih
-			let statusDipilih = '';
-			['Siswa', 'Orang-Tua', 'Umum'].forEach(s => {
-				const btn = document.getElementById(`status-btn-${s}`);
-				if(btn && btn.classList.contains('border-blue-500')) {
-					statusDipilih = s.replace('-', ' ');
-				}
-			});
+			if(!nisn || !nama || !nohp) { alertError('NISN anak, nama, dan nomor HP wajib diisi!'); return; }
+			if(!/^\d{5,20}$/.test(nisn)) { alertError('NISN hanya berisi angka.'); return; }
+			if(nohp.replace(/\D/g, '').length < 10) { alertError('Nomor HP tidak valid!'); return; }
 
-			if(!statusDipilih) { alertError('Pilih status kamu terlebih dahulu!'); return; }
-			if(!username || !nama || !nohp) { alertError('Username, nama, dan nomor HP wajib diisi!'); return; }
-			if(nohp.length < 10) { alertError('Nomor HP tidak valid!'); return; }
-
-			// Validasi field dinamis
-			const kelas = document.getElementById('reg-kelas')?.value.trim() || '';
-			const namaSiswa = document.getElementById('reg-nama-siswa')?.value.trim() || '';
-			const alamat = document.getElementById('reg-alamat')?.value.trim() || '';
-
-			if(statusDipilih === 'Siswa' && !kelas) { alertError('Kelas wajib diisi untuk Siswa!'); return; }
-			if(statusDipilih === 'Orang Tua' && (!kelas || !namaSiswa)) { alertError('Kelas dan nama siswa wajib diisi!'); return; }
-			if(statusDipilih === 'Umum' && !alamat) { alertError('Alamat wajib diisi!'); return; }
-
-			// Validasi CAPTCHA
+			// CAPTCHA (sekali per perangkat)
 			if(cekCaptchaPerlu()) {
+				const box = document.getElementById('captcha-box-register');
+				if(box.classList.contains('hidden')) {
+					box.classList.remove('hidden'); buatCaptcha('register');
+					alertError('Selesaikan verifikasi CAPTCHA terlebih dahulu!'); return;
+				}
 				const jawabUser = parseInt(document.getElementById('captcha-jawab-register').value);
 				if(isNaN(jawabUser) || jawabUser !== captchaJawaban['register']) {
-					alertError('Jawaban CAPTCHA salah! Coba lagi.');
-					buatCaptcha('register');
-					return;
+					alertError('Jawaban CAPTCHA salah! Coba lagi.'); buatCaptcha('register'); return;
 				}
 			}
 
 			alertLoading('Mendaftarkan akun...');
 			try {
-				const res = await fetch(GAS_API_URL, {
-					method: 'POST',
-					body: JSON.stringify({
-						action: 'register',
-						username, nama, no_hp: nohp,
-						status: statusDipilih,
-						status_akun: 'Nonaktif',
-						kelas, nama_siswa: namaSiswa, alamat
-					})
-				});
+				const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify({ action: 'register', username: nisn, nama, no_hp: nohp, hubungan }) });
 				const result = await res.json();
 				if(result.status === 'success') {
 					tandaiCaptchaSelesai();
+					['reg-username','reg-nama','reg-nohp'].forEach(id => document.getElementById(id).value = '');
 					Swal.fire({
-						icon: 'success',
-						title: 'Pendaftaran Berhasil! 🎉',
-						html: `
-							<div style="text-align:center;">
-								<div style="width:64px;height:64px;background:linear-gradient(135deg,#fef3c7,#fde68a);border-radius:1rem;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;border:2px solid #f59e0b;">
-									<i class="ph-fill ph-clock" style="font-size:2rem;color:#d97706;"></i>
-								</div>
-								<p style="font-size:1rem;font-weight:800;color:#0f172a;margin-bottom:8px;">Halo, <span style="color:#1e3a8a;">${nama}</span>! 👋</p>
-								<p style="color:#64748b;font-size:0.875rem;line-height:1.7;margin-bottom:12px;">
-									Akunmu telah terdaftar dan sedang menunggu verifikasi oleh <strong>Guru BK</strong>.
-								</p>
-								<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:0.75rem;padding:12px 16px;">
-									<p style="font-size:0.75rem;color:#64748b;line-height:1.6;">
-										⏳ Proses verifikasi biasanya memakan waktu <strong>1×24 jam</strong>.<br>
-										Silakan cek kembali secara berkala.
-									</p>
-								</div>
-							</div>
-						`,
-						confirmButtonText: 'Baik, Mengerti',
-						confirmButtonColor: '#1e3a8a',
-						customClass: { popup: 'rounded-3xl' }
+						icon: result.aktif ? 'success' : 'info',
+						title: result.aktif ? 'Akun Aktif' : 'Menunggu Verifikasi',
+						html: `<p style="color:#64748b;font-size:0.9rem;line-height:1.7;">${result.message}</p>` +
+							(result.nama_siswa ? `<p style="margin-top:8px;font-size:0.8rem;color:#1e3a8a;font-weight:700;">Siswa: ${result.nama_siswa}</p>` : ''),
+						confirmButtonText: 'Baik, Mengerti', confirmButtonColor: '#1e3a8a', customClass: { popup: 'rounded-3xl' }
 					}).then(() => navigasiLayanan('layanan-login'));
-				} else {
-					alertError(result.message);
-				}
-			} catch(e) {
-				alertError('Gagal terhubung ke server. Periksa koneksi internet.');
-			}
+				} else { alertError(result.message); }
+			} catch(e) { alertError('Gagal terhubung ke server. Periksa koneksi internet.'); }
+		}
+
+		// ==========================================
+		// PERAN LOGIN: ORANG TUA (NISN + No. HP [+PIN]) / SISWA (NISN + sandi Ruang Data)
+		// ==========================================
+		let peranLogin = 'ortu';
+		function pilihPeranLogin(p) {
+			peranLogin = p;
+			const aktif = 'border-blue-500 bg-blue-50 text-blue-700', mati = 'border-slate-200 text-slate-500 hover:border-blue-400';
+			const set = (id, on) => { const el = document.getElementById(id); if(el) el.className = 'py-2.5 rounded-xl text-xs font-bold border-2 transition ' + (on ? aktif : mati); };
+			set('peran-login-ortu', p === 'ortu'); set('peran-login-siswa', p === 'siswa');
+			const inp = document.getElementById('login-nohp');
+			document.getElementById('lbl-login-user').innerText = p === 'ortu' ? 'NISN Anak' : 'NISN';
+			document.getElementById('lbl-login-pass').innerText = p === 'ortu' ? 'Nomor HP Orang Tua' : 'Kata Sandi';
+			inp.type = p === 'ortu' ? 'tel' : 'password';
+			inp.placeholder = p === 'ortu' ? 'Contoh: 081234567890' : 'Sandi akun sekolah (awal: NISN)';
+			document.getElementById('sub-login-layanan').innerText = p === 'ortu' ? 'Orang tua: NISN anak & nomor HP terdaftar' : 'Siswa: pakai akun sekolah (sama dengan Ruang Data)';
+			document.getElementById('login-field-pin').classList.add('hidden');
+		}
+
+		async function aturPinOrtu() {
+			if(!penggunaLogin || penggunaLogin.peran !== 'Orang Tua') return;
+			const punya = !!penggunaLogin.punya_pin;
+			const { value: f } = await Swal.fire({
+				title: punya ? 'Ganti / Hapus PIN' : 'Pasang PIN Pengaman',
+				html: `<p style="font-size:0.8rem;color:#64748b;margin-bottom:10px;">PIN 4-8 angka akan diminta setiap kali masuk, sehingga akun aman walau nomor HP diketahui orang lain.</p>` +
+					(punya ? `<input id="pin-lama" type="password" inputmode="numeric" maxlength="8" class="swal2-input" placeholder="PIN lama">` : '') +
+					`<input id="pin-baru" type="password" inputmode="numeric" maxlength="8" class="swal2-input" placeholder="${punya ? 'PIN baru (kosongkan untuk menghapus PIN)' : 'PIN baru (4-8 angka)'}">`,
+				showCancelButton: true, confirmButtonText: 'Simpan', cancelButtonText: 'Batal', confirmButtonColor: '#1e3a8a',
+				customClass: { popup: 'rounded-3xl' },
+				preConfirm: () => ({ lama: document.getElementById('pin-lama')?.value || '', baru: document.getElementById('pin-baru').value.trim() })
+			});
+			if(!f) return;
+			if(!punya && !f.baru) { alertError('Isi PIN baru.'); return; }
+			alertLoading('Menyimpan PIN...');
+			try {
+				const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify({ action: 'atur_pin', pin_lama: f.lama, pin_baru: f.baru }) });
+				const r = await res.json();
+				if(r.status === 'success') {
+					penggunaLogin.punya_pin = !!r.punya_pin;
+					sessionStorage.setItem('sobatbk_pengguna', JSON.stringify(penggunaLogin));
+					alertSuccess(r.message);
+				} else { alertError(r.message); }
+			} catch(e) { alertError('Gagal menyimpan PIN.'); }
+		}
+
+		async function resetPinOrtu(idPengguna) {
+			const k = await Swal.fire({ icon: 'question', title: 'Reset PIN?', text: 'PIN orang tua ini akan dihapus. Mereka bisa memasangnya lagi setelah masuk.', showCancelButton: true, confirmButtonText: 'Ya, Reset', cancelButtonText: 'Batal', confirmButtonColor: '#f59e0b', customClass: { popup: 'rounded-3xl' } });
+			if(!k.isConfirmed) return;
+			alertLoading('Mereset PIN...');
+			try {
+				const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify({ action: 'reset_pin', id_pengguna: idPengguna }) });
+				const r = await res.json();
+				if(r.status === 'success') alertSuccess(r.message); else alertError(r.message);
+			} catch(e) { alertError('Gagal mereset PIN.'); }
 		}
 
 		// ==========================================
@@ -3427,7 +3558,7 @@
 			const username = document.getElementById('login-username').value.trim();
 			const nohp = document.getElementById('login-nohp').value.trim();
 
-			if(!username || !nohp) { alertError('Username dan nomor HP wajib diisi!'); return; }
+			if(!username || !nohp) { alertError(peranLogin === 'siswa' ? 'NISN dan kata sandi wajib diisi!' : 'NISN dan nomor HP wajib diisi!'); return; }
 
 			// Tampilkan CAPTCHA jika pertama kali
 			if(cekCaptchaPerlu()) {
@@ -3450,7 +3581,7 @@
 			try {
 				const res = await fetch(GAS_API_URL, {
 					method: 'POST',
-					body: JSON.stringify({ action: 'login', username, no_hp: nohp })
+					body: JSON.stringify(peranLogin === 'siswa' ? { action: 'login_siswa', username, password: nohp } : { action: 'login', username, no_hp: nohp, pin: (document.getElementById('login-pin')?.value || '').trim() })
 				});
 				const result = await res.json();
 				if(result.status === 'success') {
@@ -3477,6 +3608,10 @@
 					penggunaLogin = result.user;
 					sessionStorage.setItem('sobatbk_pengguna', JSON.stringify(penggunaLogin));
 					initDashboardPengguna(penggunaLogin);
+				} else if(result.code === 'PERLU_PIN') {
+					document.getElementById('login-field-pin').classList.remove('hidden');
+					document.getElementById('login-pin').focus();
+					alertError(result.message);
 				} else {
 					alertError(result.message);
 				}
@@ -3491,7 +3626,8 @@
 		async function initDashboardPengguna(user) {
 			renderKartuLayananDashboard();
 			document.getElementById('dashboard-nama-pengguna').innerText = user.nama;
-			document.getElementById('dashboard-status-pengguna').innerText = user.status +
+			document.getElementById('btn-atur-pin').classList.toggle('hidden', user.peran !== 'Orang Tua');
+			document.getElementById('dashboard-status-pengguna').innerText = (user.peran || user.status) +
 				(user.kelas ? ` — ${user.kelas}` : '') +
 				(user.nama_siswa ? ` (${user.nama_siswa})` : '');
 
@@ -3844,48 +3980,24 @@
 			elBtn.classList.add('border-amber-400', 'bg-amber-500/20', 'text-amber-300');
 		}
 
+		let laporFotoBerkas = null;   // berkas siap unggah (belum ke Drive)
 		async function handleUploadBuktiFoto(input) {
-			let file = input.files[0];
+			const file = input.files[0];
+			laporFotoBerkas = null;
 			if (!file) return;
-
 			laporFotoUploading = true;
-			alertLoading('Memproses dan mengunggah foto...');
-
+			alertLoading('Memproses foto...');
 			try {
-				// Proses Kompresi Otomatis jika file adalah gambar dan > 200KB
-				if (file.type.startsWith('image/') && file.size > 200 * 1024) {
-					const options = {
-						maxSizeMB: 0.2, // Target maksimal 200 KB
-						maxWidthOrHeight: 1024, // Membatasi dimensi agar lebih ringan
-						useWebWorker: true
-					};
-					file = await imageCompression(file, options);
-				}
-
-				const base64 = await toBase64(file);
-				const res = await fetch(GAS_API_URL, {
-					method: 'POST',
-					body: JSON.stringify({ action: 'upload', fileName: file.name, mimeType: file.type, base64Data: base64.split(',')[1] })
-				});
-				const result = await res.json();
-
-				if (result.status === 'success') {
-					document.getElementById('lapor-foto-url').value = result.url;
-					const reader = new FileReader();
-					reader.onload = e => {
-						document.getElementById('lapor-foto-img').src = e.target.result;
-						document.getElementById('lapor-foto-nama').innerText = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
-						document.getElementById('lapor-foto-preview').classList.remove('hidden');
-						document.getElementById('lapor-foto-btn').classList.add('hidden');
-					};
-					reader.readAsDataURL(file);
-					Swal.fire({ icon: 'success', title: 'Foto terunggah!', timer: 1200, showConfirmButton: false, customClass: { popup: 'rounded-3xl' } });
-				} else {
-					alertError(result.message);
-					input.value = '';
-				}
+				const siap = await siapkanBerkas(file);
+				laporFotoBerkas = siap;
+				document.getElementById('lapor-foto-url').value = '';
+				document.getElementById('lapor-foto-img').src = URL.createObjectURL(siap.blob);
+				document.getElementById('lapor-foto-nama').innerText = siap.name + ' (' + siap.kb + ' KB) — diunggah saat Kirim';
+				document.getElementById('lapor-foto-preview').classList.remove('hidden');
+				document.getElementById('lapor-foto-btn').classList.add('hidden');
+				Swal.close();
 			} catch (e) {
-				alertError('Gagal memproses foto. Periksa koneksi internet.');
+				alertError(e.message || 'Gagal memproses foto.');
 				input.value = '';
 			} finally {
 				laporFotoUploading = false;
@@ -3893,6 +4005,7 @@
 		}
 
 		function hapusBuktiFoto() {
+			laporFotoBerkas = null;
 			document.getElementById('lapor-foto-url').value = '';
 			document.getElementById('lapor-foto-input').value = '';
 			document.getElementById('lapor-foto-preview').classList.add('hidden');
@@ -3930,7 +4043,7 @@
 			const lokasi = document.getElementById('lapor-lokasi').value.trim();
 			const tanggal = document.getElementById('lapor-tanggal').value;
 			const jam = document.getElementById('lapor-jam').value;
-			const fotoUrl = document.getElementById('lapor-foto-url').value;
+			let fotoUrl = document.getElementById('lapor-foto-url').value;
 
 			if (!judul) { alertError('Judul laporan wajib diisi!'); return; }
 			if (!isi || isi.length < 20) { alertError('Kronologi laporan minimal 20 karakter!'); return; }
@@ -3942,7 +4055,12 @@
 
 			const namaPelapor = identitasLaporPilihan === 'anonim' ? 'Anonim' : penggunaLogin.nama;
 
-			alertLoading('Mengirim laporan...');
+			alertLoading(laporFotoBerkas ? 'Mengunggah foto lalu mengirim laporan...' : 'Mengirim laporan...');
+			if (laporFotoBerkas) {
+				const up = await unggahBerkas(laporFotoBerkas);
+				if (!up.ok) { alertError(up.message); return; }
+				fotoUrl = up.url;
+			}
 			const now = new Date().toISOString().split('T')[0];
 			const idBaru = 'LPR-' + Date.now();
 
@@ -4340,6 +4458,7 @@
 				if(result.isConfirmed) {
 					penggunaLogin = null;
 					sessionStorage.removeItem('sobatbk_pengguna');
+					sessionStorage.removeItem('sesi_sobat-bk-api');
 					navigasiLayanan('layanan-landing');
 					Swal.fire({
 						toast: true,
@@ -5296,49 +5415,23 @@
 			}
 		}
 
+		let izinSuratBerkas = null;   // berkas siap unggah (belum ke Drive)
 		async function handleUploadSuratIzin(input) {
-			let file = input.files[0];
+			const file = input.files[0];
+			izinSuratBerkas = null;
 			if(!file) return;
-
 			izinSuratUploading = true;
-			alertLoading('Memproses dan mengunggah surat...');
-
+			alertLoading('Memproses berkas...');
 			try {
-				// Proses Kompresi Otomatis HANYA jika file berupa gambar
-				if (file.type.startsWith('image/') && file.size > 200 * 1024) {
-					const options = {
-						maxSizeMB: 0.2, // Target maksimal 200 KB
-						maxWidthOrHeight: 1024,
-						useWebWorker: true
-					};
-					file = await imageCompression(file, options);
-				} else if (!file.type.startsWith('image/') && file.size > 200 * 1024) {
-					// Batalkan jika itu file PDF/lainnya dan ukurannya > 200KB (karena library ini hanya untuk gambar)
-					alertError('Ukuran file PDF/dokumen maksimal 200 KB!');
-					input.value = '';
-					izinSuratUploading = false;
-					return;
-				}
-
-				const base64 = await toBase64(file);
-				const res = await fetch(GAS_API_URL, {
-					method: 'POST',
-					body: JSON.stringify({ action: 'upload', fileName: file.name, mimeType: file.type, base64Data: base64.split(',')[1] })
-				});
-				const result = await res.json();
-
-				if(result.status === 'success') {
-					document.getElementById('izin-surat-url').value = result.url;
-					document.getElementById('izin-surat-nama').innerText = file.name + ' (' + Math.round(file.size / 1024) + ' KB)';
-					document.getElementById('izin-surat-preview').classList.remove('hidden');
-					document.getElementById('izin-surat-btn').classList.add('hidden');
-					Swal.fire({ icon: 'success', title: 'Surat terunggah!', timer: 1200, showConfirmButton: false, customClass: { popup: 'rounded-3xl' } });
-				} else {
-					alertError(result.message);
-					input.value = '';
-				}
+				const siap = await siapkanBerkas(file);
+				izinSuratBerkas = siap;
+				document.getElementById('izin-surat-url').value = '';
+				document.getElementById('izin-surat-nama').innerText = siap.name + ' (' + siap.kb + ' KB) — diunggah saat Kirim';
+				document.getElementById('izin-surat-preview').classList.remove('hidden');
+				document.getElementById('izin-surat-btn').classList.add('hidden');
+				Swal.close();
 			} catch(e) {
-				alertError('Gagal memproses file. Periksa koneksi.');
+				alertError(e.message || 'Gagal memproses berkas.');
 				input.value = '';
 			} finally {
 				izinSuratUploading = false;
@@ -5346,6 +5439,7 @@
 		}
 
 		function hapusSuratIzin() {
+			izinSuratBerkas = null;
 			document.getElementById('izin-surat-url').value = '';
 			document.getElementById('izin-surat-input').value = '';
 			document.getElementById('izin-surat-preview').classList.add('hidden');
@@ -5417,7 +5511,7 @@
 			const tglMulai    = document.getElementById('izin-tgl-mulai').value;
 			const tglSelesai  = document.getElementById('izin-tgl-selesai').value;
 			const keterangan  = document.getElementById('izin-keterangan').value.trim();
-			const suratUrl    = document.getElementById('izin-surat-url').value;
+			let suratUrl      = document.getElementById('izin-surat-url').value;
 
 			if(!guruTerpilih)  { alertError('Pilih Guru BK terlebih dahulu!'); return; }
 			if(!izinJenisPilihan) { alertError('Pilih jenis izin terlebih dahulu!'); return; }
@@ -5428,7 +5522,12 @@
 			if(izinSuratUploading) { alertError('Tunggu surat selesai diunggah!'); return; }
 
 			const guruData = dataGuruBKAktif.find(g => g.username === guruTerpilih.value);
-			alertLoading('Mengirim pengajuan izin...');
+			alertLoading(izinSuratBerkas ? 'Mengunggah surat lalu mengirim pengajuan...' : 'Mengirim pengajuan izin...');
+			if(izinSuratBerkas) {
+				const up = await unggahBerkas(izinSuratBerkas);
+				if(!up.ok) { alertError(up.message); return; }
+				suratUrl = up.url;
+			}
 
 			const now = new Date();
 			const idBaru = 'IZN-' + Date.now();
@@ -6589,3 +6688,21 @@
                 .catch(err => console.log('Service Worker gagal:', err));
             });
         }
+
+// ==========================================
+// SSO GURU: dibuka dari Super App -> masuk otomatis pakai token Ruang Data (tanpa password)
+// ==========================================
+window.addEventListener('load', async () => {
+	if (window.parent === window) return;                         // hanya saat tertanam di shell
+	let ss = null;
+	try { ss = JSON.parse(sessionStorage.getItem('superapp_session') || localStorage.getItem('superapp_session') || 'null'); } catch (e) {}
+	if (!ss || !ss.token || !ss.user || !ss.user.username) return;
+	if (ss.exp && Date.now() > ss.exp) return;
+	try { if (sessionStorage.getItem('sobatbk_sso_manual') === ss.token) return; } catch (e) {}   // sudah keluar manual
+	if (loggedInUser) return;
+	try {
+		const res = await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify({ action: 'login_guru', username: ss.user.username, password: 'sso:' + ss.token }) });
+		const r = await res.json();
+		if (r.status === 'success' && r.user) { loggedInUser = r.user; initDashboard(r.user); }
+	} catch (e) { /* diam: guru tetap bisa masuk manual */ }
+});

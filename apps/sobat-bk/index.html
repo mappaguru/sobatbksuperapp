@@ -27,7 +27,7 @@
         <div class="bg-blue-900 text-white text-xs py-2 relative z-50 overflow-hidden border-b border-blue-800">
             <div class="max-w-7xl mx-auto px-4 flex items-center gap-4">
                 <span class="bg-amber-500 text-blue-900 font-bold px-3 py-0.5 rounded-sm text-[10px] uppercase tracking-wider shrink-0 shadow-lg">Info BK</span>
-                <marquee class="font-medium tracking-wide" scrollamount="5" behavior="scroll" loop="infinite" onmouseover="this.stop=false" onmouseout="this.stop=false">Selamat Datang di Portal SOBAT BK — Melayani dengan hati, membimbing ke arah presisi. Bersama menciptakan ruang aman dan nyaman bagi seluruh siswa. &nbsp;&nbsp;✦&nbsp;&nbsp; Mappaguru Online &mdash; <span class="text-amber-300 font-bold">Muhammad Hasratul</span> &nbsp;&nbsp;✦&nbsp;&nbsp; UPTD SMP NEGERI 35 SINJAI &nbsp;&nbsp;✦&nbsp;&nbsp; Melayani dengan Hati, Membimbing ke Arah Presisi.</marquee>
+                <marquee class="font-medium tracking-wide" scrollamount="5" behavior="scroll" loop="infinite" onmouseover="this.stop=false" onmouseout="this.stop=false">Selamat Datang di Portal SOBAT BK — Melayani dengan hati, membimbing ke arah presisi. Bersama menciptakan ruang aman dan nyaman bagi seluruh siswa. &nbsp;&nbsp;✦&nbsp;&nbsp; Mappaguru Online &mdash; <span class="text-amber-300 font-bold">Muhammad Hasratul</span> &nbsp;&nbsp;✦&nbsp;&nbsp; <span data-identitas="nama"></span> &nbsp;&nbsp;✦&nbsp;&nbsp; Melayani dengan Hati, Membimbing ke Arah Presisi.</marquee>
             </div>
         </div>
 
@@ -41,7 +41,7 @@
 								onerror="this.style.display='none'">
 						</div>
 						<div>
-							<p class="text-[8px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-0.5">UPTD SMP NEGERI 35 SINJAI</p>
+							<p class="text-[8px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-0.5"><span data-identitas="nama"></span></p>
 							<h1 class="font-extrabold text-blue-900 text-sm leading-none tracking-tight">SOBAT BK</h1>
 							<p class="text-[9px] font-bold text-amber-600 uppercase tracking-tight leading-none mt-0.5">Sistem Online Layanan BK & Administrasi Terpadu</p>
 						</div>
@@ -151,7 +151,7 @@
 								color: rgba(255,255,255,0.8);
 							">
 								<span class="w-2 h-2 rounded-full bg-green-400 animate-pulse shadow-lg" style="box-shadow: 0 0 8px #4ade80;"></span>
-								UPTD SMP NEGERI 35 SINJAI
+								<span data-identitas="nama"></span>
 							</div>
 						</div>
 
@@ -705,27 +705,38 @@
 											<i class="ph-fill ph-sign-in text-white text-3xl"></i>
 										</div>
 										<h3 class="text-xl font-extrabold text-white mb-1">Masuk Layanan BK</h3>
-										<p class="text-blue-200/70 text-xs">Gunakan username & nomor HP terdaftar</p>
+										<p class="text-blue-200/70 text-xs" id="sub-login-layanan">Orang tua: NISN anak &amp; nomor HP terdaftar</p>
 									</div>
 								</div>
 
 								<!-- Form Login -->
 								<div class="p-8 space-y-5">
 									<div>
-										<label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Username</label>
+										<div class="grid grid-cols-2 gap-2 mb-4">
+											<button type="button" id="peran-login-ortu" onclick="pilihPeranLogin('ortu')" class="py-2.5 rounded-xl text-xs font-bold border-2 border-blue-500 bg-blue-50 text-blue-700 transition">Orang Tua</button>
+											<button type="button" id="peran-login-siswa" onclick="pilihPeranLogin('siswa')" class="py-2.5 rounded-xl text-xs font-bold border-2 border-slate-200 text-slate-500 hover:border-blue-400 transition">Siswa</button>
+										</div>
+										<label id="lbl-login-user" class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">NISN Anak</label>
 										<div class="relative">
-											<input id="login-username" type="text" placeholder="Masukkan username"
+											<input id="login-username" type="text" inputmode="numeric" placeholder="Masukkan NISN anak"
 												class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 pl-11 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition">
 											<i class="ph-fill ph-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 text-lg"></i>
 										</div>
 									</div>
 									<div>
-										<label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Nomor HP</label>
+										<label id="lbl-login-pass" class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Nomor HP Orang Tua</label>
 										<div class="relative">
 											<input id="login-nohp" type="tel" placeholder="Contoh: 081234567890"
 												class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 pl-11 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition">
 											<i class="ph-fill ph-phone absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-300 text-lg"></i>
 										</div>
+									</div>
+
+									<!-- PIN pengaman (muncul bila akun memasang PIN) -->
+									<div id="login-field-pin" class="hidden">
+										<label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">PIN Pengaman</label>
+										<input id="login-pin" type="password" inputmode="numeric" maxlength="8" placeholder="4-8 angka"
+											class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-100 transition">
 									</div>
 
 									<!-- CAPTCHA -->
@@ -746,7 +757,7 @@
 										<i class="ph-bold ph-sign-in"></i> Masuk Sekarang
 									</button>
 
-									<p class="text-center text-xs text-slate-400">Belum punya akun?
+									<p class="text-center text-xs text-slate-400">Orang tua belum punya akun?
 										<button onclick="navigasiLayanan('layanan-register')" class="text-blue-600 font-bold hover:underline">Daftar di sini</button>
 									</p>
 									<p class="text-center text-xs text-slate-400">
@@ -772,27 +783,26 @@
 										<div class="w-16 h-16 bg-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
 											<i class="ph-fill ph-user-plus text-white text-3xl"></i>
 										</div>
-										<h3 class="text-xl font-extrabold text-white mb-1">Buat Akun Baru</h3>
-										<p class="text-blue-200/70 text-xs">Daftarkan diri untuk mengakses layanan BK</p>
+										<h3 class="text-xl font-extrabold text-white mb-1">Daftar Akun Orang Tua</h3>
+										<p class="text-blue-200/70 text-xs">Siswa tidak perlu mendaftar: masuk memakai akun sekolah (NISN)</p>
 									</div>
 								</div>
 
 								<!-- Form Register -->
 								<div class="p-8 space-y-4">
-									<!-- Pilih Status -->
-									<div>
-										<label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Saya adalah</label>
-										<div class="grid grid-cols-3 gap-2" id="grid-status-daftar"></div>
+									<div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-[11px] text-blue-800 leading-relaxed">
+										Isi <b>NISN anak</b> dan <b>nomor HP</b> Anda. Bila nomor HP sama dengan data ayah/ibu/wali di sekolah, akun langsung aktif. Bila berbeda, akun menunggu verifikasi Guru BK.
 									</div>
+									<div id="grid-status-daftar" class="hidden"></div>
 
 									<div>
-										<label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Username</label>
-										<input id="reg-username" type="text" placeholder="Buat username unik"
+										<label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">NISN Anak</label>
+										<input id="reg-username" type="text" inputmode="numeric" placeholder="Nomor Induk Siswa Nasional anak"
 											class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 transition">
 									</div>
 									<div>
-										<label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Nama Lengkap</label>
-										<input id="reg-nama" type="text" placeholder="Nama lengkap"
+										<label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Nama Orang Tua / Wali</label>
+										<input id="reg-nama" type="text" placeholder="Nama lengkap Anda"
 											class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 transition">
 									</div>
 									<div>
@@ -801,7 +811,13 @@
 											class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 transition">
 									</div>
 
-									<!-- Field Dinamis -->
+									<div>
+										<label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Hubungan dengan Siswa</label>
+										<select id="reg-hubungan" class="w-full bg-slate-50 border-2 border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:border-amber-400 transition">
+											<option value="Ayah">Ayah</option><option value="Ibu">Ibu</option><option value="Wali">Wali</option>
+										</select>
+									</div>
+									<!-- Field Dinamis (tidak dipakai lagi) -->
 									<div id="reg-field-kelas" class="hidden">
 										<label class="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Kelas</label>
 										<input id="reg-kelas" type="text" placeholder="Contoh: VIII A"
@@ -866,10 +882,15 @@
 									<span id="dashboard-status-pengguna" class="inline-block bg-amber-500/20 text-amber-300 text-[9px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full mt-1">-</span>
 								</div>
 							</div>
+							<div class="flex items-center gap-2 shrink-0">
+							<button id="btn-atur-pin" onclick="aturPinOrtu()" class="hidden shrink-0 flex items-center gap-2 bg-white/10 text-blue-100 hover:bg-white/20 px-4 py-2.5 rounded-xl font-bold text-xs transition">
+								<i class="ph-bold ph-key"></i> PIN
+							</button>
 							<button onclick="logoutPengguna()"
 								class="shrink-0 flex items-center gap-2 bg-red-500/20 text-red-300 hover:bg-red-500 hover:text-white px-4 py-2.5 rounded-xl font-bold text-xs transition">
 								<i class="ph-bold ph-sign-out"></i> Keluar
 							</button>
+							</div>
 						</div>
 
 						<!-- 5 Kartu Layanan -->
@@ -972,7 +993,7 @@
 								<!-- Upload Bukti -->
 								<div>
 									<label class="block text-[10px] font-bold text-blue-300 uppercase tracking-widest mb-2">
-										Bukti Foto <span class="text-white/30 normal-case font-normal">(opsional, maks. 200 KB)</span>
+										Bukti Foto <span class="text-white/30 normal-case font-normal">(opsional, otomatis dikompres)</span>
 									</label>
 									<div class="relative">
 										<input id="lapor-foto-input" type="file" accept="image/*" class="hidden"
@@ -1509,7 +1530,7 @@
 								<div id="izin-upload-wrap" class="hidden">
 									<label class="block text-[10px] font-bold text-blue-300 uppercase tracking-widest mb-2">
 										Surat Keterangan Sakit
-										<span class="text-white/30 normal-case font-normal">(opsional, maks. 200 KB)</span>
+										<span class="text-white/30 normal-case font-normal">(opsional; gambar otomatis dikompres, PDF maks. 1 MB)</span>
 									</label>
 									<input id="izin-surat-input" type="file" accept="image/*,application/pdf" class="hidden"
 										onchange="handleUploadSuratIzin(this)">
@@ -1722,7 +1743,7 @@
 					</div>
 					<div class="text-left">
 						<p class="text-white font-extrabold text-sm tracking-wide">Project SOBAT BK</p>
-						<p class="text-amber-500 text-[10px] font-bold uppercase tracking-widest">UPTD SMP NEGERI 35 SINJAI</p>
+						<p class="text-amber-500 text-[10px] font-bold uppercase tracking-widest"><span data-identitas="nama"></span></p>
 					</div>
 				</div>
 				<div class="w-16 h-px bg-amber-500/30 mx-auto mb-4"></div>
@@ -1824,7 +1845,7 @@
                         <div class="w-5 h-5 rounded-md bg-amber-500 flex items-center justify-center text-white"><i class="ph-fill ph-shield-check text-[10px]"></i></div>
                         <p class="text-[10px] font-extrabold text-slate-600 uppercase tracking-widest">SOBAT BK © 2026</p>
                     </div>
-                    <p class="text-[9px] text-slate-400 font-bold tracking-wider uppercase">UPTD SMP NEGERI 35 SINJAI | Mappaguru Online</p>
+                    <p class="text-[9px] text-slate-400 font-bold tracking-wider uppercase"><span data-identitas="nama"></span> | Mappaguru Online</p>
                 </footer>
                 <!-- FOOTER GURU END -->
 			
@@ -1861,7 +1882,10 @@
 	
 	<!-- POPUP CHAT MOBILE GURU - dibuat sekali, konten diupdate -->
 	<div id="guru-chat-popup-mobile" class="hidden fixed inset-0 z-[200] flex flex-col bg-gradient-to-br from-blue-950 via-blue-900 to-blue-800"></div>
-	<script src="script.obfuscated.js"></script>
+	<script src="../../shared/config.js"></script>
+	<script src="../../shared/sesi.js"></script>
+	<script src="../../shared/identitas.js"></script>
+	<script src="script.js"></script>
 
     
 </body>
