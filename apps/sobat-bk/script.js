@@ -33,7 +33,6 @@
 
 		const sheetsConfig = [
 			{ name: "Guru", icon: "ph-chalkboard-teacher" },
-			{ name: "Aplikasi", icon: "ph-app-window" },
 			{ name: "Portal", icon: "ph-globe-hemisphere-west" },
 			{ name: "Media Ajar", icon: "ph-books" },
 			{ name: "Video", icon: "ph-youtube-logo" },
@@ -1034,11 +1033,6 @@
 						<div onclick="loadTableData('Izin')" class="bg-white border border-slate-100 rounded-2xl p-4 flex items-center gap-4 hover:border-violet-300 hover:-translate-y-1 hover:shadow-lg transition-all duration-300 cursor-pointer group shadow-sm">
 							<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white shadow-md shadow-purple-500/10 group-hover:scale-105 transition"><i class="ph-fill ph-door-open text-2xl"></i></div>
 							<div class="min-w-0 flex-1"><h5 class="font-extrabold text-slate-800 text-sm group-hover:text-violet-600 transition truncate">Izin Siswa</h5><p class="text-slate-400 text-[10px] font-semibold truncate">Persetujuan tidak hadir</p></div>
-						</div>
-
-						<div onclick="loadTableData('Aplikasi')" class="bg-white border border-slate-100 rounded-2xl p-4 flex items-center gap-4 hover:border-indigo-300 hover:-translate-y-1 hover:shadow-lg transition-all duration-300 cursor-pointer group shadow-sm">
-							<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white shadow-md shadow-indigo-500/10 group-hover:scale-105 transition"><i class="ph-fill ph-app-window text-2xl"></i></div>
-							<div class="min-w-0 flex-1"><h5 class="font-extrabold text-slate-800 text-sm group-hover:text-indigo-600 transition truncate">Aplikasi</h5><p class="text-slate-400 text-[10px] font-semibold truncate">Sistem aplikasi pendukung</p></div>
 						</div>
 
 						<div onclick="loadTableData('Portal')" class="bg-white border border-slate-100 rounded-2xl p-4 flex items-center gap-4 hover:border-sky-300 hover:-translate-y-1 hover:shadow-lg transition-all duration-300 cursor-pointer group shadow-sm">
@@ -2916,7 +2910,7 @@
 		// SISTEM PENGGUNA DASHBOARD GURU
 		// ==========================================
 		const statePengguna = {
-			data: [], filtered: [], halaman: 1, perHalaman: 6
+			data: [], filtered: [], halaman: 1, perHalaman: 15
 		};
 
 		function inisialisasiPengguna(data) {
@@ -2983,98 +2977,29 @@
 				return;
 			}
 
+			listEl.className = 'bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden';
+			const aman = v => String(v ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 			listEl.innerHTML = slice.map(row => {
 				let dj = {};
-				try { dj = JSON.parse(row.data_json); } catch(e) {}
-
+				try { dj = JSON.parse(row.data_json) || {}; } catch(e) {}
 				const isAktif = row.status === 'Aktif';
-				const statusPeran = dj.status || '-';
-
-				const peranWarna = {
-					'Siswa':     { bg: 'bg-violet-50',  text: 'text-violet-600',  border: 'border-violet-200',  ikon: 'ph-student',    grad: 'from-violet-500 to-violet-600' },
-					'Orang Tua': { bg: 'bg-pink-50',    text: 'text-pink-600',    border: 'border-pink-200',    ikon: 'ph-baby',       grad: 'from-pink-500 to-pink-600' },
-					'Umum':      { bg: 'bg-sky-50',     text: 'text-sky-600',     border: 'border-sky-200',     ikon: 'ph-user',       grad: 'from-sky-500 to-sky-600' },
-				};
-				const pw = peranWarna[statusPeran] || peranWarna['Umum'];
-
+				const id = aman(row.id_pengguna);
+				const ortu = dj.status === 'Orang Tua' || String(row.id_pengguna).startsWith('ORT-');
+				const rinci = [['No. HP', dj.no_hp], ['Terdaftar', formatTanggal(row.tanggal_daftar)], ['Kelas', dj.kelas], ['Nama Siswa', dj.nama_siswa], ['Alamat', dj.alamat]]
+					.filter(x => x[1]).map(x => `<p><span class="text-slate-400">${x[0]}:</span> <b>${aman(x[1])}</b></p>`).join('');
+				const tombol = 'w-8 h-8 shrink-0 rounded-lg flex items-center justify-center';
 				return `
-				<div class="bg-white rounded-[1.75rem] border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden group hover:-translate-y-1">
-					<!-- Strip warna atas -->
-					<div class="h-1.5 w-full bg-gradient-to-r ${pw.grad}"></div>
-
-					<div class="p-6">
-						<div class="flex items-start gap-4 mb-5">
-							<!-- Avatar -->
-							<div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${pw.grad} flex items-center justify-center shadow-lg shrink-0 group-hover:scale-105 transition">
-								<i class="ph-fill ${pw.ikon} text-white text-2xl"></i>
-							</div>
-
-							<!-- Info Utama -->
-							<div class="flex-1 min-w-0">
-								<h4 class="font-extrabold text-slate-900 text-base leading-tight truncate">${dj.nama || '-'}</h4>
-								<p class="text-slate-400 text-xs font-bold mt-0.5 flex items-center gap-1">
-									<i class="ph-bold ph-at text-blue-400"></i> ${row.username}
-								</p>
-								<div class="flex items-center gap-2 mt-2 flex-wrap">
-									<!-- Badge Peran -->
-									<span class="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border ${pw.bg} ${pw.text} ${pw.border}">
-										<i class="ph-fill ${pw.ikon} text-xs"></i> ${statusPeran}
-									</span>
-									<!-- Badge Status Akun -->
-									<span class="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full border
-										${isAktif ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-amber-50 text-amber-600 border-amber-200'}">
-										<i class="ph-fill ${isAktif ? 'ph-check-circle' : 'ph-clock'} text-xs"></i>
-										${isAktif ? 'Aktif' : 'Nonaktif'}
-									</span>
-								</div>
-							</div>
-						</div>
-
-						<!-- Detail Info -->
-						<div class="grid grid-cols-2 gap-2 mb-5">
-							<div class="bg-slate-50 rounded-xl p-3">
-								<p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">No. HP</p>
-								<p class="text-slate-700 text-xs font-bold truncate">${dj.no_hp || '-'}</p>
-							</div>
-							<div class="bg-slate-50 rounded-xl p-3">
-								<p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Terdaftar</p>
-								<p class="text-slate-700 text-xs font-bold">${formatTanggal(row.tanggal_daftar)}</p>
-							</div>
-							${dj.kelas ? `
-							<div class="bg-slate-50 rounded-xl p-3">
-								<p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Kelas</p>
-								<p class="text-slate-700 text-xs font-bold">${dj.kelas}</p>
-							</div>` : ''}
-							${dj.nama_siswa ? `
-							<div class="bg-slate-50 rounded-xl p-3">
-								<p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Nama Siswa</p>
-								<p class="text-slate-700 text-xs font-bold truncate">${dj.nama_siswa}</p>
-							</div>` : ''}
-							${dj.alamat ? `
-							<div class="bg-slate-50 rounded-xl p-3 col-span-2">
-								<p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1">Alamat</p>
-								<p class="text-slate-700 text-xs font-bold truncate">${dj.alamat}</p>
-							</div>` : ''}
-						</div>
-
-						<!-- Tombol Aksi -->
-						<div class="flex items-center gap-2 pt-4 border-t border-slate-100">
-							${isAktif ? `
-							<button onclick="toggleStatusPengguna('${row.id_pengguna}', 'Nonaktif')"
-								class="flex-1 flex items-center justify-center gap-2 bg-amber-50 text-amber-600 border border-amber-200 font-bold py-2.5 rounded-xl text-xs hover:bg-amber-500 hover:text-white hover:border-amber-500 transition">
-								<i class="ph-bold ph-prohibit"></i> Nonaktifkan
-							</button>` : `
-							<button onclick="toggleStatusPengguna('${row.id_pengguna}', 'Aktif')"
-								class="flex-1 flex items-center justify-center gap-2 bg-emerald-50 text-emerald-600 border border-emerald-200 font-bold py-2.5 rounded-xl text-xs hover:bg-emerald-500 hover:text-white hover:border-emerald-500 transition">
-								<i class="ph-bold ph-check-circle"></i> Aktifkan
-							</button>`}
-							${(dj.status === 'Orang Tua' || String(row.id_pengguna).startsWith('ORT-')) ? `<button onclick="resetPinOrtu('${row.id_pengguna}')" title="Reset PIN" class="w-10 h-10 bg-amber-50 text-amber-500 rounded-xl hover:bg-amber-500 hover:text-white transition flex items-center justify-center shrink-0"><i class="ph-bold ph-key"></i></button>` : ''}
-							<button onclick="hapusData('${row.id_pengguna}')"
-								class="w-10 h-10 bg-red-50 text-red-400 rounded-xl hover:bg-red-500 hover:text-white transition flex items-center justify-center shrink-0">
-								<i class="ph-bold ph-trash text-sm"></i>
-							</button>
-						</div>
-					</div>
+				<div class="flex items-start gap-2 px-3 py-2">
+					<details class="flex-1 min-w-0">
+						<summary class="cursor-pointer list-none">
+							<p class="font-extrabold text-slate-800 text-xs truncate"><span class="inline-block w-2 h-2 rounded-full mr-1.5 ${isAktif ? 'bg-emerald-500' : 'bg-amber-500'}"></span>${aman(dj.nama || '-')}</p>
+							<p class="text-[11px] text-slate-500 truncate">@${aman(row.username)} · ${aman(dj.status || '-')}${dj.kelas ? ' · ' + aman(dj.kelas) : ''} · ${isAktif ? 'Aktif' : 'Nonaktif'} ▾</p>
+						</summary>
+						<div class="text-[11px] text-slate-700 bg-slate-50 rounded-lg p-2 mt-1 break-words">${rinci}</div>
+					</details>
+					<button onclick="toggleStatusPengguna('${id}', '${isAktif ? 'Nonaktif' : 'Aktif'}')" title="${isAktif ? 'Nonaktifkan' : 'Aktifkan'}" class="${tombol} ${isAktif ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-600'}"><i class="ph-bold ${isAktif ? 'ph-prohibit' : 'ph-check-circle'}"></i></button>
+					${ortu ? `<button onclick="resetPinOrtu('${id}')" title="Reset PIN" class="${tombol} bg-blue-50 text-blue-600"><i class="ph-bold ph-key"></i></button>` : ''}
+					<button onclick="hapusData('${id}')" title="Hapus" class="${tombol} bg-red-50 text-red-500"><i class="ph-bold ph-trash"></i></button>
 				</div>`;
 			}).join('');
 

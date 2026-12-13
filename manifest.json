@@ -16,8 +16,8 @@
     { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Ruang Data", "url": "./#/biodata" },
-    { "name": "SIAP BK", "url": "./#/siap-bk" },
-    { "name": "SIPEDAS", "url": "./#/sipedas" }
+    { "name": "Ruang Data", "url": "./guru.html#/biodata" },
+    { "name": "SIAP BK", "url": "./guru.html#/siap-bk" },
+    { "name": "SIPEDAS", "url": "./guru.html#/sipedas" }
   ]
 }

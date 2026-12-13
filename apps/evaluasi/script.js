@@ -97,15 +97,21 @@
 
         // KONVERSI GAMBAR KE BASE64 UNTUK JSPDF
         async function getBase64FromUrl(url) {
-            try {
-                let res = await fetch(url);
-                let blob = await res.blob();
-                return new Promise((resolve) => {
-                    let reader = new FileReader();
-                    reader.onloadend = () => resolve(reader.result);
-                    reader.readAsDataURL(blob);
-                });
-            } catch (e) { return null; }
+            // Tautan Google Drive diubah ke tautan gambar langsung, lalu digambar ulang menjadi PNG
+            const m = String(url).match(/(?:drive\.google\.com|googleusercontent\.com)\/(?:file\/d\/|d\/|(?:open|uc|thumbnail)\?(?:[^#]*&)?id=)([\w-]+)/);
+            if (m) url = 'https://lh3.googleusercontent.com/d/' + m[1] + '=w400';
+            return new Promise((resolve) => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    const c = document.createElement('canvas');
+                    c.width = img.naturalWidth; c.height = img.naturalHeight;
+                    c.getContext('2d').drawImage(img, 0, 0);
+                    try { resolve(c.toDataURL('image/png')); } catch (e) { resolve(null); }
+                };
+                img.onerror = () => resolve(null);
+                img.src = url;
+            });
         }
 
         window.onload = async () => {
@@ -124,14 +130,14 @@
                 if(data && data.length > 0) {
                     globalSekolah = data[0];
                     // Tarik Logo Kanan
-                    if(globalSekolah["Logo Kanan"] && globalSekolah["Logo Kanan"].startsWith("http")) {
+                    if(globalSekolah["Logo Kanan"] && /^(http|data:image)/.test(globalSekolah["Logo Kanan"])) {
                         document.getElementById('logoSekolah').src = globalSekolah["Logo Kanan"];
                         logoBase64 = await getBase64FromUrl(globalSekolah["Logo Kanan"]);
                     } else {
                         document.getElementById('logoSekolah').style.display = "none";
                     }
                     // Tarik Logo Kiri (Khusus untuk PDF)
-                    if(globalSekolah["Logo Kiri"] && globalSekolah["Logo Kiri"].startsWith("http")) {
+                    if(globalSekolah["Logo Kiri"] && /^(http|data:image)/.test(globalSekolah["Logo Kiri"])) {
                         logoKiriBase64 = await getBase64FromUrl(globalSekolah["Logo Kiri"]);
                     }
                 }
@@ -266,7 +272,7 @@
                 }
                 return matchLay && matchRole && matchDate;
             });
-            currentPage = 1; renderTable();
+            idTerpilih.clear(); currentPage = 1; renderTable();
         }
 
         function renderTable() {
@@ -276,7 +282,7 @@
             let tbody = document.getElementById('tableBody');
             tbody.innerHTML = "";
 
-            if(paginatedItems.length === 0) tbody.innerHTML = `<tr><td colspan="8" class="p-6 text-center text-slate-500 italic">Tidak ada data.</td></tr>`;
+            if(paginatedItems.length === 0) tbody.innerHTML = `<tr><td colspan="9" class="p-6 text-center text-slate-500 italic">Tidak ada data.</td></tr>`;
 
             paginatedItems.forEach((row, index) => {
                 let no = start + index + 1; // Fitur Penomoran
@@ -299,23 +305,88 @@
 
                 tbody.innerHTML += `
                     <tr class="border-b border-slate-200/70 hover:bg-slate-100 transition-colors">
+                        <td class="p-3"><input type="checkbox" ${idTerpilih.has(row.ID) ? 'checked' : ''} onchange="pilihIsian(${row.ID}, this.checked)"></td>
                         <td class="p-3 text-slate-500 font-mono">${no}</td>
                         <td class="p-3 text-xs text-slate-600">${tgl}</td>
-                        <td class="p-3 font-semibold text-amber-100">${namaTampil}</td>
-                        <td class="p-3 text-xs">${row.Role}</td>
-                        <td class="p-3 text-xs">${layText}</td>
+                        <td class="p-3 font-semibold text-amber-100">${amankan(namaTampil)}</td>
+                        <td class="p-3 text-xs">${amankan(row.Role)}</td>
+                        <td class="p-3 text-xs">${amankan(layText)}</td>
                         <td class="p-3">
-                            <span class="px-2 py-1 rounded text-xs font-bold ${row.Tipe_Evaluasi === 'Proses' ? 'bg-blue-900/50 text-blue-300 border border-blue-700' : 'bg-emerald-900/50 text-emerald-300 border border-emerald-700'}">${row.Tipe_Evaluasi}</span>
+                            <span class="px-2 py-1 rounded text-xs font-bold ${row.Tipe_Evaluasi === 'Proses' ? 'bg-blue-900/50 text-blue-300 border border-blue-700' : 'bg-emerald-900/50 text-emerald-300 border border-emerald-700'}">${amankan(row.Tipe_Evaluasi)}</span>
                         </td>
                         <td class="p-3 font-extrabold text-amber-600 text-center">${row.Total_Skor}</td>
                         <td class="p-3 text-center">
                             <button onclick="cetakRaporIndividu('${row.Timestamp}')" class="bg-amber-500 hover:bg-amber-600 text-slate-900 px-3 py-1.5 rounded-lg shadow-lg text-xs font-bold transition-all">🖨️ Cetak</button>
+                            <button onclick="hapusSatu(${row.ID})" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold" title="Hapus isian">🗑️</button>
                         </td>
                     </tr>
                 `;
             });
             let totalPages = Math.ceil(adminTableData.length / rowsPerPage) || 1;
             document.getElementById('pageInfo').innerText = `Halaman ${currentPage} dari ${totalPages} (Menampilkan ${adminTableData.length} data)`;
+            perbaruiPilihan();
+        }
+
+        // Teks dari responden ditampilkan sebagai teks biasa, bukan kode HTML
+        function amankan(teks) {
+            return String(teks ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // --- HAPUS ISIAN (SATU / BANYAK) ---
+        const idTerpilih = new Set();
+
+        function barisHalaman() {
+            const start = (currentPage - 1) * rowsPerPage;
+            return adminTableData.slice(start, start + rowsPerPage);
+        }
+        function perbaruiPilihan() {
+            const btn = document.getElementById('btnHapusTerpilih');
+            btn.classList.toggle('hidden', idTerpilih.size === 0);
+            btn.innerText = `🗑️ Hapus Terpilih (${idTerpilih.size})`;
+            const baris = barisHalaman();
+            document.getElementById('pilihSemua').checked = baris.length > 0 && baris.every(r => idTerpilih.has(r.ID));
+        }
+        function pilihIsian(id, dipilih) {
+            if (dipilih) idTerpilih.add(id); else idTerpilih.delete(id);
+            perbaruiPilihan();
+        }
+        function pilihSemuaHalaman(dipilih) {
+            barisHalaman().forEach(r => dipilih ? idTerpilih.add(r.ID) : idTerpilih.delete(r.ID));
+            renderTable();
+        }
+        function hapusSatu(id) { konfirmasiHapus([id]); }
+        function hapusTerpilih() { konfirmasiHapus([...idTerpilih]); }
+
+        async function konfirmasiHapus(ids) {
+            if (!ids.length) return;
+            const { isConfirmed } = await Swal.fire({
+                background: '#1e293b', color: '#fff', icon: 'warning',
+                title: `Hapus ${ids.length} isian?`,
+                text: 'Data dan catatan rapornya dihapus permanen, tidak bisa dipulihkan.',
+                showCancelButton: true, confirmButtonText: 'Ya, Hapus', cancelButtonText: 'Batal', confirmButtonColor: '#dc2626'
+            });
+            if (!isConfirmed) return;
+
+            showLoader("Menghapus...");
+            try {
+                const res = await fetch(GAS_URL, { method: 'POST', body: JSON.stringify({ action: 'hapusIsian', ids }) });
+                const hasil = await res.json();
+                if (hasil.status !== 'success' || !hasil.deleted) throw new Error(hasil.message || 'Gagal menghapus.');
+
+                const filterLay = document.getElementById('filterLayanan').value;
+                const halaman = currentPage;
+                await loadSemuaCatatanLaporan();
+                await loadDataDashboard();
+                document.getElementById('filterLayanan').value = filterLay;
+                filterTable();
+                currentPage = Math.min(halaman, Math.ceil(adminTableData.length / rowsPerPage) || 1);
+                renderTable();
+                hideLoader();
+                Swal.fire({ background: '#1e293b', color: '#fff', icon: 'success', title: `${hasil.deleted} isian dihapus`, timer: 1500, showConfirmButton: false });
+            } catch (e) {
+                hideLoader();
+                Swal.fire({ background: '#1e293b', color: '#fff', icon: 'error', title: 'Gagal', text: e.message });
+            }
         }
 
         function prevPage() { if (currentPage > 1) { currentPage--; renderTable(); } }
@@ -363,7 +434,7 @@
                 selUser.innerHTML = "";
                 // Ekstrak nama unik dari allAdminTableData
                 let uniqueUsers = [...new Set(allAdminTableData.map(item => item.Nama_Evaluator))];
-                uniqueUsers.forEach(u => { selUser.innerHTML += `<option value="${u}">${u.split('|')[0]}</option>`; });
+                uniqueUsers.forEach(u => { selUser.innerHTML += `<option value="${amankan(u)}">${amankan(u.split('|')[0])}</option>`; });
                 document.getElementById('printAreaUser').classList.remove('hidden');
                 document.getElementById('btnEksekusiCetak').setAttribute('onclick', "generatePDF('user')");
             }
@@ -940,12 +1011,33 @@
             let defAnalisis = catatan ? (catatan.Teks_Analisis || "") : "";
             let defTindak = catatan ? (catatan.Teks_Tindak_Lanjut || "") : "";
 
+            // Pertanyaan diambil lebih dulu agar rata-rata di popup sama dengan di PDF
+            let questions = [];
+            showLoader("Menyiapkan ringkasan...");
+            try {
+                let resQ = await fetch(`${GAS_URL}?action=getPernyataan&idLayanan=${rowData.ID_Layanan}&tipe=${rowData.Tipe_Evaluasi}`);
+                questions = await resQ.json();
+            } catch (e) { hideLoader(); return Swal.fire('Error', 'Gagal memuat pertanyaan', 'error'); }
+            hideLoader();
+            const skorSesi = parseInt(rowData.Total_Skor);
+            const rataSesi = (skorSesi / (questions.length || 10)).toFixed(2);
+            const predikatSesi = getKetSkor(rataSesi);
+
             // 2. Munculkan Popup Input Interaktif dengan SweetAlert
             const { value: formValues, isConfirmed } = await Swal.fire({
                 background: '#1e293b',
                 color: '#fff',
                 title: '<span class="text-amber-600 text-lg">Catatan Rapor Sesi</span>',
                 html: `
+                    <div class="text-left mb-4">
+                        <p class="text-xs font-bold uppercase mb-2" style="color:#fbbf24">📊 Ringkasan Data Otomatis</p>
+                        <div class="bg-slate-100 text-slate-800 p-3 rounded-xl flex justify-between text-sm">
+                            <div><span class="text-xs block">Total Skor</span><b>${skorSesi}</b></div>
+                            <div><span class="text-xs block">Rata-rata</span><b>${rataSesi}</b></div>
+                            <div class="text-right"><span class="text-xs block">Predikat</span><b>${predikatSesi}</b></div>
+                        </div>
+                        <p class="text-xs mt-2" style="color:#cbd5e1">Berdasarkan isian kuesioner pada sesi ini, diperoleh total skor ${skorSesi} dengan rata-rata ${rataSesi} (${predikatSesi}).</p>
+                    </div>
                     <div class="text-left mb-4">
                         <label class="text-xs font-bold text-slate-600 uppercase">📝 Analisis Spesifik Guru BK</label>
                         <textarea id="swalAnalisis" rows="3" class="w-full px-3 py-2 mt-2 rounded-lg bg-white border border-slate-200 text-slate-800 text-sm" placeholder="Ketik analisis khusus untuk sesi individu ini...">${defAnalisis}</textarea>
@@ -986,9 +1078,6 @@
                 if(idx !== -1) { dataSemuaCatatan[idx].Teks_Analisis = teksAnalisis; dataSemuaCatatan[idx].Teks_Tindak_Lanjut = teksTindakLanjut; } 
                 else { dataSemuaCatatan.push({ID_Layanan: timestamp, Tipe_Evaluasi: "Rapor", Teks_Analisis: teksAnalisis, Teks_Tindak_Lanjut: teksTindakLanjut}); }
 
-                // 3. Tarik Teks Pertanyaan
-                let resQ = await fetch(`${GAS_URL}?action=getPernyataan&idLayanan=${rowData.ID_Layanan}&tipe=${rowData.Tipe_Evaluasi}`);
-                let questions = await resQ.json();
 
                 // 4. Persiapan jsPDF
                 const { jsPDF } = window.jspdf;

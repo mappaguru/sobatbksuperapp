@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sobat BK | Pro</title>
+<link rel="manifest" href="../../manifest.json">
     <meta name="theme-color" content="#8b5cf6">
     <link rel="apple-touch-icon" href="../../assets/logo-sobatbk.png">
 	
@@ -63,7 +64,7 @@
                         <button onclick="refreshPublicData()" title="Refresh Data" class="shrink-0 w-9 h-9 flex items-center justify-center bg-slate-100 hover:bg-blue-100 text-slate-500 hover:text-blue-700 rounded-full transition" id="btn-refresh">
 							<i class="ph-bold ph-arrows-clockwise text-base" id="icon-refresh"></i>
 						</button>
-						<button onclick="showLoginModal()" class="ml-1 shrink-0 flex items-center gap-2 bg-amber-500 text-blue-900 px-5 py-2 rounded-full text-xs font-bold hover:shadow-lg transition">
+						<button onclick="window.parent === window ? location.href = '../../guru.html' : showLoginModal()" class="ml-1 shrink-0 flex items-center gap-2 bg-amber-500 text-blue-900 px-5 py-2 rounded-full text-xs font-bold hover:shadow-lg transition">
 							<i class="ph-bold ph-sign-in"></i> Ruang Guru BK
 						</button>
                     </div>
@@ -1886,6 +1887,7 @@
 	<script src="../../shared/sesi.js"></script>
 	<script src="../../shared/identitas.js"></script>
 	<script src="script.js"></script>
+	<script src="katalog.js"></script>
 
     
 </body>

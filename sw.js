@@ -1,7 +1,7 @@
 // Service Worker SOBAT BK Super App.
 // Naikkan VERSION setiap kali ada pembaruan besar agar cache lama dibersihkan otomatis.
-const VERSION = 'superapp-v27';
-const SHELL = ['./', './index.html', './shell.css', './shell.js', './shared/config.js', './manifest.json',
+const VERSION = 'superapp-v35';
+const SHELL = ['./', './index.html', './guru.html', './shell.css', './shell.js', './shared/config.js', './manifest.json',
                './assets/logo-sobatbk.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

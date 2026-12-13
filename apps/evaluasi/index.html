@@ -227,6 +227,7 @@
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4 border-b border-slate-200 pb-4">
                 <h3 class="text-lg font-bold text-slate-800 shrink-0">Riwayat Pengisian</h3>
                 <div class="flex flex-wrap items-center gap-2 w-full md:w-auto text-sm">
+                    <button id="btnHapusTerpilih" onclick="hapusTerpilih()" class="hidden bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-xs font-bold">🗑️ Hapus Terpilih</button>
                     <select id="filterLayanan" onchange="filterTable()" class="dark-input px-3 py-2 rounded-lg cursor-pointer"><option value="">Semua Layanan</option></select>
                     <select id="filterRole" onchange="filterTable()" class="dark-input px-3 py-2 rounded-lg cursor-pointer">
                         <option value="">Semua Peran</option><option value="Siswa">Siswa</option><option value="Guru">Guru</option><option value="Orang Tua">Orang Tua</option><option value="Kepala Sekolah">Kepala Sekolah</option><option value="Pengawas">Pengawas</option>
@@ -239,7 +240,7 @@
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="border-b border-slate-200 text-amber-600 text-xs uppercase tracking-wider">
-                            <th class="p-3">No</th><th class="p-3">Waktu</th><th class="p-3">Nama Lengkap</th><th class="p-3">Peran</th><th class="p-3">Layanan BK</th><th class="p-3">Evaluasi</th><th class="p-3 text-center">Skor</th><th class="p-3 text-center">Aksi</th>
+                            <th class="p-3"><input type="checkbox" id="pilihSemua" onchange="pilihSemuaHalaman(this.checked)" title="Pilih semua di halaman ini"></th><th class="p-3">No</th><th class="p-3">Waktu</th><th class="p-3">Nama Lengkap</th><th class="p-3">Peran</th><th class="p-3">Layanan BK</th><th class="p-3">Evaluasi</th><th class="p-3 text-center">Skor</th><th class="p-3 text-center">Aksi</th>
                         </tr>
                     </thead>
                     <tbody id="tableBody" class="text-sm text-slate-700"></tbody>

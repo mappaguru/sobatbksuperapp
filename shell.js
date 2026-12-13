@@ -83,7 +83,35 @@
   }
   function setMsg(el, text, ok) { el.hidden = !text; el.textContent = text || ""; el.classList.toggle("ok", !!ok); }
 
+  var kode = "";
+  function kodeBaru() {
+    var huruf = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", acak = crypto.getRandomValues(new Uint32Array(5));
+    kode = Array.prototype.map.call(acak, function (n) { return huruf[n % huruf.length]; }).join("");
+    $("kode-acak").textContent = kode; $("lg-kode").value = "";
+  }
+
+  // Popup sederhana: judul, pesan, dan tombol
+  function popup(ikon, judul, pesan, teksYa, aksi, teksBatal) {
+    var m = document.createElement("div");
+    m.className = "modal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true");
+    m.innerHTML = '<div class="modal-card" style="text-align:center"><div style="font-size:48px"></div><h2></h2><p></p><div class="modal-actions" style="justify-content:center"></div></div>';
+    m.querySelector(".modal-card > div").textContent = ikon;
+    m.querySelector("h2").textContent = judul;
+    m.querySelector("p").textContent = pesan;
+    function tombol(teks, kelas, fn) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "btn " + kelas; b.textContent = teks;
+      b.addEventListener("click", function () { m.remove(); if (fn) fn(); });
+      m.querySelector(".modal-actions").appendChild(b);
+      return b;
+    }
+    if (teksBatal) tombol(teksBatal, "ghost");
+    var ya = tombol(teksYa, "primary", aksi);
+    document.body.appendChild(m); ya.focus();
+  }
+
   function showLogin(notice) {
+    kodeBaru();
     show("login");
     setMsg($("login-msg"), notice || "");
     $("lg-pass").value = "";
@@ -92,7 +120,7 @@
 
   function roleLabel(r) { r = String(r || "").toUpperCase(); return r === "ADMIN" ? "Guru BK" : r === "GURU" ? "Guru BK" : (r || "Pengguna"); }
   function initials(n) { var p = String(n || "?").replace(/[,.].*$/, "").trim().split(/\s+/); return ((p[0] || "?")[0] + (p[1] ? p[1][0] : "")).toUpperCase(); }
-  function greet() { var h = new Date().getHours(); return h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 18 ? "Selamat sore" : "Selamat malam"; }
+  function greet() { return waktu().salam; }
 
   function groups() {
     var order = [], map = {};
@@ -120,42 +148,170 @@
     });
   }
 
+  var IKON_WAKTU = {
+    pagi:  '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 9V3M9 6l3-3 3 3M4.5 12l2 1.5M19.5 12l-2 1.5M6 21h12"/>',
+    siang: '<circle cx="12" cy="12" r="4.5"/><g class="sinar"><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></g>',
+    sore:  '<path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 3v6M9 6l3 3 3-3M4.5 12l2 1.5M19.5 12l-2 1.5M6 21h12"/>',
+    malam: '<path d="M20 14.5A8.5 8.5 0 1 1 10 3.5a7 7 0 0 0 10 11z"/><path d="M17 4v3M15.5 5.5h3M21 9v1"/>'
+  };
   function waktu() {
     var d = new Date(), h = d.getHours();
-    return { salam: greet(), kelas: h >= 18 || h < 4 ? "malam" : h >= 15 ? "sore" : "pagi",
+    var k = h >= 4 && h < 11 ? "pagi" : h >= 11 && h < 15 ? "siang" : h >= 15 && h < 18 ? "sore" : "malam";
+    return { kelas: k, salam: "Selamat " + k,
+             jam: d.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", timeZoneName: "short" }),
              tanggal: d.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) };
   }
   function segarkanSapaan() {
     var hero = document.querySelector(".hero");
     if (!hero || !session) return;
     var w = waktu();
-    hero.className = "hero " + w.kelas;
+    if (hero.dataset.waktu !== w.kelas) {
+      hero.dataset.waktu = w.kelas; hero.className = "hero " + w.kelas;
+      hero.querySelector(".langit").innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">' + IKON_WAKTU[w.kelas] + '</svg>';
+    }
     hero.querySelector(".tgl").textContent = w.tanggal;
+    hero.querySelector(".jam").textContent = w.jam;
     hero.querySelector("h2").textContent = w.salam + ", " + (session.user.nama || session.user.username);
   }
-  setInterval(segarkanSapaan, 60000);
+  setInterval(segarkanSapaan, 15000);
+
+  function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; }
+
+  // Hanya angka rekap; disimpan 10 menit agar server tidak sering dipanggil
+  function muatStatistik() {
+    function tampil(d) {
+      $("st-total").textContent = d.total; $("st-kelas").textContent = d.kelas;
+      $("st-l").textContent = d.laki; $("st-p").textContent = d.perempuan;
+      var jumlah = d.laki + d.perempuan, pl = jumlah ? Math.round(d.laki * 100 / jumlah) : 0;
+      $("st-pl").textContent = jumlah ? pl + "%" : ""; $("st-pp").textContent = jumlah ? (100 - pl) + "%" : "";
+      $("st-bar-l").style.flexGrow = d.laki; $("st-bar-p").style.flexGrow = d.perempuan;
+      $("st-catatan").textContent = d.kosong ? d.kosong + " siswa belum mengisi jenis kelamin di Ruang Data." : "";
+    }
+    var c = null;
+    try { c = JSON.parse(sessionStorage.getItem("superapp_statistik")); } catch (e) {}
+    if (c && c.token === session.token && Date.now() - c.waktu < 600000) return tampil(c.data);
+    var token = session.token;
+    function gagal() {
+      ["st-total", "st-kelas", "st-l", "st-p"].forEach(function (id) { $(id).textContent = "–"; });
+      $("st-catatan").textContent = "Angka siswa belum bisa dimuat. Pastikan function superapp-api sudah diperbarui.";
+    }
+    api({ action: "statistik", username: session.user.username, token: token }).then(function (r) {
+      if (!session || session.token !== token) return;
+      if (r.status !== "success") return gagal();
+      tampil(r.statistik);
+      try { sessionStorage.setItem("superapp_statistik", JSON.stringify({ token: token, waktu: Date.now(), data: r.statistik })); } catch (e) {}
+    }).catch(gagal);
+  }
+
+  /* ringkasan: satu panggilan, disimpan 5 menit */
+  var CACHE_RINGKASAN = "superapp_ringkasan_v2";
+  var STAT = [["booking", "Booking menunggu", "sobat-bk"], ["konsultasi", "Konsultasi aktif", "sobat-bk"],
+              ["izin", "Izin masuk", "sobat-bk"], ["laporan", "Laporan baru", "sobat-bk"], ["absen", "Tidak hadir hari ini", "sipedas"]];
+  function angka(v) { return v === null || v === undefined ? "—" : Number(v).toLocaleString("id-ID"); }
+  function baris(ul, kiri, bawah, kanan) {
+    var li = el("li"), t = el("div");
+    t.appendChild(el("span", "", kiri)); if (bawah) t.appendChild(el("small", "", bawah));
+    li.appendChild(t); if (kanan) li.appendChild(el("b", "", kanan)); ul.appendChild(li);
+  }
+  function isiRingkasan(d) {
+    STAT.forEach(function (s) {
+      var a = document.querySelector('.stat[data-k="' + s[0] + '"]'); if (!a) return;
+      a.querySelector("b").textContent = angka(d && d[s[0]]);
+      if (s[0] === "absen") a.querySelector("small").textContent = !d ? "" : d.kelasTerisi ? d.kelasTerisi + " kelas terisi" : "Belum diisi";
+    });
+    ["layanan", "pelanggaran", "prestasi"].forEach(function (k) {
+      var box = document.querySelector('.kotak[data-k="' + k + '"]'); if (!box) return;
+      var ul = box.querySelector("ul"), total = box.querySelector("h3 b"), v = d && d[k];
+      ul.textContent = "";
+      if (!v) { total.textContent = "—"; return baris(ul, "Belum bisa dimuat"); }
+      if (k === "layanan") {
+        total.textContent = angka(v.reduce(function (n, x) { return n + x.n; }, 0));
+        v.forEach(function (x) { baris(ul, x.nama, "", angka(x.n)); });
+        if (!v.length) baris(ul, "Belum ada layanan bulan ini");
+        return;
+      }
+      total.textContent = angka(v.jumlah);
+      v.daftar.forEach(function (x) {
+        baris(ul, x.nama + (x.kelas ? " (" + x.kelas + ")" : ""), [x.ket, x.tanggal.split("-").reverse().join("-")].filter(Boolean).join(", "));
+      });
+      if (!v.daftar.length) baris(ul, "Belum ada catatan");
+    });
+  }
+  function muatRingkasan() {
+    if (!session) return;
+    var u = session.user.username, c = null;
+    try { c = JSON.parse(sessionStorage.getItem(CACHE_RINGKASAN)); } catch (e) {}
+    if (c && c.u === u && Date.now() - c.t < 300000) return isiRingkasan(c.d);
+    api({ action: "ringkasan", username: u, token: session.token })
+      .then(function (r) {
+        if (!session || session.user.username !== u) return;
+        if (r.status !== "success") return isiRingkasan(null);
+        try { sessionStorage.setItem(CACHE_RINGKASAN, JSON.stringify({ u: u, t: Date.now(), d: r.ringkasan })); } catch (e) {}
+        isiRingkasan(r.ringkasan);
+      })
+      .catch(function () { isiRingkasan(null); });
+  }
 
   function buildHome() {
     var home = $("home"); home.textContent = "";
-    function el(tag, cls, text) { var x = document.createElement(tag); if (cls) x.className = cls; if (text) x.textContent = text; return x; }
-
-    var hero = el("div", "hero");
-    var teks = el("div", "hero-teks");
-    var sekolah = el("p", "sekolah", (window.SUPERAPP_IDENTITAS || {}).nama || "");
-    sekolah.setAttribute("data-identitas", "nama");
-    [el("p", "tgl"), el("h2"), sekolah].forEach(function (x) { teks.appendChild(x); });
-    var langit = el("div", "langit"); langit.setAttribute("aria-hidden", "true");
-    hero.appendChild(teks); hero.appendChild(langit); home.appendChild(hero);
+    var hero = el("div", "hero"), teks = el("div", "hero-teks"), info = el("p", "sekolah");
+    ["nama", "tahun", "semester"].forEach(function (k) {
+      var s = el("span", "", (window.SUPERAPP_IDENTITAS || {})[k] || ""); s.setAttribute("data-identitas", k); info.appendChild(s);
+    });
+    [el("p", "tgl"), el("h2"), info].forEach(function (x) { teks.appendChild(x); });
+    var sisi = el("div", "hero-sisi"), langit = el("div", "langit"); langit.setAttribute("aria-hidden", "true");
+    sisi.appendChild(langit); sisi.appendChild(el("div", "jam"));
+    hero.appendChild(teks); hero.appendChild(sisi); home.appendChild(hero);
     segarkanSapaan();
 
-    var grid = el("div", "grid menu");
+    var stats = el("div", "stats");
+    STAT.forEach(function (s) {
+      var a = el("a", "stat"); a.href = "#/" + s[2]; a.dataset.k = s[0];
+      [el("b", "", "—"), el("span", "", s[1]), el("small")].forEach(function (x) { a.appendChild(x); });
+      stats.appendChild(a);
+    });
+    home.appendChild(stats);
+
+    var kotak = el("div", "kotak-baris");
+    [["layanan", "Layanan saya bulan ini", "siap-bk"], ["pelanggaran", "Pelanggaran bulan ini", "siap-bk"],
+     ["prestasi", "Prestasi bulan ini", "siap-bk"]].forEach(function (k) {
+      var box = el("section", "kotak"); box.dataset.k = k[0];
+      var h = el("h3"), link = el("a", "", k[1]); link.href = "#/" + k[2];
+      h.appendChild(link); h.appendChild(el("b", "", "…")); box.appendChild(h); box.appendChild(el("ul")); kotak.appendChild(box);
+    });
+    home.appendChild(kotak);
+
+    var bawah = el("div", "bawah"), grid = el("div", "grid menu");
     APPS.forEach(function (a) {
       var c = el("a", "card"); c.href = "#/" + a.slug; c.title = a.desc;
       var tile = el("div", "tile"); tile.setAttribute("style", tileStyle(a)); tile.innerHTML = icon(a.slug);
-      [tile, el("h3", "", a.name), el("p", "sub", a.sub)].forEach(function (x) { c.appendChild(x); });
-      grid.appendChild(c);
+      var t = el("div", "card-teks"); t.appendChild(el("h3", "", a.name)); t.appendChild(el("p", "sub", a.sub));
+      c.appendChild(tile); c.appendChild(t); grid.appendChild(c);
     });
-    home.appendChild(grid);
+    bawah.appendChild(grid);
+    var SEMANGAT = [
+      "Satu percakapan yang tulus bisa mengubah hari seorang siswa.",
+      "Mendengar dengan sabar adalah bantuan yang besar.",
+      "Tidak semua hasil terlihat hari ini. Teruslah menanam.",
+      "Setiap siswa punya waktunya sendiri untuk bertumbuh.",
+      "Jaga dirimu juga, agar bisa terus menjaga mereka.",
+      "Langkah kecil yang konsisten lebih kuat daripada niat besar yang ditunda.",
+      "Kehadiranmu membuat sekolah terasa lebih aman."
+    ];
+    var papan = el("div", "papan");
+    papan.innerHTML =
+      '<section class="rekap" aria-label="Rekap siswa">' +
+        '<div class="atas"><div><span>Siswa terdaftar</span><b id="st-total">…</b></div>' +
+        '<div class="kanan"><span>Jumlah kelas</span><b id="st-kelas">…</b></div></div>' +
+        '<div class="bilah" aria-hidden="true"><i id="st-bar-l"></i><i id="st-bar-p"></i></div>' +
+        '<ul><li class="l"><span>Laki-laki</span><b id="st-l">…</b><small id="st-pl"></small></li>' +
+        '<li class="p"><span>Perempuan</span><b id="st-p">…</b><small id="st-pp"></small></li></ul>' +
+      '</section>' +
+      '<p class="catatan" id="st-catatan"></p>' +
+      '<figure class="semangat"><blockquote></blockquote><figcaption>Penyemangat hari ini</figcaption></figure>';
+    papan.querySelector("blockquote").textContent = SEMANGAT[Math.floor(Date.now() / 86400000) % SEMANGAT.length];
+    bawah.appendChild(papan); home.appendChild(bawah);
+    muatStatistik();
   }
 
   function showApp() {
@@ -184,6 +340,7 @@
     $("crumb-title").textContent = "Beranda"; document.title = "SOBAT BK — Super App";
     $("btn-reload").hidden = true; $("btn-newtab").hidden = true;
     Object.keys(frames).forEach(function (k) { frames[k].classList.remove("on"); });
+    muatRingkasan();
   }
   function openApp(app) {
     currentSlug = app.slug; setActive(app.slug);
@@ -213,6 +370,7 @@
     var tok = session && session.token;
     if (tok) { api({ action: "logout", token: tok }).catch(function () {}); }
     session = null; clearSession(); clearChildSessions();
+    try { sessionStorage.removeItem(CACHE_RINGKASAN); sessionStorage.removeItem("superapp_statistik"); } catch (e) {}
     Object.keys(frames).forEach(function (k) { frames[k].remove(); }); frames = {};
     currentSlug = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     showLogin(notice);
@@ -223,16 +381,18 @@
     e.preventDefault();
     var u = $("lg-user").value.trim(), p = $("lg-pass").value;
     if (!u || !p) return setMsg($("login-msg"), "Username dan password wajib diisi.");
+    if ($("lg-kode").value.trim().toUpperCase() !== kode) { kodeBaru(); return setMsg($("login-msg"), "Kode keamanan salah. Ketik kode yang baru."); }
     var btn = $("lg-submit"); btn.disabled = true; btn.textContent = "Memeriksa…"; setMsg($("login-msg"), "");
     api({ action: "login", username: u, password: p })
       .then(function (r) {
-        if (r.status !== "success") return setMsg($("login-msg"), r.message || "Login gagal.");
+        if (r.status !== "success") { kodeBaru(); return setMsg($("login-msg"), r.message || "Login gagal."); }
         clearChildSessions();                                   // buang sisa sesi akun lain
         session = { user: r.user, token: r.token, exp: Date.now() + SESSION_MS };
         saveSession(session, $("lg-remember").checked);
         $("lg-pass").value = "";
         history.replaceState(null, "", location.pathname + location.search);
         showApp();
+        popup("👋", greet() + "!", "Selamat datang, " + (session.user.nama || session.user.username) + ". Selamat bertugas mendampingi siswa.", "Mulai bekerja");
       })
       .catch(function () { setMsg($("login-msg"), "Tidak dapat terhubung ke server. Periksa internet Anda."); })
       .finally(function () { btn.disabled = false; btn.textContent = "Masuk"; });
@@ -243,9 +403,15 @@
     i.type = show ? "text" : "password"; this.textContent = show ? "Sembunyi" : "Lihat";
     this.setAttribute("aria-label", show ? "Sembunyikan password" : "Tampilkan password");
   });
-  $("btn-logout").addEventListener("click", function () { closeMenu(); logout(); });
-  $("btn-menu").addEventListener("click", function () { $("sidebar").classList.add("open"); $("scrim").hidden = false; });
+  $("btn-logout").addEventListener("click", function () { closeMenu(); popup("⚠️", "Yakin ingin keluar?", "Data yang belum disimpan di aplikasi akan hilang.", "Ya, keluar", function () { logout(); }, "Batal"); });
+  $("btn-menu").addEventListener("click", function () {
+    if (window.matchMedia("(max-width:860px)").matches) { $("sidebar").classList.add("open"); $("scrim").hidden = false; return; }
+    var sembunyi = $("app-view").classList.toggle("tanpa-menu");
+    try { localStorage.setItem("superapp_tanpa_menu", sembunyi ? "1" : ""); } catch (e) {}
+  });
+  try { if (localStorage.getItem("superapp_tanpa_menu")) $("app-view").classList.add("tanpa-menu"); } catch (e) {}
   $("scrim").addEventListener("click", closeMenu);
+  $("kode-ganti").addEventListener("click", kodeBaru);
   $("btn-reload").addEventListener("click", function () {
     var f = frames[currentSlug]; if (!f) return;
     $("frame-loader").hidden = false;
