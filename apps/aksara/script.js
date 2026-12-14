@@ -945,7 +945,7 @@
 				dasarKeputusan: 'Hasil Rapat Pleno Dewan Guru tanggal 18 Juni 2026',
 				tempat: schoolData?.kota || SUPERAPP_KOTA(),
 				tanggalLaporan: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' }),
-				kepsekNama: '', kepsekNip: '', kepsekJabatan: 'Kepala Sekolah', kepsekStatusId: schoolData?.kepsekStatusId || 'NIP',
+				kepsekNama: '', kepsekNip: '', kepsekJabatan: schoolData?.kepsekJabatan || 'Kepala Sekolah', kepsekStatusId: schoolData?.kepsekStatusId || 'NIP',
 				wakasekNama: '', wakasekNip: '', wakasekJabatan: 'Wakasek Kesiswaan', wakasekStatusId: 'NIP',
 				guruBKNama: '', guruBKNip: '', guruBKJabatan: 'Guru Bimbingan dan Konseling', guruBKStatusId: currentUser?.status_id || 'NIP',
 				siswaList: [
@@ -3463,7 +3463,7 @@
 																					const klsData = classes.find(c => c['Kelas'] === s['Kelas'] || c['Nama Kelas'] === s['Kelas'] || c.namaKelas === s['Kelas'] || c.kelas === s['Kelas']);
 																					if (klsData) {
 																						newList[idx].waliKelasNama = klsData['Wali Kelas'] || klsData['Nama Wali Kelas'] || klsData.waliKelas || klsData.namaWaliKelas || '';
-																						newList[idx].waliKelasNip = klsData['NIP Wali Kelas'] || klsData['NIP'] || klsData.nipWaliKelas || klsData.nip || '';
+																						newList[idx].waliKelasNip = klsData['NIP Wali Kelas'] || klsData['NIP'] || klsData.nipWaliKelas || klsData.nip || ''; newList[idx].waliKelasStatus = klsData['Status Wali Kelas'] || 'NIP';
 																					}
 																				}
 																				setTinggalKelasData({...tinggalKelasData, siswaList: newList});
@@ -4951,7 +4951,7 @@
 													<td className="border border-black py-2.5 px-2 text-center font-bold">4.</td>
 													<td className="border border-black py-2.5 px-3">
 														<span className="font-bold whitespace-nowrap">{siswa.waliKelasNama || '..............................'}</span><br/>
-														<span className="text-[10.5pt]">NIP. {siswa.waliKelasNip || '-'}</span>
+														<span className="text-[10.5pt]">{siswa.waliKelasStatus || 'NIP'}. {siswa.waliKelasNip || '-'}</span>
 													</td>
 													<td className="border border-black py-2.5 px-3 text-center">Wali Kelas {siswa.kelas}</td>
 													<td className="border border-black py-2.5 px-3"></td>
@@ -9674,7 +9674,7 @@
 										<tr>
 											<td className="w-[110px] font-bold align-top pb-1">Kedua</td>
 											<td className="w-[15px] align-top pb-1">:</td>
-											<td className="align-top pb-1">Menugaskan kepada panitia tersebut untuk melaksanakan tugas dengan sebaik-baiknya dan penuh tanggung jawab, serta melaporkan hasil kegiatannya kepada Kepala Sekolah.</td>
+											<td className="align-top pb-1">Menugaskan kepada panitia tersebut untuk melaksanakan tugas dengan sebaik-baiknya dan penuh tanggung jawab, serta melaporkan hasil kegiatannya kepada {SUPERAPP_PIMPINAN()}.</td>
 										</tr>
 										<tr>
 											<td className="w-[110px] font-bold align-top pb-1">Ketiga</td>

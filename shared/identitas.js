@@ -20,7 +20,7 @@ window.SUPERAPP_FONT = "helvetica";
   var KEY = "superapp_identitas_v1";
   var BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
   var I = window.SUPERAPP_IDENTITAS = { nama: "", alamat: "", header1: "", header2: "", kota: "",
-                                        logo_kiri: "", logo_kanan: "", logo: "", tahun: "", semester: "", daftar_tahun: "", header3: "", alamat2: "", judul_bk: "" };
+                                        logo_kiri: "", logo_kanan: "", logo: "", tahun: "", semester: "", daftar_tahun: "", header3: "", alamat2: "", judul_bk: "", jabatan_kepsek: "", status_kepsek: "", jenis_kepala: "", jabatan_ttd: "Kepala Sekolah" };
 
   // Pilihan awal periode: <select|input data-periode="tahun|semester">. Pilihan pengguna tidak ditimpa.
   function periode() {
@@ -56,6 +56,7 @@ window.SUPERAPP_FONT = "helvetica";
     for (var k in d) if (typeof d[k] === "string") I[k] = d[k];
     I.logo_kiri = drive(I.logo_kiri); I.logo_kanan = drive(I.logo_kanan);
     I.logo = I.logo_kanan || I.logo_kiri;
+    I.jabatan_ttd = I.jabatan_kepsek || I.jenis_kepala || "Kepala Sekolah";
     terapkan();
   }
   function terapkan() {
@@ -159,3 +160,30 @@ window.SUPERAPP_KOP = function (doc, s, cx) {
   gaya.textContent = ".kop-tengah>div,.kop-surat h2{text-wrap:balance;overflow-wrap:anywhere}";
   (document.head || document.documentElement).appendChild(gaya);
 })();
+
+// LABEL CETAKAN BERSAMA (nomor identitas & jabatan pimpinan), sumbernya Ruang Data.
+window.SUPERAPP_NOID = function (status, nomor) {          // "NI PPPK. 1234"
+  return (status || "NIP") + ". " + (nomor || "-");
+};
+window.SUPERAPP_JABATAN = function (s) {                   // blok tanda tangan
+  s = s || window.SUPERAPP_IDENTITAS || {};
+  return s.jabatan_kepsek || s.jenis_kepala || "Kepala Sekolah";
+};
+window.SUPERAPP_PIMPINAN = function (s) {                  // kalimat isi dokumen
+  s = s || window.SUPERAPP_IDENTITAS || {};
+  return s.jenis_kepala === "Kepala Madrasah" ? "Kepala Madrasah" : "Kepala Sekolah";
+};
+window.SUPERAPP_KEPSEK = function (nomor) {               // baris nomor kepala
+  return SUPERAPP_NOID((window.SUPERAPP_IDENTITAS || {}).status_kepsek, nomor);
+};
+window.SUPERAPP_STATUS_SAYA = function (nomor) {          // jenis nomor guru yang sedang login
+  try {
+    var raw = sessionStorage.getItem("superapp_session") || localStorage.getItem("superapp_session");
+    var u = JSON.parse(raw).user;
+    if (u && String(u.nip) === String(nomor)) return u.status_id || "NIP";
+  } catch (e) {}
+  return "NIP";
+};
+window.SUPERAPP_SAYA = function (nomor) {                 // baris nomor guru yang sedang login
+  return SUPERAPP_NOID(SUPERAPP_STATUS_SAYA(nomor), nomor);
+};

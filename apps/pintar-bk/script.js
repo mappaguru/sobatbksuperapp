@@ -234,7 +234,7 @@ const API_URL = SUPERAPP_CONFIG.fn("rplbk-api");
 
 
             document.getElementById('ttdKepsek').innerText = schoolData.kepsek;
-            document.getElementById('ttdNipKepsek').innerText = schoolData.nip_kepsek;
+            document.getElementById('ttdNipKepsek').innerText = SUPERAPP_KEPSEK(schoolData.nip_kepsek);
         }
         document.getElementById('rplTopik').innerText = cleanTopic(req.topik); document.getElementById('rplKelas').innerText = req.kelas;
 		document.getElementById('rplFase').innerText = data.fase || 'Fase -';
@@ -306,7 +306,7 @@ const API_URL = SUPERAPP_CONFIG.fn("rplbk-api");
         document.getElementById('rplEvalHasil').innerHTML = data.evaluasi?.hasil?.map(e=>`<li>${e}</li>`).join('')||'';
         const tindakLanjutData = data.tindak_lanjut || ["Menunggu hasil evaluasi lebih lanjut..."];
         document.getElementById('rplTindakLanjut').innerHTML = tindakLanjutData.map(t => `<li>${t}</li>`).join('');
-		document.getElementById('ttdGuru').innerText = req.guruNama; document.getElementById('ttdNipGuru').innerText = currentUser?.nip || '-';
+		document.getElementById('ttdGuru').innerText = req.guruNama; document.getElementById('ttdNipGuru').innerText = SUPERAPP_SAYA(currentUser?.nip);
 
 		const today = new Date(); 
 		const tglTandaTangan = req.tanggal ? new Date(req.tanggal).toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}) : today.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
@@ -329,7 +329,7 @@ const API_URL = SUPERAPP_CONFIG.fn("rplbk-api");
         document.getElementById('epObserver').innerText = req.guruNama;
         document.getElementById('epTtdTanggal').innerText = "..........................................";
         document.getElementById('epTtdGuru').innerText = req.guruNama;
-        document.getElementById('epTtdNip').innerText = currentUser?.nip || '-';
+        document.getElementById('epTtdNip').innerText = SUPERAPP_SAYA(currentUser?.nip);
         
         const arrProses = data.angket_proses || []; 
         document.getElementById('epTableBody').innerHTML = arrProses.map((item, index) => `<tr><td class="border border-black p-2 text-center">${index + 1}</td><td class="border border-black p-2">${item}</td><td class="border border-black p-2"></td><td class="border border-black p-2"></td><td class="border border-black p-2"></td><td class="border border-black p-2"></td></tr>`).join('');
@@ -348,10 +348,10 @@ const API_URL = SUPERAPP_CONFIG.fn("rplbk-api");
         document.getElementById('ansTtdTanggal').innerText = "..........................................";
         
         document.getElementById('ansGuru').innerText = req.guruNama;
-        document.getElementById('ansNipGuru').innerText = currentUser?.nip || '-';
+        document.getElementById('ansNipGuru').innerText = SUPERAPP_SAYA(currentUser?.nip);
         if(schoolData) {
             document.getElementById('ansKepsek').innerText = schoolData.kepsek;
-            document.getElementById('ansNipKepsek').innerText = schoolData.nip_kepsek;
+            document.getElementById('ansNipKepsek').innerText = SUPERAPP_KEPSEK(schoolData.nip_kepsek);
         }
     }
 
@@ -375,7 +375,7 @@ const API_URL = SUPERAPP_CONFIG.fn("rplbk-api");
 
 
             document.getElementById('ttdKepsekRekap').innerText = schoolData.kepsek;
-            document.getElementById('ttdNipKepsekRekap').innerText = schoolData.nip_kepsek;
+            document.getElementById('ttdNipKepsekRekap').innerText = SUPERAPP_KEPSEK(schoolData.nip_kepsek);
         }
         document.getElementById('rekapPeriode').innerText = (isNaN(start) ? 'Awal' : start.toLocaleDateString('id-ID')) + ' s.d ' + (isNaN(end) ? 'Sekarang' : end.toLocaleDateString('id-ID'));
         document.getElementById('rekapTotal').innerText = filtered.length + ' Layanan';
@@ -388,7 +388,7 @@ const API_URL = SUPERAPP_CONFIG.fn("rplbk-api");
                 tbody.innerHTML += `<tr><td class="border border-black p-2 text-center">${index + 1}</td><td class="border border-black p-2 text-center">${new Date(item.tanggal).toLocaleDateString('id-ID')}</td><td class="border border-black p-2">${cleanTopic(item.topik)}</td><td class="border border-black p-2 text-center">${item.kelas}</td><td class="border border-black p-2 text-center">${dataRPL.durasi||'-'}</td><td class="border border-black p-2">${item.guru}</td></tr>`;
             });
         }
-        document.getElementById('ttdGuruRekap').innerText = currentUser.nama; document.getElementById('ttdNipGuruRekap').innerText = currentUser.nip;
+        document.getElementById('ttdGuruRekap').innerText = currentUser.nama; document.getElementById('ttdNipGuruRekap').innerText = SUPERAPP_SAYA(currentUser.nip);
         document.getElementById('ttdTanggalRekap').innerText = new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
 
         switchView('view-rekap-result'); showToast('Laporan Rekap Siap Dicetak');

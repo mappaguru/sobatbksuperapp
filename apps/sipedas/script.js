@@ -1038,7 +1038,7 @@
 					<div style="margin-top:4px;">${jabatan},</div>
 					<div class="ttd-ruang"></div>
 					<div class="ttd-nama">${nama}</div>
-					<div class="ttd-nip">NIP. ${nip}</div>
+					<div class="ttd-nip">${SUPERAPP_SAYA(nip)}</div>
 				</div>
 			</div>`;
 		}

@@ -449,8 +449,8 @@
                     <tbody id="rekapTableBody"></tbody>
                 </table>
                 <div class="flex justify-between items-end mt-12 mb-8 text-[11pt] break-inside-avoid">
-                    <div class="text-center w-[35%]"><p>Mengetahui,<br>Kepala Sekolah</p><br><br><br><br><p class="font-bold underline whitespace-nowrap" id="ttdKepsekRekap">Nama Kepala Sekolah</p><p>NIP. <span id="ttdNipKepsekRekap"></span></p></div>
-                    <div class="text-center w-[35%]"><p><span data-identitas="kota"></span>, <span id="ttdTanggalRekap"></span><br>Koordinator BK</p><br><br><br><br><p class="font-bold underline whitespace-nowrap" id="ttdGuruRekap">Nama Guru Login</p><p>NIP. <span id="ttdNipGuruRekap"></span></p></div>
+                    <div class="text-center w-[35%]"><p>Mengetahui,<br><span data-identitas="jabatan_ttd">Kepala Sekolah</span></p><br><br><br><br><p class="font-bold underline whitespace-nowrap" id="ttdKepsekRekap">Nama Kepala Sekolah</p><p><span id="ttdNipKepsekRekap">NIP. -</span></p></div>
+                    <div class="text-center w-[35%]"><p><span data-identitas="kota"></span>, <span id="ttdTanggalRekap"></span><br>Koordinator BK</p><br><br><br><br><p class="font-bold underline whitespace-nowrap" id="ttdGuruRekap">Nama Guru Login</p><p><span id="ttdNipGuruRekap">NIP. -</span></p></div>
                  </div>
             </div>
          </div>
@@ -533,10 +533,10 @@
               </div>
               <div class="flex justify-between items-end mt-12 mb-8 text-[11pt] break-inside-avoid">
 				  <div class="text-center w-[35%]">
-				    <p>Mengetahui,<br>Kepala Sekolah</p>
+				    <p>Mengetahui,<br><span data-identitas="jabatan_ttd">Kepala Sekolah</span></p>
 				    <br><br><br><br>
 				    <p class="font-bold underline whitespace-nowrap" id="ttdKepsek">Nama Kepala Sekolah</p>
-				    <p>NIP. <span id="ttdNipKepsek"></span></p>
+				    <p><span id="ttdNipKepsek">NIP. -</span></p>
 				  </div>
 				
 				  <div class="text-center w-[30%]">
@@ -548,7 +548,7 @@
 				    <p><span data-identitas="kota"></span>, <span id="ttdTanggal"></span><br>Guru Bimbingan Konseling</p>
 				    <br><br><br><br>
 				    <p class="font-bold underline whitespace-nowrap" id="ttdGuru">Nama Guru BK</p>
-				    <p>NIP. <span id="ttdNipGuru"></span></p>
+				    <p><span id="ttdNipGuru">NIP. -</span></p>
 				  </div>
 				</div>
           </div>
@@ -561,7 +561,7 @@
                   <table class="w-full mb-4"><tr><td class="w-32">Topik Layanan</td><td class="w-4">:</td><td class="font-bold" id="epTopik"></td></tr><tr><td>Kelas/Semester</td><td>:</td><td><span id="epKelas"></span> / <span id="epSemester"></span></td></tr><tr><td>Tanggal Layanan</td><td>:</td><td id="epTanggal"></td></tr><tr><td>Nama Observer</td><td>:</td><td id="epObserver"></td></tr></table>
                   <p class="mb-2 italic text-gray-700"><strong>Petunjuk:</strong> Berilah tanda centang (✓) pada kolom skala penilaian di bawah ini sesuai dengan hasil observasi selama proses layanan berlangsung. Adapun pernyataanya adalah SB:Sangat Baik, B:Baik, C:Cukup, K:Kurang.</p>
                   <table class="w-full border-collapse border border-black mt-2 text-[10pt]"><thead><tr class="bg-gray-200 text-center font-bold"><th class="border border-black p-2 w-10">No</th><th class="border border-black p-2">Pernyataan Observasi</th><th class="border border-black p-2 w-12">SB</th><th class="border border-black p-2 w-12">B</th><th class="border border-black p-2 w-12">C</th><th class="border border-black p-2 w-12">K</th></tr></thead><tbody id="epTableBody"></tbody></table>
-                  <div class="flex justify-between items-start mt-6 text-[10pt]"><div class="w-[50%]"><p class="font-bold underline mb-1">Kriteria Penilaian:</p><p class="font-bold">81% - 100% : Sangat Baik (SB)</p><p class="font-bold">61% - 80% : Baik (B)</p><p class="font-bold">41% - 60% : Cukup (C)</p><p class="font-bold">< 40% : Kurang (K)</p><p class="mt-2 italic text-[9pt]">Rumus: (Total Skor / 40) x 100%</p></div><div class="w-[45%] text-center"><p><span data-identitas="kota"></span>, <span id="epTtdTanggal"></span><br>Guru Bimbingan Konseling,</p><br><br><br><p class="font-bold underline" id="epTtdGuru"></p><p>NIP. <span id="epTtdNip"></span></p></div></div>
+                  <div class="flex justify-between items-start mt-6 text-[10pt]"><div class="w-[50%]"><p class="font-bold underline mb-1">Kriteria Penilaian:</p><p class="font-bold">81% - 100% : Sangat Baik (SB)</p><p class="font-bold">61% - 80% : Baik (B)</p><p class="font-bold">41% - 60% : Cukup (C)</p><p class="font-bold">< 40% : Kurang (K)</p><p class="mt-2 italic text-[9pt]">Rumus: (Total Skor / 40) x 100%</p></div><div class="w-[45%] text-center"><p><span data-identitas="kota"></span>, <span id="epTtdTanggal"></span><br>Guru Bimbingan Konseling,</p><br><br><br><p class="font-bold underline" id="epTtdGuru"></p><p><span id="epTtdNip">NIP. -</span></p></div></div>
               </div>
           </div>
 
@@ -584,8 +584,8 @@
                   <div class="mb-6"><h4 class="font-bold border-b border-black mb-2">C. RENCANA TINDAK LANJUT</h4><div class="border border-black p-4"><div class="border-b border-dotted border-black h-8"></div><div class="border-b border-dotted border-black h-8"></div></div></div>
               </div>
               <div class="flex justify-between items-end mt-12 text-[11pt]">
-                  <div class="text-center w-[40%]"><p>Mengetahui,<br>Kepala Sekolah</p><br><br><br><br><p class="font-bold underline" id="ansKepsek"></p><p>NIP. <span id="ansNipKepsek"></span></p></div>
-                  <div class="text-center w-[40%]"><p><span data-identitas="kota"></span>, <span id="ansTtdTanggal"></span><br>Guru Bimbingan Konseling</p><br><br><br><br><p class="font-bold underline" id="ansGuru"></p><p>NIP. <span id="ansNipGuru"></span></p></div>
+                  <div class="text-center w-[40%]"><p>Mengetahui,<br><span data-identitas="jabatan_ttd">Kepala Sekolah</span></p><br><br><br><br><p class="font-bold underline" id="ansKepsek"></p><p><span id="ansNipKepsek">NIP. -</span></p></div>
+                  <div class="text-center w-[40%]"><p><span data-identitas="kota"></span>, <span id="ansTtdTanggal"></span><br>Guru Bimbingan Konseling</p><br><br><br><br><p class="font-bold underline" id="ansGuru"></p><p><span id="ansNipGuru">NIP. -</span></p></div>
               </div>
           </div>
         </div>

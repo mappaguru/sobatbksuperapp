@@ -2652,7 +2652,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             doc.text(currentUser.nama, centerX, currentY, { align: 'center' });
             let bWidth = doc.getTextWidth(currentUser.nama);
             doc.setLineWidth(0.2); doc.line(centerX - bWidth/2, currentY + 1, centerX + bWidth/2, currentY + 1);
-            doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`NIP. ${currentUser.nip}`, centerX, currentY + 5, { align: 'center' });
+            doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, centerX, currentY + 5, { align: 'center' });
 
             // OUTPUT DOKUMEN
             Swal.close();
@@ -2896,7 +2896,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             if (isRecap || ['12_Konferensi_Kasus', '13_Alih_Tangan_Kasus'].includes(currentSheet)) {
                 
                 doc.text("Mengetahui,", 40, sigTopY, { align: 'center' });
-                doc.text("Kepala Sekolah", 40, sigTopY + 5, { align: 'center' });
+                doc.text(SUPERAPP_JABATAN(metaData.sekolah), 40, sigTopY + 5, { align: 'center' });
                 doc.text(`${SUPERAPP_KOTA()}, ${dateStr}`, pageWidth - 40, sigTopY, { align: 'center' });
                 doc.text("Guru Bimbingan Konseling", pageWidth - 40, sigTopY + 5, { align: 'center' });
 
@@ -2905,12 +2905,12 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 // Tanda Tangan Kepsek (Kiri)
                 doc.setFont(SUPERAPP_FONT, "bold"); doc.text(namaKepsek, 40, finalY, { align: 'center' });
                 const kWidth = doc.getTextWidth(namaKepsek); doc.setLineWidth(0.2); doc.line(40 - kWidth/2, finalY + 1, 40 + kWidth/2, finalY + 1);
-                doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`NIP. ${nipKepsek}`, 40, finalY + 5, { align: 'center' });
+                doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`${SUPERAPP_NOID((metaData.sekolah || {}).status_kepsek, nipKepsek)}`, 40, finalY + 5, { align: 'center' });
                 
                 // Tanda Tangan Guru BK (Kanan)
                 doc.setFont(SUPERAPP_FONT, "bold"); doc.text(currentUser.nama, pageWidth - 40, finalY, { align: 'center' });
                 const bWidth = doc.getTextWidth(currentUser.nama); doc.line(pageWidth - 40 - bWidth/2, finalY + 1, pageWidth - 40 + bWidth/2, finalY + 1);
-                doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`NIP. ${currentUser.nip}`, pageWidth - 40, finalY + 5, { align: 'center' });
+                doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, pageWidth - 40, finalY + 5, { align: 'center' });
 
             } 
             // KONDISI 2: HANYA GURU BK SAJA
@@ -2925,7 +2925,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 doc.setFont(SUPERAPP_FONT, "bold"); doc.text(currentUser.nama, centerX, finalY, { align: 'center' });
                 const textWidth = doc.getTextWidth(currentUser.nama);
                 doc.setLineWidth(0.2); doc.line(centerX - (textWidth / 2), finalY + 1, centerX + (textWidth / 2), finalY + 1);
-                doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`NIP. ${currentUser.nip}`, centerX, finalY + 5, { align: 'center' });
+                doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, centerX, finalY + 5, { align: 'center' });
             }
 
             try { 
@@ -4014,7 +4014,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             
             doc.setFont(SUPERAPP_FONT, "normal"); 
             doc.setFontSize(11); // note+++ KUNCI LAGI UKURAN 11 UNTUK NIP
-            doc.text(`NIP. ${currentUser.nip}`, doc.internal.pageSize.getWidth() - 60, finalY + 5, { align: 'center' });
+            doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, doc.internal.pageSize.getWidth() - 60, finalY + 5, { align: 'center' });
 
             // OUTPUT PDF
             try { 
@@ -4441,7 +4441,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             const nipKepsek = (s.nip_kepsek) ? s.nip_kepsek : "..................";
 
             doc.text("Mengetahui,", 50, finalY, { align: 'center' });
-            doc.text("Kepala Sekolah", 50, finalY + 5, { align: 'center' });
+            doc.text(SUPERAPP_JABATAN(metaData.sekolah), 50, finalY + 5, { align: 'center' });
             doc.text(`${SUPERAPP_KOTA()}, ${new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})}`, pageWidth - 50, finalY, { align: 'center' });
             doc.text("Guru Bimbingan Konseling", pageWidth - 50, finalY + 5, { align: 'center' });
             
@@ -4451,8 +4451,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             doc.text(currentUser.nama, pageWidth - 50, finalY, { align: 'center' });
             
             doc.setFont(SUPERAPP_FONT, "normal"); 
-            doc.text(`NIP. ${nipKepsek}`, 50, finalY + 5, { align: 'center' });
-            doc.text(`NIP. ${currentUser.nip}`, pageWidth - 50, finalY + 5, { align: 'center' });
+            doc.text(`${SUPERAPP_NOID((metaData.sekolah || {}).status_kepsek, nipKepsek)}`, 50, finalY + 5, { align: 'center' });
+            doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, pageWidth - 50, finalY + 5, { align: 'center' });
 
             // OUTPUT DOKUMEN
             try { 
@@ -5271,7 +5271,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 infoBawahY += 5;
                 doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(10);
                 doc.setTextColor(100, 100, 100);
-                doc.text(`NIP. ${guruBK.nip || '-'}`, kananX, infoBawahY, { align: 'right' });
+                doc.text(`${SUPERAPP_NOID(guruBK.status_id, guruBK.nip || '-')}`, kananX, infoBawahY, { align: 'right' });
 
                 // Tahun Berjalan (Otomatis mengambil tahun saat ini)
                 infoBawahY += 8;
@@ -5301,7 +5301,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 
 				Keberhasilan implementasi program dan penyusunan laporan ini tentu tidak terlepas dari sinergi, bimbingan, dan kontribusi berbagai pihak. Oleh karena itu, dengan penuh rasa hormat, kami menyampaikan apresiasi dan ucapan terima kasih yang sebesar-besarnya kepada:
 				1. Kepala ${s.nama || 'Sekolah'}, atas arahan strategis, kebijakan, dan dukungan fasilitas yang optimal bagi unit Bimbingan dan Konseling.
-				2. Wakil Kepala Sekolah (Wakasek) beserta jajarannya, atas koordinasi dan sinergitas yang terjalin dengan sangat baik dalam mengawal ketertiban dan perkembangan peserta didik.
+				2. Wakil ${SUPERAPP_PIMPINAN(metaData.sekolah)} beserta jajarannya, atas koordinasi dan sinergitas yang terjalin dengan sangat baik dalam mengawal ketertiban dan perkembangan peserta didik.
 				3. Rekan sejawat Guru Bimbingan dan Konseling, atas kolaborasi, dedikasi profesional, serta soliditas dalam memberikan layanan yang prima.
 				4. Seluruh Pendidik (Guru Mata Pelajaran/Wali Kelas) dan Tenaga Kependidikan (Staf), atas kerja sama yang harmonis dalam proses identifikasi, pendampingan, dan penyelesaian masalah siswa.
 				5. Peserta Didik beserta segenap Orang Tua/Wali, atas kepercayaan, komunikasi proaktif, dan partisipasi aktif dalam setiap tahapan layanan bimbingan.
@@ -5322,7 +5322,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 				doc.setFont(SUPERAPP_FONT, "bold");
 				doc.text(guruBK.nama || "Nama Guru BK", centerX, y, { align: 'center' }); y += 5;
 				doc.setFont(SUPERAPP_FONT, "normal");
-				doc.text(`NIP. ${guruBK.nip || '-'}`, centerX, y, { align: 'center' });
+				doc.text(`${SUPERAPP_NOID(guruBK.status_id, guruBK.nip || '-')}`, centerX, y, { align: 'center' });
 
                 // =========================================================================
                 // HALAMAN 3: IDENTITAS PELAKSANA LAYANAN — BERSIH, TANPA IKON
@@ -5342,7 +5342,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 
                 const identitasData = [
                     { label: 'Nama Guru BK',         nilai: guruBK.nama || '-' },
-                    { label: 'NIP',                   nilai: guruBK.nip || '-' },
+                    { label: guruBK.status_id || 'NIP',                   nilai: guruBK.nip || '-' },
                     { label: 'Jabatan',               nilai: 'Guru Bimbingan dan Konseling' },
                     { label: 'Unit Kerja',            nilai: s.nama || '-' },
                     { label: 'Jumlah Siswa Asuh',     nilai: jumlahSiswaManual },
@@ -5500,18 +5500,18 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 				doc.text("Mengetahui,", colKiri, y, { align: 'center' });
 				doc.text(`${kotaPengesahan}, ${tanggalPengesahan}`, colKanan, y, { align: 'center' });
 				y += 6;
-				doc.text("Kepala Sekolah", colKiri, y, { align: 'center' });
+				doc.text(SUPERAPP_JABATAN(metaData.sekolah), colKiri, y, { align: 'center' });
 				doc.text("Guru BK Pelapor,", colKanan, y, { align: 'center' });
 				y += 24; // Ruang kosong untuk tanda tangan basah
 
 				doc.setFont(SUPERAPP_FONT, "bold");
-				doc.text(s.kepsek || "Nama Kepala Sekolah", colKiri, y, { align: 'center' });
+				doc.text(s.kepsek || "Nama " + SUPERAPP_JABATAN(metaData.sekolah), colKiri, y, { align: 'center' });
 				doc.text(guruBK.nama || "Nama Guru BK", colKanan, y, { align: 'center' });
 				y += 5;
 
 				doc.setFont(SUPERAPP_FONT, "normal");
-				doc.text(`NIP. ${s.nip_kepsek || '-'}`, colKiri, y, { align: 'center' });
-				doc.text(`NIP. ${guruBK.nip || '-'}`, colKanan, y, { align: 'center' });
+				doc.text(`${SUPERAPP_NOID((metaData.sekolah || {}).status_kepsek, s.nip_kepsek || '-')}`, colKiri, y, { align: 'center' });
+				doc.text(`${SUPERAPP_NOID(guruBK.status_id, guruBK.nip || '-')}`, colKanan, y, { align: 'center' });
 
                 // =========================================================================
                 // TAMPILKAN FILE PDF (BUKA DI TAB BARU, BUKAN AUTO DOWNLOAD)
@@ -5707,7 +5707,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 infoBawahY += 5;
                 doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(10);
                 doc.setTextColor(100, 100, 100);
-                doc.text(`NIP. ${guruBK.nip || '-'}`, kananX, infoBawahY, { align: 'right' });
+                doc.text(`${SUPERAPP_NOID(guruBK.status_id, guruBK.nip || '-')}`, kananX, infoBawahY, { align: 'right' });
 
                 infoBawahY += 8;
                 const tahunBerjalan = new Date().getFullYear().toString();
@@ -6181,7 +6181,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             const kananX = cx2 + 45;
 
             doc.text("Mengetahui,", kiriX, finalY, { align: 'center' });
-            doc.text("Kepala Sekolah", kiriX, finalY + 5, { align: 'center' });
+            doc.text(SUPERAPP_JABATAN(metaData.sekolah), kiriX, finalY + 5, { align: 'center' });
             doc.text(`${SUPERAPP_KOTA()}, ${dateStr}`, kananX, finalY, { align: 'center' });
             doc.text("Guru Bimbingan dan Konseling", kananX, finalY + 5, { align: 'center' });
 
@@ -6191,8 +6191,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             doc.text(currentUser.nama, kananX, finalY, { align: 'center' });
 
             doc.setFont(SUPERAPP_FONT, "normal");
-            doc.text(`NIP. ${nipKepsek}`, kiriX, finalY + 5, { align: 'center' });
-            doc.text(`NIP. ${currentUser.nip || '-'}`, kananX, finalY + 5, { align: 'center' });
+            doc.text(`${SUPERAPP_NOID((metaData.sekolah || {}).status_kepsek, nipKepsek)}`, kiriX, finalY + 5, { align: 'center' });
+            doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, kananX, finalY + 5, { align: 'center' });
 
             // --- OUTPUT DOKUMEN ---
             const namaFile = `Laporan_Pelanggaran_${filters.tahunAjar.replace('/', '-')}_${filters.semester}.pdf`;
@@ -6648,7 +6648,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             const kananX = cx2 + 45;
 
             doc.text("Mengetahui,", kiriX, finalY, { align: 'center' });
-            doc.text("Kepala Sekolah", kiriX, finalY + 5, { align: 'center' });
+            doc.text(SUPERAPP_JABATAN(metaData.sekolah), kiriX, finalY + 5, { align: 'center' });
             doc.text(`${SUPERAPP_KOTA()}, ${dateStr}`, kananX, finalY, { align: 'center' });
             doc.text("Guru Bimbingan dan Konseling", kananX, finalY + 5, { align: 'center' });
 
@@ -6658,8 +6658,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             doc.text(currentUser.nama, kananX, finalY, { align: 'center' });
 
             doc.setFont(SUPERAPP_FONT, "normal");
-            doc.text(`NIP. ${nipKepsek}`, kiriX, finalY + 5, { align: 'center' });
-            doc.text(`NIP. ${currentUser.nip || '-'}`, kananX, finalY + 5, { align: 'center' });
+            doc.text(`${SUPERAPP_NOID((metaData.sekolah || {}).status_kepsek, nipKepsek)}`, kiriX, finalY + 5, { align: 'center' });
+            doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, kananX, finalY + 5, { align: 'center' });
 
             // --- OUTPUT DOKUMEN ---
             const namaFile = `Laporan_Prestasi_${filters.tahunAjar.replace('/', '-')}_${filters.semester}.pdf`;
@@ -7224,7 +7224,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             const kananX = centerX + 45;
 
             doc.text("Mengetahui,", kiriX, finalY, { align: 'center' });
-            doc.text("Kepala Sekolah", kiriX, finalY + 5, { align: 'center' });
+            doc.text(SUPERAPP_JABATAN(metaData.sekolah), kiriX, finalY + 5, { align: 'center' });
             doc.text(`${SUPERAPP_KOTA()}, ${dateStr}`, kananX, finalY, { align: 'center' });
             doc.text("Guru Bimbingan dan Konseling", kananX, finalY + 5, { align: 'center' });
             
@@ -7234,8 +7234,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             doc.text(currentUser.nama, kananX, finalY, { align: 'center' });
             
             doc.setFont(SUPERAPP_FONT, "normal"); 
-            doc.text(`NIP. ${nipKepsek}`, kiriX, finalY + 5, { align: 'center' });
-            doc.text(`NIP. ${currentUser.nip || '-'}`, kananX, finalY + 5, { align: 'center' });
+            doc.text(`${SUPERAPP_NOID((metaData.sekolah || {}).status_kepsek, nipKepsek)}`, kiriX, finalY + 5, { align: 'center' });
+            doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, kananX, finalY + 5, { align: 'center' });
 
             // OUTPUT DOKUMEN
             try { 
@@ -7448,7 +7448,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     doc.text(currentUser.nama || "Nama Guru BK", kananX, currentY, { align: 'center' });
                     
                     doc.setFont(SUPERAPP_FONT, "normal"); 
-                    doc.text(`NIP. ${currentUser.nip || '-'}`, kananX, currentY + 5, { align: 'center' });
+                    doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, kananX, currentY + 5, { align: 'center' });
 
                     // -- OUTPUT --
                     Swal.close();
@@ -7662,7 +7662,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     const kiriX = centerX - 50; const kananX = centerX + 50;
 
                     doc.text("Mengetahui,", kiriX, currentY, { align: 'center' });
-                    doc.text("Kepala Sekolah", kiriX, currentY + 5, { align: 'center' });
+                    doc.text(SUPERAPP_JABATAN(metaData.sekolah), kiriX, currentY + 5, { align: 'center' });
                     doc.text(`${SUPERAPP_KOTA()}, ${tglCetak}`, kananX, currentY, { align: 'center' });
                     doc.text("Guru Bimbingan Konseling", kananX, currentY + 5, { align: 'center' });
 
@@ -7671,8 +7671,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     doc.text(s.kepsek || ".....................", kiriX, currentY, { align: 'center' }); 
                     doc.text(currentUser.nama, kananX, currentY, { align: 'center' });
                     doc.setFont(SUPERAPP_FONT, "normal"); 
-                    doc.text(`NIP. ${s.nip_kepsek || '-'}`, kiriX, currentY + 5, { align: 'center' });
-                    doc.text(`NIP. ${currentUser.nip || '-'}`, kananX, currentY + 5, { align: 'center' });
+                    doc.text(`${SUPERAPP_NOID((metaData.sekolah || {}).status_kepsek, s.nip_kepsek || '-')}`, kiriX, currentY + 5, { align: 'center' });
+                    doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, kananX, currentY + 5, { align: 'center' });
 
                     Swal.close();
                     try { window.open(URL.createObjectURL(doc.output('blob')), '_blank'); } catch (e) { doc.save(`RPL_BKP.pdf`); }
@@ -7878,7 +7878,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     doc.text(currentUser.nama || "Nama Guru BK", kananX, currentY, { align: 'center' });
                     
                     doc.setFont(SUPERAPP_FONT, "normal"); 
-                    doc.text(`NIP. ${currentUser.nip || '-'}`, kananX, currentY + 5, { align: 'center' });
+                    doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, kananX, currentY + 5, { align: 'center' });
 
                     Swal.close();
                     try { window.open(URL.createObjectURL(doc.output('blob')), '_blank'); } catch (e) { doc.save(`RPL_KKP.pdf`); }
@@ -7919,7 +7919,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 c. (tujuan 3 pertemuan ini untuk apa...)
                 
                 [SUSUNAN_ACARA]
-                a. Pembukaan oleh Kepala Sekolah / Guru BK.
+                a. Pembukaan oleh ${SUPERAPP_PIMPINAN(metaData.sekolah)} / Guru BK.
                 b. Penyajian data objektif oleh Guru BK mengenai kasus ${siswa}.
                 c. Tanggapan dari ${pihak}.
                 d. (tahap curah pendapat mencari solusi...)
@@ -7929,7 +7929,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 a. Guru BK: (tugasnya apa di rapat ini...)
                 b. Wali Kelas / Guru Mapel: (tugasnya apa...)
                 c. Orang Tua / Wali: (harapan yang ingin digali dari orang tua...)
-                d. Kesiswaan / Kepala Sekolah : (Tugasnya apa...)
+                d. Kesiswaan / ${SUPERAPP_PIMPINAN(metaData.sekolah)} : (Tugasnya apa...)
 
                 [EVALUASI_PROSES]
                 (analisis AI terhadap kolaborasi dan antusiasme pihak yang hadir...)
@@ -8037,7 +8037,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 
                     // Sisi Kiri: Kepala Sekolah
                     doc.text("Mengetahui,", kiriX, currentY, { align: 'center' }); 
-                    doc.text("Kepala Sekolah", kiriX, currentY + 5, { align: 'center' });
+                    doc.text(SUPERAPP_JABATAN(metaData.sekolah), kiriX, currentY + 5, { align: 'center' });
                     
                     // Sisi Kanan: Tanggal dipindah ke sini (Tepat di atas Guru BK)
                     doc.text(`${SUPERAPP_KOTA()}, ${tglCetak}`, kananX, currentY, { align: 'center' });
@@ -8048,13 +8048,13 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     doc.setFont(SUPERAPP_FONT, "bold"); 
                     doc.text(s.kepsek || ".....................", kiriX, currentY, { align: 'center' }); 
                     doc.setFont(SUPERAPP_FONT, "normal"); 
-                    doc.text(`NIP. ${s.nip_kepsek || '-'}`, kiriX, currentY + 5, { align: 'center' });
+                    doc.text(`${SUPERAPP_NOID((metaData.sekolah || {}).status_kepsek, s.nip_kepsek || '-')}`, kiriX, currentY + 5, { align: 'center' });
 
                     // Nama & NIP Guru BK (Kanan)
                     doc.setFont(SUPERAPP_FONT, "bold"); 
                     doc.text(currentUser.nama || "Nama Guru BK", kananX, currentY, { align: 'center' });
                     doc.setFont(SUPERAPP_FONT, "normal"); 
-                    doc.text(`NIP. ${currentUser.nip || '-'}`, kananX, currentY + 5, { align: 'center' });
+                    doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, kananX, currentY + 5, { align: 'center' });
 
                     Swal.close();
                     try { window.open(URL.createObjectURL(doc.output('blob')), '_blank'); } catch (e) { doc.save(`Konferensi_${siswa}.pdf`); }
@@ -8778,7 +8778,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 				
 				doc.setFont(SUPERAPP_FONT, "normal"); 
 				doc.text(`NIP. .........................`, 40, finalY + 5, { align: 'center' });
-				doc.text(`NIP. ${currentUser.nip || '-'}`, pageWidth - 40, finalY + 5, { align: 'center' });
+				doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, pageWidth - 40, finalY + 5, { align: 'center' });
 
 				Swal.close();
 				closeModalLaporanKelas();
@@ -9009,7 +9009,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			doc.text("PAS FOTO", 30, fotoY + 18, { align: 'center' });
 			doc.text("3 X 4", 30, fotoY + 23, { align: 'center' });
 
-			// 2. Biodata Siswa (Di sebelah kanan foto)
+			// 2. Ruang Data Sekolah (Di sebelah kanan foto)
 			const startXBiodata = 50; 
 			let bioY = fotoY + 2; // Memberi sedikit jarak dari atas kotak foto
 			doc.setFontSize(11); 
@@ -9099,7 +9099,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			doc.text(currentUser.nama, pageWidth - 50, finalY, { align: 'center' });
 			
 			doc.setFont(SUPERAPP_FONT, "normal"); 
-			doc.text(`NIP. ${currentUser.nip || '-'}`, pageWidth - 50, finalY + 5, { align: 'center' });
+			doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, pageWidth - 50, finalY + 5, { align: 'center' });
 
 			// ==========================================
 			// 4. OUTPUT DOKUMEN (SAMA PERSIS DENGAN JURNAL)
@@ -9821,7 +9821,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			doc.text(currentUser.nama, pageWidth - 50, finalY, { align: 'center' });
 			
 			doc.setFont(SUPERAPP_FONT, "normal"); 
-			doc.text(`NIP. ${currentUser.nip || '-'}`, pageWidth - 50, finalY + 5, { align: 'center' });
+			doc.text(`${SUPERAPP_NOID(currentUser.status_id, currentUser.nip || '-')}`, pageWidth - 50, finalY + 5, { align: 'center' });
 
 			Swal.close();
 			closeModalSiswaAsuh();

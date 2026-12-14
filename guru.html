@@ -109,7 +109,7 @@
     </div>
     <nav id="nav" class="nav"></nav>
     <div class="side-foot">
-      <button class="nav-item" id="btn-pw"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg></span><span>Ganti password</span></button>
+      <button class="nav-item" id="btn-guru" data-slug="guru-bk"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></svg></span><span>Guru BK<br><small>Profil saya &amp; rekan</small></span></button>
       <button class="nav-item danger" id="btn-logout"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/></svg></span><span>Keluar</span></button>
     </div>
   </aside>
@@ -128,29 +128,12 @@
     <div id="offline" class="offline" hidden>Anda sedang offline — sebagian aplikasi memerlukan internet.</div>
 
     <section id="home" class="home" tabindex="-1"></section>
+    <section id="guru" class="home" tabindex="-1" hidden><div id="guru-isi"></div></section>
     <div id="frames" class="frames" hidden>
       <div id="frame-loader" class="frame-loader" hidden><div class="spinner"></div><p>Membuka aplikasi…</p></div>
     </div>
     <footer class="app-foot">SOBAT BK SUPER APP - Developer Muhammad Hasratul - <span class="yr"></span></footer>
   </div>
-</div>
-
-<!-- ================= MODAL GANTI PASSWORD ================= -->
-<div id="pw-modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="pw-title">
-  <form class="modal-card" id="pw-form" novalidate>
-    <h2 id="pw-title">Ganti password</h2>
-    <label for="pw-old">Password lama</label>
-    <input id="pw-old" type="password" autocomplete="current-password" required>
-    <label for="pw-new">Password baru <small>(min. 6 karakter)</small></label>
-    <input id="pw-new" type="password" autocomplete="new-password" required>
-    <label for="pw-new2">Ulangi password baru</label>
-    <input id="pw-new2" type="password" autocomplete="new-password" required>
-    <p id="pw-msg" class="msg" role="alert" hidden></p>
-    <div class="modal-actions">
-      <button type="button" class="btn ghost" id="pw-cancel">Batal</button>
-      <button type="submit" class="btn primary" id="pw-save">Simpan</button>
-    </div>
-  </form>
 </div>
 
 <script src="shared/config.js"></script>

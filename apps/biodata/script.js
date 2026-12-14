@@ -1358,7 +1358,7 @@ function kopBiodata(doc, conf) {
             document.getElementById('cfgKepsekNama').value = conf.KEPSEK_NAMA || '';
             document.getElementById('cfgKepsekStatusId').value = conf.KEPSEK_STATUS_ID || 'NIP';
             document.getElementById('cfgKepsekIdNumber').value = conf.KEPSEK_ID_NUMBER || '';
-            document.getElementById('cfgKepsekJabatan').value = conf.KEPSEK_JABATAN || '';
+            isiJabatanKepsek(conf.KEPSEK_JABATAN || conf.JENIS_KEPALA || 'Kepala Sekolah');
             document.getElementById('cfgKepsekPangkat').value = conf.KEPSEK_PANGKAT || '';
             document.getElementById('cfgKepsekGolongan').value = conf.KEPSEK_GOLONGAN || '';
             document.getElementById('cfgKepsekKelamin').value = conf.KEPSEK_KELAMIN || 'Laki-laki';
@@ -1559,13 +1559,35 @@ async function submitPengaturanSekolah() {
             }
         }
 
+        function toggleJabatanLain() {
+            const lain = document.getElementById('cfgKepsekJabatan').value === 'LAINNYA';
+            document.getElementById('cfgKepsekJabatanLain').classList.toggle('d-none', !lain);
+        }
+
+        function isiJabatanKepsek(nilai) {
+            const sel = document.getElementById('cfgKepsekJabatan');
+            const ada = Array.from(sel.options).some(o => o.value === nilai && o.value !== 'LAINNYA');
+            sel.value = ada ? nilai : 'LAINNYA';
+            document.getElementById('cfgKepsekJabatanLain').value = ada ? '' : nilai;
+            toggleJabatanLain();
+        }
+
+        function bacaJabatanKepsek() {
+            const v = document.getElementById('cfgKepsekJabatan').value;
+            return v === 'LAINNYA' ? document.getElementById('cfgKepsekJabatanLain').value.trim() : v;
+        }
+
         async function submitPengaturanKepsek() {
+            if (!bacaJabatanKepsek()) {
+                Swal.fire('Jabatan kosong', 'Ketik jabatan penanda tangan terlebih dahulu.', 'warning');
+                return;
+            }
             const data = {
                 JENIS_KEPALA: document.getElementById('cfgJenisKepala').value,
                 KEPSEK_NAMA: document.getElementById('cfgKepsekNama').value.trim(),
                 KEPSEK_STATUS_ID: document.getElementById('cfgKepsekStatusId').value,
                 KEPSEK_ID_NUMBER: document.getElementById('cfgKepsekIdNumber').value.trim(),
-                KEPSEK_JABATAN: document.getElementById('cfgKepsekJabatan').value.trim(),
+                KEPSEK_JABATAN: bacaJabatanKepsek(),
                 KEPSEK_PANGKAT: document.getElementById('cfgKepsekPangkat').value.trim(),
                 KEPSEK_GOLONGAN: document.getElementById('cfgKepsekGolongan').value.trim(),
                 KEPSEK_KELAMIN: document.getElementById('cfgKepsekKelamin').value,
@@ -1600,6 +1622,7 @@ async function submitPengaturanSekolah() {
                 mapel: document.getElementById('cfgBkMapel').value.trim(),
                 kelamin: document.getElementById('cfgBkKelamin').value,
             };
+            if (profilGuruDimuat) data.profil = Object.fromEntries(PROFIL_GURU.map(([k]) => [k, document.getElementById('pg_' + k).value.trim()]));
             if (passwordBaru) data.password = passwordBaru; // username TIDAK PERNAH dikirim/diubah dari form ini
             const res = await postData('update_guru_profile', { username: currentUser.username, data });
             if (res && res.status === 'success') {
@@ -2075,3 +2098,53 @@ async function submitPengaturanSekolah() {
 				sidebarElement.classList.remove('show');
 			}
 		});
+// Profil tambahan Guru BK (dipakai Portal Layanan & Super App)
+const PROFIL_GURU = [['tempat_lahir','Tempat Lahir'],['tanggal_lahir','Tanggal Lahir','date'],['agama','Agama'],['alamat_lengkap','Alamat'],['no_wa','No. WA'],['email','Email','email'],['pendidikan_terakhir','Pendidikan Terakhir']];
+let profilGuruDimuat = false;
+document.getElementById('pills-pengaturan-tab').addEventListener('click', async () => {
+    profilGuruDimuat = false;
+    if (!document.getElementById('pg_agama')) document.getElementById('cfgBkMapel').closest('.row').insertAdjacentHTML('beforeend',
+        PROFIL_GURU.map(([k, l, t]) => `<div class="col-md-6"><label class="form-label small fw-bold text-muted">${l}</label><input type="${t || 'text'}" class="form-control bg-light" id="pg_${k}"></div>`).join(''));
+    if (!document.getElementById('pg_foto')) document.getElementById('cfgBkMapel').closest('.row').insertAdjacentHTML('beforeend',
+        `<div class="col-12"><label class="form-label small fw-bold text-muted">Foto Profil (otomatis dikecilkan, langsung tersimpan)</label><div class="d-flex align-items-center gap-3"><img id="pg_pratinjau" alt="" class="rounded-circle d-none" style="width:64px;height:64px;object-fit:cover"><input type="file" accept="image/*" class="form-control bg-light" id="pg_foto" onchange="unggahFotoGuru(this)"></div></div>`);
+    tampilFotoGuru('');
+    PROFIL_GURU.forEach(([k]) => document.getElementById('pg_' + k).value = '');
+    const res = await postData('get_profil_guru', { username: currentUser.username });
+    if (!res || res.status !== 'success') return;
+    PROFIL_GURU.forEach(([k]) => document.getElementById('pg_' + k).value = res.data[k] || '');
+    tampilFotoGuru(res.data.url_foto_profil);
+    profilGuruDimuat = true;
+});
+
+function tampilFotoGuru(url) {
+    const img = document.getElementById('pg_pratinjau');
+    const m = /drive\.google/.test(url || '') && url.match(/[-\w]{25,}/);
+    img.src = m ? 'https://drive.google.com/thumbnail?sz=w200&id=' + m[0] : url || '';
+    img.classList.toggle('d-none', !url);
+}
+// Potong persegi lalu turunkan kualitas/ukuran sampai di bawah 50 KB
+async function kompresFoto(file) {
+    const gbr = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const sisi = Math.min(gbr.width, gbr.height), c = document.createElement('canvas'), x = c.getContext('2d');
+    for (let ukuran = Math.min(600, sisi); ; ukuran = Math.round(ukuran * 0.8)) {
+        c.width = c.height = ukuran;
+        x.fillStyle = '#fff'; x.fillRect(0, 0, ukuran, ukuran);
+        x.drawImage(gbr, (gbr.width - sisi) / 2, (gbr.height - sisi) / 2, sisi, sisi, 0, 0, ukuran, ukuran);
+        for (const q of [0.85, 0.7, 0.55]) {
+            const hasil = c.toDataURL('image/jpeg', q);
+            if ((hasil.length - 23) * 0.75 < 50000) return hasil;
+        }
+    }
+}
+async function unggahFotoGuru(input) {
+    if (!input.files[0]) return;
+    try {
+        const foto = await kompresFoto(input.files[0]);
+        const res = await postData('upload_foto_guru', { username: currentUser.username, foto });
+        if (res && res.status === 'success') { tampilFotoGuru(res.url); Toast.fire({ icon: 'success', title: 'Foto tersimpan' }); }
+        else if (res) Swal.fire('Gagal Mengunggah', res.message || 'Terjadi kesalahan', 'error');
+    } catch (e) {
+        Swal.fire('Foto tidak bisa dibaca', 'Gunakan foto berformat JPG atau PNG.', 'error');
+    }
+    input.value = '';
+}

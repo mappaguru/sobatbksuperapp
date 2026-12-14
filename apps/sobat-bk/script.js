@@ -1446,10 +1446,7 @@
 									<h3 class="text-2xl md:text-3xl font-extrabold text-slate-900 leading-tight">${myData.nama_lengkap}</h3>
 									<p class="text-blue-600 font-bold text-sm mt-1">${myData.pendidikan_terakhir}</p>
 								</div>
-								<button onclick="showFormModal('edit', '${rowId}')" 
-									class="shrink-0 bg-gradient-to-r from-amber-500 to-amber-400 text-white px-6 py-3 rounded-2xl font-bold shadow-lg shadow-amber-500/30 hover:shadow-amber-500/50 hover:-translate-y-0.5 transition flex items-center gap-2">
-									<i class="ph-bold ph-pencil-simple"></i> Edit Profil
-								</button>
+								<p class="shrink-0 text-xs font-bold text-slate-500">Ubah data di Ruang Data Sekolah</p>
 							</div>
 
 							<div class="grid grid-cols-3 gap-4 p-5 bg-gradient-to-r from-blue-950 to-blue-800 rounded-2xl text-center mb-2">

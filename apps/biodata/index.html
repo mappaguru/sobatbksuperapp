@@ -114,7 +114,7 @@
 							<i class="fas fa-home me-2"></i> Beranda
 						</button>
 						<button class="nav-link" id="pills-data-tab" data-bs-toggle="pill" data-bs-target="#pills-data" type="button" role="tab">
-							<i class="fas fa-users me-2"></i> Biodata Siswa <span class="badge bg-danger ms-1 badge-inline" id="badgeBelumLengkap" style="display:none;">0</span>
+							<i class="fas fa-users me-2"></i> Ruang Data Sekolah <span class="badge bg-danger ms-1 badge-inline" id="badgeBelumLengkap" style="display:none;">0</span>
 						</button>
 						<button class="nav-link admin-only" id="pills-req-tab" data-bs-toggle="pill" data-bs-target="#pills-req" type="button" role="tab" onclick="loadRequests()">
 							<i class="fas fa-clipboard-check me-2"></i> Validasi Data <span class="badge bg-danger ms-2" id="badgeReq" style="display:none;">0</span>
@@ -636,10 +636,10 @@
                                         </div>
                                         <div class="row g-3">
                                             <div class="col-md-7">
-                                                <label class="form-label small fw-bold text-muted">Jabatan (Sekolah/Madrasah)</label>
+                                                <label class="form-label small fw-bold text-muted">Jenis Satuan (untuk kalimat di isi dokumen)</label>
                                                 <select class="form-select bg-light" id="cfgJenisKepala">
-                                                    <option value="Kepala Sekolah">Kepala Sekolah</option>
-                                                    <option value="Kepala Madrasah">Kepala Madrasah</option>
+                                                    <option value="Kepala Sekolah">Sekolah</option>
+                                                    <option value="Kepala Madrasah">Madrasah</option>
                                                 </select>
                                             </div>
                                             <div class="col-md-5">
@@ -657,6 +657,7 @@
                                                 <label class="form-label small fw-bold text-muted">Status Identitas</label>
                                                 <select class="form-select bg-light" id="cfgKepsekStatusId">
                                                     <option value="NIP">NIP</option>
+                                                    <option value="NI PPPK">NI PPPK</option>
                                                     <option value="NUPTK">NUPTK</option>
                                                     <option value="NIY">NIY</option>
                                                 </select>
@@ -666,8 +667,17 @@
                                                 <input type="text" class="form-control bg-light" id="cfgKepsekIdNumber" placeholder="Nomor sesuai status di atas">
                                             </div>
                                             <div class="col-12">
-                                                <label class="form-label small fw-bold text-muted">Jabatan Tercetak (opsional, boleh beda redaksi)</label>
-                                                <input type="text" class="form-control bg-light" id="cfgKepsekJabatan" placeholder="mis. Kepala Sekolah / Plt. Kepala Sekolah">
+                                                <label class="form-label small fw-bold text-muted">Jabatan Penanda Tangan</label>
+                                                <select class="form-select bg-light" id="cfgKepsekJabatan" onchange="toggleJabatanLain()">
+                                                    <option value="Kepala Sekolah">Kepala Sekolah</option>
+                                                    <option value="Plt. Kepala Sekolah">Plt. Kepala Sekolah</option>
+                                                    <option value="Kepala Madrasah">Kepala Madrasah</option>
+                                                    <option value="Plt. Kepala Madrasah">Plt. Kepala Madrasah</option>
+                                                    <option value="Kepala Yayasan">Kepala Yayasan</option>
+                                                    <option value="Plt. Kepala Yayasan">Plt. Kepala Yayasan</option>
+                                                    <option value="LAINNYA">Lainnya (ketik sendiri)</option>
+                                                </select>
+                                                <input type="text" class="form-control bg-light mt-2 d-none" id="cfgKepsekJabatanLain" placeholder="mis. Plh. Kepala Sekolah">
                                             </div>
                                             <div class="col-md-6">
                                                 <label class="form-label small fw-bold text-muted">Pangkat</label>
@@ -696,6 +706,7 @@
                                                 <label class="form-label small fw-bold text-muted">Status Identitas</label>
                                                 <select class="form-select bg-light" id="cfgBkStatusId">
                                                     <option value="NIP">NIP</option>
+                                                    <option value="NI PPPK">NI PPPK</option>
                                                     <option value="NUPTK">NUPTK</option>
                                                     <option value="NIY">NIY</option>
                                                 </select>
@@ -984,6 +995,7 @@
                                 <label class="form-label small fw-bold text-muted">Status Identitas</label>
                                 <select class="form-select bg-light" id="teacherStatusId">
                                     <option value="NIP">NIP</option>
+                                    <option value="NI PPPK">NI PPPK</option>
                                     <option value="NUPTK">NUPTK</option>
                                     <option value="NIY">NIY</option>
                                 </select>
@@ -1089,6 +1101,7 @@
                                 <label class="form-label small fw-bold text-muted">Status Identitas</label>
                                 <select class="form-select bg-light" id="bkStatusId">
                                     <option value="NIP">NIP</option>
+                                    <option value="NI PPPK">NI PPPK</option>
                                     <option value="NUPTK">NUPTK</option>
                                     <option value="NIY">NIY</option>
                                 </select>

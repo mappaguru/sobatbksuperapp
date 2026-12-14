@@ -710,17 +710,17 @@
                     doc.setFontSize(11);
                     doc.setFont(SUPERAPP_FONT, "normal");
                     doc.text("Mengetahui,", 30, finalY);
-                    doc.text("Kepala Sekolah,", 30, finalY + 5);
+                    doc.text(SUPERAPP_JABATAN() + ",", 30, finalY + 5);
                     
                     let kepsekName = (globalSekolah && globalSekolah["Nama Kepsek"]) ? globalSekolah["Nama Kepsek"] : "Nama Kepala Sekolah";
                     let kepsekNIP = (globalSekolah && globalSekolah["NIP"]) ? globalSekolah["NIP"] : "-";
                     doc.setFont(SUPERAPP_FONT, "bold"); doc.text(kepsekName, 30, finalY + 25);
-                    doc.setFont(SUPERAPP_FONT, "normal"); doc.text("NIP. " + kepsekNIP, 30, finalY + 30);
+                    doc.setFont(SUPERAPP_FONT, "normal"); doc.text(SUPERAPP_KEPSEK(kepsekNIP), 30, finalY + 30);
 
                     doc.text(kota + ", " + tgl, 120, finalY);
                     doc.text("Guru Bimbingan dan Konseling,", 120, finalY + 5);
                     doc.setFont(SUPERAPP_FONT, "bold"); doc.text(currentAdminName, 120, finalY + 25);
-                    doc.setFont(SUPERAPP_FONT, "normal"); doc.text("NIP. " + currentAdminNIP, 120, finalY + 30);
+                    doc.setFont(SUPERAPP_FONT, "normal"); doc.text(SUPERAPP_SAYA(currentAdminNIP), 120, finalY + 30);
 
                     // --- 6. TAMPILKAN DI TAB BARU (LANGSUNG BISA PRINT / UNDUH) ---
                     const pdfBlob = doc.output('blob');
@@ -1241,16 +1241,16 @@
                 let tgl = new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
 
                 doc.setFontSize(10); doc.setFont(SUPERAPP_FONT, "normal");
-                doc.text("Mengetahui,", 30, y); doc.text("Kepala Sekolah,", 30, y + 5);
+                doc.text("Mengetahui,", 30, y); doc.text(SUPERAPP_JABATAN() + ",", 30, y + 5);
                 
                 let kepsekName = (globalSekolah && globalSekolah["Nama Kepsek"]) ? globalSekolah["Nama Kepsek"] : "Nama Kepala Sekolah";
                 let kepsekNIP = (globalSekolah && globalSekolah["NIP"]) ? globalSekolah["NIP"] : "-";
                 doc.setFont(SUPERAPP_FONT, "bold"); doc.text(kepsekName, 30, y + 22);
-                doc.setFont(SUPERAPP_FONT, "normal"); doc.text("NIP. " + kepsekNIP, 30, y + 27);
+                doc.setFont(SUPERAPP_FONT, "normal"); doc.text(SUPERAPP_KEPSEK(kepsekNIP), 30, y + 27);
 
                 doc.text(kota + ", " + tgl, 120, y); doc.text("Guru Bimbingan dan Konseling,", 120, y + 5);
                 doc.setFont(SUPERAPP_FONT, "bold"); doc.text(currentAdminName, 120, y + 22);
-                doc.setFont(SUPERAPP_FONT, "normal"); doc.text("NIP. " + currentAdminNIP, 120, y + 27);
+                doc.setFont(SUPERAPP_FONT, "normal"); doc.text(SUPERAPP_SAYA(currentAdminNIP), 120, y + 27);
 
                 const pdfBlob = doc.output('blob');
                 const blobUrl = URL.createObjectURL(pdfBlob);
@@ -1978,15 +1978,15 @@
             if(y > 260) { doc.addPage(); y = 20; }
 
             doc.setFontSize(10); doc.setFont(SUPERAPP_FONT, "normal"); doc.setTextColor(0,0,0);
-            doc.text("Mengetahui,", 30, y); doc.text("Kepala Sekolah,", 30, y + 5);
+            doc.text("Mengetahui,", 30, y); doc.text(SUPERAPP_JABATAN() + ",", 30, y + 5);
             let kepsekName = (globalSekolah && globalSekolah["Nama Kepsek"]) ? globalSekolah["Nama Kepsek"] : "Nama Kepala Sekolah";
             let kepsekNIP = (globalSekolah && globalSekolah["NIP"]) ? globalSekolah["NIP"] : "-";
             doc.setFont(SUPERAPP_FONT, "bold"); doc.text(kepsekName, 30, y + 22);
-            doc.setFont(SUPERAPP_FONT, "normal"); doc.text("NIP. " + kepsekNIP, 30, y + 27);
+            doc.setFont(SUPERAPP_FONT, "normal"); doc.text(SUPERAPP_KEPSEK(kepsekNIP), 30, y + 27);
 
             doc.text(kota + ", " + tgl, 120, y); doc.text("Guru Bimbingan dan Konseling,", 120, y + 5);
             doc.setFont(SUPERAPP_FONT, "bold"); doc.text(currentAdminName, 120, y + 22);
-            doc.setFont(SUPERAPP_FONT, "normal"); doc.text("NIP. " + currentAdminNIP, 120, y + 27);
+            doc.setFont(SUPERAPP_FONT, "normal"); doc.text(SUPERAPP_SAYA(currentAdminNIP), 120, y + 27);
 
             return y + 35;
         }
@@ -2016,7 +2016,7 @@
             doc.rect(15, y, 180, 16);
             doc.setFont(SUPERAPP_FONT, "bold"); doc.setFontSize(9); doc.setTextColor(0, 0, 0);
             doc.text("Nama Guru BK", 18, y + 5.5); doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`: ${id.nama}`, 50, y + 5.5);
-            doc.setFont(SUPERAPP_FONT, "bold"); doc.text("NIP", 18, y + 11.5); doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`: ${id.nip}`, 50, y + 11.5);
+            doc.setFont(SUPERAPP_FONT, "bold"); doc.text(SUPERAPP_STATUS_SAYA(id.nip), 18, y + 11.5); doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`: ${id.nip}`, 50, y + 11.5);
             doc.setFont(SUPERAPP_FONT, "bold"); doc.text("Jenis Kelamin", 110, y + 5.5); doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`: ${id.kelamin}`, 145, y + 5.5);
             doc.setFont(SUPERAPP_FONT, "bold"); doc.text("Total Kelas Asuh", 110, y + 11.5); doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`: ${id.totalKelasAsuh} kelas`, 145, y + 11.5);
             return y + 22;

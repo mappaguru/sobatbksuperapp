@@ -1,7 +1,7 @@
 // Sakelar aplikasi SUPERAPP untuk menu Portal publik (disimpan di tabel Portal yang sudah ada).
 (function () {
   const APPS = [ // slug, nama kartu, deskripsi, ikon awal
-    ['biodata','Isi Biodata Siswa','Lengkapi data diri siswa','📝'],
+    ['biodata','Isi Data Diri Siswa','Lengkapi data diri siswa','📝'],
     ['aum','Angket Masalah (AUM)','Ungkapkan masalah yang dialami','🧭'],
     ['persona','Tes Persona','Kenali diri dan minatmu','🧠'],
     ['aksara','AKSARA','Layanan AKSARA untuk siswa','📚'],

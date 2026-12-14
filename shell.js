@@ -8,7 +8,7 @@
   var CHILD_SESSION_KEYS = ["bk_user", "personaedu_session", "sipedas_sesi"];
 
   var APPS = [
-    { slug: "biodata",   group: "Data Induk",              name: "Ruang Data",     sub: "Biodata Siswa",
+    { slug: "biodata",   group: "Data Induk",              name: "Ruang Data Sekolah", sub: "SOBAT BK",
       desc: "Satu ruang terpadu untuk data siswa, layanan, dan administrasi Bimbingan & Konseling.", c: ["#2563eb", "#1e3a8a"] },
     { slug: "siap-bk",   group: "Layanan BK",              name: "SIAP BK",        sub: "Administrasi & Pelayanan BK",
       desc: "Sistem Informasi Administrasi & Pelayanan BK untuk pencatatan layanan sehari-hari.", c: ["#0ea5e9", "#0369a1"] },
@@ -329,6 +329,8 @@
     var m = /^#\/([a-z0-9-]+)/.exec(location.hash || "");
     var slug = m ? m[1] : "";
     var app = APPS.filter(function (a) { return a.slug === slug; })[0];
+    if (slug === "guru-bk") return openGuru();
+    $("guru").hidden = true;
     if (app) openApp(app); else goHome();
   }
   function setActive(slug) {
@@ -369,7 +371,7 @@
   function logout(notice) {
     var tok = session && session.token;
     if (tok) { api({ action: "logout", token: tok }).catch(function () {}); }
-    session = null; clearSession(); clearChildSessions();
+    session = null; guru = null; $("guru-isi").textContent = ""; $("guru").hidden = true; clearSession(); clearChildSessions();
     try { sessionStorage.removeItem(CACHE_RINGKASAN); sessionStorage.removeItem("superapp_statistik"); } catch (e) {}
     Object.keys(frames).forEach(function (k) { frames[k].remove(); }); frames = {};
     currentSlug = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search);
@@ -413,34 +415,71 @@
   $("scrim").addEventListener("click", closeMenu);
   $("kode-ganti").addEventListener("click", kodeBaru);
   $("btn-reload").addEventListener("click", function () {
+    if (currentSlug === "guru-bk") return muatGuru(true);
     var f = frames[currentSlug]; if (!f) return;
     $("frame-loader").hidden = false;
     try { f.contentWindow.location.reload(); } catch (e) { f.src = f.src; }
   });
   window.addEventListener("hashchange", route);
 
-  // ---- ganti password
-  function openPw() { closeMenu(); $("pw-form").reset(); setMsg($("pw-msg"), ""); $("pw-modal").hidden = false; $("pw-old").focus(); }
-  function closePw() { $("pw-modal").hidden = true; }
-  $("btn-pw").addEventListener("click", openPw);
-  $("pw-cancel").addEventListener("click", closePw);
-  $("pw-modal").addEventListener("click", function (e) { if (e.target === this) closePw(); });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") { closePw(); closeMenu(); } });
-  $("pw-form").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var o = $("pw-old").value, n = $("pw-new").value, n2 = $("pw-new2").value;
-    if (!o || !n) return setMsg($("pw-msg"), "Semua kolom wajib diisi.");
-    if (n.length < 6) return setMsg($("pw-msg"), "Password baru minimal 6 karakter.");
-    if (n !== n2) return setMsg($("pw-msg"), "Konfirmasi password baru tidak sama.");
-    var b = $("pw-save"); b.disabled = true;
-    api({ action: "ganti_password", username: session.user.username, token: session.token, password_lama: o, password_baru: n })
+  // ---- daftar Guru BK (diambil hanya saat dibuka, lalu disimpan di memori)
+  var guru = null, guruToken = "";
+  function esc(v) { return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }); }
+  function foto(g) {
+    var u = String(g.foto || ""), m = u.indexOf("drive.google") > -1 && u.match(/[-\w]{25,}/);
+    if (m) u = "https://drive.google.com/thumbnail?sz=w200&id=" + m[0];
+    return '<span class="guru-foto">' + esc(String(g.nama || "?").charAt(0)) +
+      (/^https?:/.test(u) ? '<img src="' + esc(u) + '" alt="" loading="lazy" onerror="this.remove()">' : "") + "</span>";
+  }
+  function kartuGuru(g) {
+    return '<button type="button" class="gk' + (g.saya ? " saya" : "") + '" data-i="' + guru.indexOf(g) + '">' + foto(g) +
+      "<span><b>" + esc(g.nama) + "</b><small>" + esc(g.status_id + " " + (g.nip || "-")) + "</small>" + (g.saya ? "<em>Profil Anda</em>" : "") + '</span><i aria-hidden="true">›</i></button>';
+  }
+  function daftarGuru() {
+    var urut = guru.filter(function (g) { return g.saya; }).concat(guru.filter(function (g) { return !g.saya; }));
+    $("guru-isi").innerHTML = '<div class="g-kepala"><h2>Tim Guru BK</h2><p>' + guru.length + " guru. Pilih nama untuk melihat data lengkap.</p></div>" +
+      '<div class="g-grid">' + urut.map(kartuGuru).join("") + "</div>";
+  }
+  function detailGuru(g) {
+    var wa = String(g.wa || "").replace(/\D/g, "").replace(/^0/, "62");
+    var tgl = /^(\d{4})-(\d\d)-(\d\d)$/.exec(g.tanggal_lahir || "");
+    var bagian = function (judul, isi) {
+      return "<section><h3>" + judul + "</h3><dl>" + isi.map(function (x) { return "<div><dt>" + esc(x[0]) + "</dt><dd>" + esc(x[1] || "-") + "</dd></div>"; }).join("") + "</dl></section>";
+    };
+    $("guru-isi").innerHTML = '<button type="button" class="btn ghost g-balik" data-i="-1">‹ Semua guru</button><article class="g-detail"><header>' + foto(g) +
+      "<h2>" + esc(g.nama) + "</h2><p>Guru Bimbingan dan Konseling</p><div>" +
+      (wa ? '<a target="_blank" rel="noopener" href="https://wa.me/' + wa + '">Chat WhatsApp</a>' : "") +
+      (g.email ? '<a href="mailto:' + esc(g.email) + '">Kirim email</a>' : "") + '</div></header><div class="g-data">' +
+      bagian("Kepegawaian", [[g.status_id, g.nip], ["Pendidikan terakhir", g.pendidikan]]) +
+      bagian("Data pribadi", [["Jenis kelamin", g.kelamin], ["Tempat lahir", g.tempat_lahir], ["Tanggal lahir", tgl ? tgl[3] + "-" + tgl[2] + "-" + tgl[1] : g.tanggal_lahir], ["Agama", g.agama]]) +
+      bagian("Kontak", [["No. WA", g.wa], ["Email", g.email], ["Alamat", g.alamat]]) + "</div></article>";
+    $("guru").scrollTop = 0;
+  }
+  function muatGuru(paksa) {
+    if (!paksa && guru && guruToken === session.token) return daftarGuru();
+    var token = session.token;
+    $("guru-isi").innerHTML = "<p>Memuat…</p>";
+    api({ action: "guru_bk", username: session.user.username, token: token })
       .then(function (r) {
-        if (r.status === "success") { setMsg($("pw-msg"), r.message || "Password berhasil diganti.", true); setTimeout(closePw, 1200); }
-        else setMsg($("pw-msg"), r.message || "Gagal mengganti password.");
+        if (!session || session.token !== token) return;
+        if (r.status !== "success") { $("guru-isi").innerHTML = "<p>" + esc(r.message || "Gagal memuat data.") + "</p>"; return; }
+        guru = r.data; guruToken = token; daftarGuru();
       })
-      .catch(function () { setMsg($("pw-msg"), "Tidak dapat terhubung ke server."); })
-      .finally(function () { b.disabled = false; });
+      .catch(function () { $("guru-isi").innerHTML = "<p>Tidak dapat terhubung ke server. Tekan tombol muat ulang di atas.</p>"; });
+  }
+  function openGuru() {
+    currentSlug = "guru-bk"; setActive(currentSlug);
+    $("home").hidden = true; $("frames").hidden = true; $("guru").hidden = false;
+    $("crumb-title").textContent = "Guru BK"; document.title = "Guru BK — SOBAT BK";
+    $("btn-reload").hidden = false; $("btn-newtab").hidden = true;
+    muatGuru();
+  }
+  $("btn-guru").addEventListener("click", function () { go("guru-bk"); closeMenu(); });
+  $("guru-isi").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-i]"); if (!b) return;
+    if (b.dataset.i < 0) daftarGuru(); else detailGuru(guru[b.dataset.i]);
   });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") closeMenu(); });
 
   // ---- offline & kedaluwarsa sesi
   function netState() { $("offline").hidden = navigator.onLine; }

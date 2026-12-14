@@ -11,10 +11,10 @@
     // ---------------------------------------------------------
     // HELPER: pecah Alamat Sekolah jadi 2 baris di kop surat
     // Prioritas:
-    //  1) Kalau di data sumber (Biodata Siswa) alamatnya memang
+    //  1) Kalau di data sumber (Ruang Data Sekolah) alamatnya memang
     //     sudah 2 baris asli (ada karakter baris baru / Enter),
     //     baris itu dipakai apa adanya -- supaya PersonaEdu SAMA
-    //     PERSIS dengan yang diketik admin di Biodata Siswa.
+    //     PERSIS dengan yang diketik admin di Ruang Data Sekolah.
     //  2) Kalau alamat cuma 1 baris polos (tidak ada Enter sama
     //     sekali), tetap 1 baris. Turun ke bawah hanya terjadi
     //     otomatis bila memang tidak muat di antara dua logo.
@@ -734,6 +734,22 @@
     // ==========================================
     // MESIN CETAK PDF (VERSI MASTERPIECE - FONT: lihat shared/cetak.css)
     // ==========================================
+    // Waktu tes disimpan format Indonesia "14/12/2026, 10.30.00" yang tidak bisa dibaca new Date().
+    function bacaWaktuTes(str) {
+      if (!str) return null;
+      const m = String(str).match(/^\s*(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      const d = m ? new Date(+m[3], +m[2] - 1, +m[1]) : new Date(str);
+      return isNaN(d.getTime()) ? null : d;
+    }
+
+    // Tanggal tanda tangan pilihan Guru BK; string kosong = otomatis.
+    function tanggalTtdPilihan() {
+      const v = (document.getElementById('guru-tgl-ttd') || {}).value;
+      if (!v) return '';
+      const [y, b, h] = v.split('-').map(Number);
+      return new Date(y, b - 1, h).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
     async function triggerPrint(role, targetMode) {
       proAlert.fire({ title: 'Menyusun Dokumen...', text: 'Mengekstrak deskripsi dan saran dari database.', allowOutsideClick: false, didOpen: () => { Swal.showLoading() } });
       
@@ -798,14 +814,15 @@
 
         // Format Tanggal Indonesia
         const formatHariTanggal = (tglStr) => {
-          let d = new Date(tglStr); if(isNaN(d.getTime())) d = new Date();
+          const d = bacaWaktuTes(tglStr);
+          if (!d) return '.....................................';
           const hari = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'][d.getDay()];
           const bulan = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][d.getMonth()];
           return `${hari}, ${d.getDate()} ${bulan} ${d.getFullYear()}`;
         };
 
         // Fungsi Cerdas Pembuat Kotak Tes
-        const buildTesBox = (idTes, judul, labels, scores, dominanVal, durasiTesIni) => {
+        const buildTesBox = (idTes, judul, labels, scores, dominanVal, durasiTesIni, tanggalTesIni) => {
           let maxVal = Math.max(...scores), minVal = Math.min(...scores);
           let domLabels = labels.filter((_, i) => scores[i] == maxVal).join(', ');
           let lowLabels = labels.filter((_, i) => scores[i] == minVal).join(', ');
@@ -817,12 +834,13 @@
           let saran = inter[3] ? inter[3] : "Saran belum tersedia.";
 
           // Durasi ditampilkan di header kotak hanya saat mode cetak semua tes
+          let tanggalHTML = tanggalTesIni ? ` <span style="font-weight: normal;">| Tanggal: ${tanggalTesIni.split(', ')[1] || tanggalTesIni}</span>` : '';
           let durasiHTML = durasiTesIni ? ` <span style="font-weight: normal;">| Durasi: ${durasiTesIni}</span>` : '';
 
           return `
           <div style="border: 1px solid black; padding: 10px; margin-bottom: 12px; page-break-inside: avoid; font-size: 12px; border-radius: 5px;">
             <div style="background: #f0f0f0; padding: 5px 10px; font-weight: bold; border-bottom: 1px solid black; margin: -10px -10px 10px -10px; font-size: 13px;">
-              ${judul} - Status: ${dominanVal}${durasiHTML}
+              ${judul} - Status: ${dominanVal}${tanggalHTML}${durasiHTML}
             </div>
             <div style="margin-bottom: 8px; font-size: 11px; line-height: 1.5;">
               <b>Semua Data:</b> ${detailScores}
@@ -850,7 +868,7 @@
           if (printType !== 'all') riwayatSiswa = riwayatSiswa.filter(r => r[7] == printType);
           
           let barisTerakhir = riwayatSiswa.length > 0 ? riwayatSiswa[riwayatSiswa.length - 1] : ["", "", "", "", "", "", "", "", "Belum Ada", ""];
-          let tglTesLengkap = barisTerakhir[0] ? formatHariTanggal(barisTerakhir[0]) : formatHariTanggal(new Date());
+          let tglTesLengkap = formatHariTanggal(barisTerakhir[0]);
           // Durasi di tabel biodata atas hanya relevan saat cetak 1 tes spesifik.
           // Saat cetak semua tes, durasi dipindahkan ke masing-masing kotak hasil tes di bawah.
           let durasiTes = barisTerakhir[8] ? barisTerakhir[8] : "-";
@@ -862,14 +880,33 @@
             return barisTesIni && barisTesIni[8] ? barisTesIni[8] : "-";
           };
 
+          // Tanggal per tes (percobaan terakhir) untuk kotak hasil, dipakai saat printType === 'all'
+          const getTanggalPerTes = (idTesSpesifik) => {
+            const baris = riwayatSiswa.filter(r => r[7] == idTesSpesifik).pop();
+            return formatHariTanggal(baris ? baris[0] : '');
+          };
+
+          // Cetak semua tes dengan tanggal berbeda: tampilkan rentang "Periode Tes"
+          let labelTanggal = 'Hari, Tanggal', isiTanggal = tglTesLengkap;
+          if (printType === 'all') {
+            const terakhirPerTes = {};
+            riwayatSiswa.forEach(r => { terakhirPerTes[r[7]] = r[0]; });
+            const urut = Object.values(terakhirPerTes).map(bacaWaktuTes).filter(Boolean).sort((a, b) => a - b);
+            const tanpaHari = d => d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            if (urut.length && urut[0].toDateString() !== urut[urut.length - 1].toDateString()) {
+              labelTanggal = 'Periode Tes';
+              isiTanggal = `${tanpaHari(urut[0])} s.d. ${tanpaHari(urut[urut.length - 1])}`;
+            }
+          }
+
           // Header TTD Guru BK
           let ttdHTML = `
             <div style="width: 100%; margin-top: 30px; display: flex; justify-content: flex-end; page-break-inside: avoid; text-align: center;">
               <div style="width: 250px; font-size: 13px;">
-                <p>${SUPERAPP_KOTA()}, ${tglTesLengkap.split(', ')[1] || tglTesLengkap}</p>
+                <p>${SUPERAPP_KOTA()}, ${(role === 'guru' && tanggalTtdPilihan()) || tglTesLengkap.split(', ')[1] || tglTesLengkap}</p>
                 <p>Guru Bimbingan dan Konseling,</p>
                 <p style="margin-top: 60px; font-weight: bold; text-decoration: underline;">${role === 'guru' ? sessionData.nama : '.....................................'}</p>
-                <p>NIP. ${role === 'guru' ? sessionData.nisn_nip : '.....................................'}</p>
+                <p>${role === 'guru' ? SUPERAPP_SAYA(sessionData.nisn_nip) : 'NIP. .....................................'}</p>
               </div>
             </div>`;
 
@@ -883,19 +920,19 @@
 
           // Pembangunan kotak hasil dengan nama tes bersih
           if((printType === 'all' || printType === 'T01') && row[13]) {
-            kontenTesHTML += buildTesBox('T01', getNamaTes('T01'), ['Realistis','Investigatif','Artistik','Sosial','Wirausaha','Konvensional'], [row[7],row[8],row[9],row[10],row[11],row[12]], row[13], printType === 'all' ? getDurasiPerTes('T01') : null);
+            kontenTesHTML += buildTesBox('T01', getNamaTes('T01'), ['Realistis','Investigatif','Artistik','Sosial','Wirausaha','Konvensional'], [row[7],row[8],row[9],row[10],row[11],row[12]], row[13], printType === 'all' ? getDurasiPerTes('T01') : null, printType === 'all' ? getTanggalPerTes('T01') : null);
           }
           if((printType === 'all' || printType === 'T02') && row[23]) {
-            kontenTesHTML += buildTesBox('T02', getNamaTes('T02'), ['Linguistik','Logika-Matematika','Spasial','Kinestetik-Jasmani','Musikal','Interpersonal','Intrapersonal','Naturalis','Eksistensial'], [row[14],row[15],row[16],row[17],row[18],row[19],row[20],row[21],row[22]], row[23], printType === 'all' ? getDurasiPerTes('T02') : null);
+            kontenTesHTML += buildTesBox('T02', getNamaTes('T02'), ['Linguistik','Logika-Matematika','Spasial','Kinestetik-Jasmani','Musikal','Interpersonal','Intrapersonal','Naturalis','Eksistensial'], [row[14],row[15],row[16],row[17],row[18],row[19],row[20],row[21],row[22]], row[23], printType === 'all' ? getDurasiPerTes('T02') : null, printType === 'all' ? getTanggalPerTes('T02') : null);
           }
           if((printType === 'all' || printType === 'T03') && row[27]) {
-            kontenTesHTML += buildTesBox('T03', getNamaTes('T03'), ['Visual','Auditori','Kinestetik'], [row[24],row[25],row[26]], row[27], printType === 'all' ? getDurasiPerTes('T03') : null);
+            kontenTesHTML += buildTesBox('T03', getNamaTes('T03'), ['Visual','Auditori','Kinestetik'], [row[24],row[25],row[26]], row[27], printType === 'all' ? getDurasiPerTes('T03') : null, printType === 'all' ? getTanggalPerTes('T03') : null);
           }
           if((printType === 'all' || printType === 'T04') && row[33]) {
-            kontenTesHTML += buildTesBox('T04', getNamaTes('T04'), ['Keterbukaan','Kehati-hatian','Ekstraversi','Mudah Bersepakat','Ketidakstabilan Emosi'], [row[28],row[29],row[30],row[31],row[32]], row[33], printType === 'all' ? getDurasiPerTes('T04') : null);
+            kontenTesHTML += buildTesBox('T04', getNamaTes('T04'), ['Keterbukaan','Kehati-hatian','Ekstraversi','Mudah Bersepakat','Ketidakstabilan Emosi'], [row[28],row[29],row[30],row[31],row[32]], row[33], printType === 'all' ? getDurasiPerTes('T04') : null, printType === 'all' ? getTanggalPerTes('T04') : null);
           }
           if((printType === 'all' || printType === 'T05') && row[40]) {
-            kontenTesHTML += buildTesBox('T05', getNamaTes('T05'), ['Manajemen Waktu','Motivasi Belajar','Fokus Belajar','Regulasi Diri','Kontrol Kecemasan'], [row[34],row[35],row[36],row[37],row[38]], row[40], printType === 'all' ? getDurasiPerTes('T05') : null);
+            kontenTesHTML += buildTesBox('T05', getNamaTes('T05'), ['Manajemen Waktu','Motivasi Belajar','Fokus Belajar','Regulasi Diri','Kontrol Kecemasan'], [row[34],row[35],row[36],row[37],row[38]], row[40], printType === 'all' ? getDurasiPerTes('T05') : null, printType === 'all' ? getTanggalPerTes('T05') : null);
           }
 
           if(kontenTesHTML === "") kontenTesHTML = "<p style='text-align:center; padding:20px; font-style:italic;'>Belum ada data tes terselesaikan.</p>";
@@ -975,7 +1012,7 @@
               <table style="width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 13px;">
                 <tr>
                   <td width="15%"><b>Nama Siswa</b></td><td width="2%">:</td><td width="33%">${row[1]}</td>
-                  <td width="15%"><b>Hari, Tanggal</b></td><td width="2%">:</td><td width="33%">${tglTesLengkap}</td>
+                  <td width="15%"><b>${labelTanggal}</b></td><td width="2%">:</td><td width="33%">${isiTanggal}</td>
                 </tr>
                 <tr>
                   <td><b>NISN</b></td><td>:</td><td>${row[0]}</td>
@@ -1661,10 +1698,10 @@
 
             <div style="width: 100%; margin-top: 30px; display: flex; justify-content: flex-end; page-break-inside: avoid; text-align: center;">
               <div style="width: 250px; font-size: 12px;">
-                <p>${SUPERAPP_KOTA()}, ${formatTanggalCetak}</p>
+                <p>${SUPERAPP_KOTA()}, ${tanggalTtdPilihan() || formatTanggalCetak}</p>
                 <p>Guru Bimbingan dan Konseling,</p>
                 <p style="margin-top: 60px; font-weight: bold; text-decoration: underline;">${sessionData.nama}</p>
-                <p>NIP. ${sessionData.nisn_nip}</p>
+                <p>${SUPERAPP_SAYA(sessionData.nisn_nip)}</p>
               </div>
             </div>
           </div>

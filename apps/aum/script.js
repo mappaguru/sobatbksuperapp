@@ -796,7 +796,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
             const py={Token:document.getElementById('frmToken').value.trim().toUpperCase(),Nama_Kelas:document.getElementById('frmKelas').value.trim(),ID_Tingkat:idTingkatForm,ID_Jenjang:jenjangDitemukan||"",ID_Tahun:tahunAktif||"",Status:document.getElementById('frmStatus').value};
             if(!py.Token||!py.Nama_Kelas) return Swal.fire('Error','Lengkapi data.','error');
             if(!py.ID_Jenjang) return Swal.fire('Error',`ID Tingkat "${idTingkatForm}" tidak ditemukan di data Tingkat Kelas, atau belum ada Jenjang-nya. Cek menu Tingkat Kelas.`,'error');
-            if(!py.ID_Tahun) return Swal.fire('Error','Tidak ada Tahun Ajaran berstatus Aktif. Set salah satu Tahun Ajaran menjadi Aktif dulu di aplikasi Biodata Siswa.','error');
+            if(!py.ID_Tahun) return Swal.fire('Error','Tidak ada Tahun Ajaran berstatus Aktif. Set salah satu Tahun Ajaran menjadi Aktif dulu di aplikasi Ruang Data Sekolah.','error');
             const mode=document.getElementById('frmMode').value;
             // Saat Edit, cari baris pakai token ASLI (frmTokenAsli) -- bukan
             // py.Token -- supaya tetap ketemu barisnya walau tombol "Acak
@@ -1293,7 +1293,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 				doc.text(`${SUPERAPP_KOTA()}, ${formatTglTtd}`, signX, nY); 
 				doc.text("Guru Bimbingan dan Konseling,", signX, nY + 5);
 				doc.setFont(SUPERAPP_FONT, "bold"); doc.text(document.getElementById('guruProfileName').innerText, signX, nY + 25);
-				doc.setFont(SUPERAPP_FONT, "normal"); doc.text(`NIP. ${document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')}`, signX, nY + 30);
+				doc.setFont(SUPERAPP_FONT, "normal"); doc.text(SUPERAPP_SAYA(document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')), signX, nY + 30);
 				
 				window.open(doc.output('bloburl'), '_blank');
 				loadHide();
@@ -1736,7 +1736,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 				doc.setFont(SUPERAPP_FONT,"bold");
 				doc.text(document.getElementById('guruProfileName').innerText, signX, nY+25);
 				doc.setFont(SUPERAPP_FONT,"normal");
-				doc.text(`NIP. ${document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')}`, signX, nY+30);
+				doc.text(SUPERAPP_SAYA(document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')), signX, nY+30);
 
 				window.open(doc.output('bloburl'), '_blank');
 				loadHide();
@@ -2239,7 +2239,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 				doc.setFont(SUPERAPP_FONT,"bold");
 				doc.text(document.getElementById('guruProfileName').innerText, signX, nY+25);
 				doc.setFont(SUPERAPP_FONT,"normal");
-				doc.text(`NIP. ${document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')}`, signX, nY+30);
+				doc.text(SUPERAPP_SAYA(document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')), signX, nY+30);
 
 				window.open(doc.output('bloburl'), '_blank');
 				loadHide();
@@ -2856,7 +2856,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 				doc.text('Disusun Oleh :', cX, 184, {align:'center'});
 				doc.setFont(SUPERAPP_FONT,'normal'); doc.setFontSize(12);
 				doc.text(document.getElementById('guruProfileName').innerText, cX, 193, {align:'center'});
-				doc.text(`NIP. ${document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')}`, cX, 201, {align:'center'});
+				doc.text(SUPERAPP_SAYA(document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')), cX, 201, {align:'center'});
 
 				doc.setFont(SUPERAPP_FONT,'bold'); doc.setFontSize(12);
 				doc.text(dbSekolah.Nama_Sekolah || 'NAMA SEKOLAH', cX, 235, {align:'center'});
@@ -2896,7 +2896,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 					nY += 40;
 					doc.text('Mengetahui,', mL+10, nY);
 					doc.text(`${SUPERAPP_KOTA()}, ${formatTglTtd}`, cW-mR-65, nY);
-					doc.text('Kepala Sekolah,', mL+10, nY+6);
+					doc.text(SUPERAPP_JABATAN() + ',', mL+10, nY+6);
 					doc.text('Guru Bimbingan dan Konseling,', cW-mR-65, nY+6);
 
 					nY += 35;
@@ -2904,8 +2904,8 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 					doc.text(dbSekolah.Nama_Kepsek || '______________________', mL+10, nY);
 					doc.text(document.getElementById('guruProfileName').innerText, cW-mR-65, nY);
 					doc.setFont(SUPERAPP_FONT,'normal');
-					doc.text(`NIP. ${dbSekolah.NIP_Kepsek||'-'}`, mL+10, nY+6);
-					doc.text(`NIP. ${document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')}`, cW-mR-65, nY+6);
+					doc.text(SUPERAPP_KEPSEK(dbSekolah.NIP_Kepsek), mL+10, nY+6);
+					doc.text(SUPERAPP_SAYA(document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')), cW-mR-65, nY+6);
 
 					// ── HALAMAN 3: KATA PENGANTAR ───────────────
 					doc.addPage('a4', 'portrait');
@@ -2917,7 +2917,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 					doc.setFont(SUPERAPP_FONT,'normal'); doc.setFontSize(12);
 					let p1 = `     Puji syukur senantiasa kita panjatkan kehadirat Tuhan Yang Maha Esa atas segala rahmat dan karunia-Nya, sehingga penyusunan Program Tahunan Bimbingan dan Konseling Tingkat ${namaTingkat} di ${dbSekolah.Nama_Sekolah} Tahun Ajaran ${namaTahun} ini dapat diselesaikan dengan baik.`;
 					let p2 = `     Program ini disusun sebagai kerangka acuan dan pedoman operasional bagi Guru Bimbingan dan Konseling dalam menyelenggarakan layanan yang responsif, terarah, dan terukur. Penyusunan program ini didasarkan pada hasil asesmen Alat Ungkap Masalah (AUM) yang diisi langsung oleh peserta didik, sehingga setiap komponen layanan yang direncanakan benar-benar berakar pada kebutuhan riil (Need Assessment) di lapangan.`;
-					let p3 = `     Kami menyadari bahwa keberhasilan program Bimbingan dan Konseling tidak lepas dari dukungan dan sinergi dari berbagai pihak. Oleh karena itu, kami mengucapkan terima kasih yang sebesar-besarnya kepada Kepala Sekolah, segenap dewan guru, wali kelas, serta orang tua peserta didik yang senantiasa mendukung optimalisasi layanan Bimbingan dan Konseling di sekolah ini.`;
+					let p3 = `     Kami menyadari bahwa keberhasilan program Bimbingan dan Konseling tidak lepas dari dukungan dan sinergi dari berbagai pihak. Oleh karena itu, kami mengucapkan terima kasih yang sebesar-besarnya kepada ${SUPERAPP_PIMPINAN()}, segenap dewan guru, wali kelas, serta orang tua peserta didik yang senantiasa mendukung optimalisasi layanan Bimbingan dan Konseling di sekolah ini.`;
 					let p4 = `     Akhir kata, semoga dokumen Program Tahunan ini dapat diimplementasikan dengan maksimal demi memfasilitasi pencapaian tugas perkembangan peserta didik secara utuh, mencakup aspek pribadi, sosial, belajar, dan karier.`;
 
 					// Spasi yang lebih rapat
@@ -3360,18 +3360,18 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 					doc.setFont(SUPERAPP_FONT,'normal'); doc.setFontSize(11);
 					doc.text('Mengetahui,', mL+20, nY);
 					doc.text(`${SUPERAPP_KOTA()}, ${formatTglTtd}`, signX, nY);
-					doc.text('Kepala Sekolah,', mL+20, nY+6);
+					doc.text(SUPERAPP_JABATAN() + ',', mL+20, nY+6);
 					doc.text('Guru Bimbingan dan Konseling,', signX, nY+6);
 
 					doc.setFont(SUPERAPP_FONT,'bold'); doc.setFontSize(11);
 					doc.text(dbSekolah.Nama_Kepsek || '______________________', mL+20, nY+28);
 					doc.setFont(SUPERAPP_FONT,'normal');
-					doc.text(`NIP. ${dbSekolah.NIP_Kepsek||'-'}`, mL+20, nY+33);
+					doc.text(SUPERAPP_KEPSEK(dbSekolah.NIP_Kepsek), mL+20, nY+33);
 
 					doc.setFont(SUPERAPP_FONT,'bold');
 					doc.text(document.getElementById('guruProfileName').innerText, signX, nY+28);
 					doc.setFont(SUPERAPP_FONT,'normal');
-					doc.text(`NIP. ${document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')}`, signX, nY+33);
+					doc.text(SUPERAPP_SAYA(document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')), signX, nY+33);
 
 				} else {
 					// UNTUK SEMESTER: Tanda tangan langsung menyambung di bawah tabel Landscape
@@ -3388,18 +3388,18 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 					doc.setFont(SUPERAPP_FONT,'normal'); doc.setFontSize(11);
 					doc.text('Mengetahui,', mL+20, ttdY);
 					doc.text(`${SUPERAPP_KOTA()}, ${formatTglTtd}`, signX, ttdY);
-					doc.text('Kepala Sekolah,', mL+20, ttdY+6);
+					doc.text(SUPERAPP_JABATAN() + ',', mL+20, ttdY+6);
 					doc.text('Guru Bimbingan dan Konseling,', signX, ttdY+6);
 
 					doc.setFont(SUPERAPP_FONT,'bold'); doc.setFontSize(11);
 					doc.text(dbSekolah.Nama_Kepsek || '______________________', mL+20, ttdY+28);
 					doc.setFont(SUPERAPP_FONT,'normal');
-					doc.text(`NIP. ${dbSekolah.NIP_Kepsek||'-'}`, mL+20, ttdY+33);
+					doc.text(SUPERAPP_KEPSEK(dbSekolah.NIP_Kepsek), mL+20, ttdY+33);
 
 					doc.setFont(SUPERAPP_FONT,'bold');
 					doc.text(document.getElementById('guruProfileName').innerText, signX, ttdY+28);
 					doc.setFont(SUPERAPP_FONT,'normal');
-					doc.text(`NIP. ${document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')}`, signX, ttdY+33);
+					doc.text(SUPERAPP_SAYA(document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')), signX, ttdY+33);
 				}
 
 				window.open(doc.output('bloburl'), '_blank');
@@ -3555,7 +3555,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 			let evalList = [
 				{ judul: '1. Evaluasi Proses', teks: 'Evaluasi proses dilakukan pada saat kegiatan layanan BK sedang berlangsung. Tujuannya adalah untuk melihat bagaimana keaktifan, semangat, dan tanggapan siswa saat mengikuti kegiatan. Dari evaluasi ini, Guru BK bisa menilai apakah materi yang disampaikan menarik, mudah dipahami, dan sesuai dengan apa yang dibutuhkan oleh siswa di kelas.' },
 				{ judul: '2. Evaluasi Hasil', teks: 'Evaluasi hasil dilakukan setelah layanan BK selesai diberikan untuk melihat apakah ada perubahan positif pada diri siswa. Penilaiannya dilihat dari tiga hal: apakah siswa mendapatkan pengetahuan baru (understanding), apakah siswa merasa lebih lega dan nyaman (comfort), serta apakah ada perubahan sikap dan tindakan nyata yang lebih baik setelah mendapat layanan (action).' },
-				{ judul: '3. Pelaporan', teks: 'Semua kegiatan bimbingan, konseling, dan evaluasi yang telah dilakukan akan dicatat dan disusun menjadi sebuah laporan resmi. Laporan ini akan diserahkan secara rutin kepada Kepala Sekolah sebagai bukti bahwa tugas dan tanggung jawab pelayanan Bimbingan dan Konseling telah dilaksanakan dengan baik, tertib, dan transparan.' },
+				{ judul: '3. Pelaporan', teks: 'Semua kegiatan bimbingan, konseling, dan evaluasi yang telah dilakukan akan dicatat dan disusun menjadi sebuah laporan resmi. Laporan ini akan diserahkan secara rutin kepada ' + SUPERAPP_PIMPINAN() + ' sebagai bukti bahwa tugas dan tanggung jawab pelayanan Bimbingan dan Konseling telah dilaksanakan dengan baik, tertib, dan transparan.' },
 				{ judul: '4. Tindak Lanjut', teks: 'Tindak lanjut adalah langkah yang diambil berdasarkan hasil pelaporan dan evaluasi. Jika masih ada siswa yang membutuhkan pendampingan, Guru BK akan segera merencanakan jadwal pertemuan lanjutan. Selain itu, hasil evaluasi ini akan dijadikan bahan pelajaran untuk memperbaiki dan menyusun program BK yang lebih baik dan lebih bermanfaat di tahun ajaran berikutnya.' }
 			];
 
@@ -3758,7 +3758,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 				doc.setFont(SUPERAPP_FONT, 'bold');
 				doc.text(document.getElementById('guruProfileName').innerText, cX, finalY + 28, {align: 'center'});
 				doc.setFont(SUPERAPP_FONT, 'normal');
-				doc.text(`NIP. ${document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')}`, cX, finalY + 33, {align: 'center'});
+				doc.text(SUPERAPP_SAYA(document.getElementById('guruProfileNIP').innerText.replace(/NI[PY][:.]\s*/i,'')), cX, finalY + 33, {align: 'center'});
 
 				window.open(doc.output('bloburl'), '_blank');
 				loadHide();
