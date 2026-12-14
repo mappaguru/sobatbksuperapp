@@ -281,7 +281,7 @@
                         let activeData = dat.data.filter(d => d.status === "Aktif" || d.status_tampil === "Tampil");
                         
 						if(sheet === "Pengumuman") { renderPengumuman(activeData); }
-                        if(sheet === "Portal") { renderPortal(activeData); renderBerandaPortal(activeData); updateStatistik("Portal", activeData); }
+                        if(sheet === "Portal") { const abjad = [...activeData].sort((a, b) => String(a.nama_layanan || '').localeCompare(String(b.nama_layanan || ''), 'id', { sensitivity: 'base' })); renderPortal(abjad); renderBerandaPortal(activeData); renderBerandaPortal(activeData); updateStatistik("Portal", activeData); }
 						if(sheet === "Video") { renderVideo(activeData); renderBerandaVideo(activeData); updateStatistik("Video", activeData); }
 						if(sheet === "Berita") { publicDataDB.berita = activeData; renderBerita(activeData); renderBerandaBerita(activeData); updateStatistik("Berita", activeData); }
 						if(sheet === "Karya") { publicDataDB.karya = activeData; renderKarya(activeData); updateStatistik("Karya", activeData); }
@@ -1210,6 +1210,7 @@
 				
 				if(result.status === "success") {
 					tableData = result.data;
+					if (sheetName === 'Portal') tableData.sort((a, b) => String(a.nama_layanan || '').localeCompare(String(b.nama_layanan || ''), 'id', { sensitivity: 'base' }));
 					tableHeaders = tableData.length > 0 ? Object.keys(tableData[0]) : [];
 					
 					stateGuruUniversal.data = tableData;
@@ -2251,6 +2252,7 @@
                     if(isReadOnly) {
 						htmlForm += val ? `<img src="${fixDriveUrl(val)}" class="h-24 rounded-lg object-contain border border-slate-200 bg-white p-1">` : `<span class="text-sm italic text-slate-400">Tidak ada file</span>`;
                     } else {
+                        if (currentSheet === 'Portal' && col === 'url_ikon') htmlForm += pilihanIkonPortal(val);
                         htmlForm += `
                             <input type="file" id="input-${col}" accept="image/*,application/pdf" class="w-full bg-white border border-slate-200 text-sm rounded-xl file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition file-uploader">
                             <input type="hidden" id="hidden-${col}" value="${val}">
@@ -2360,6 +2362,25 @@
 
             modal.classList.remove('hidden'); modal.classList.add('flex');
             setTimeout(() => { modal.classList.remove('opacity-0'); document.getElementById('crud-modal-content').classList.remove('scale-95'); }, 10);
+        }
+
+        // Ikon siap pakai untuk form Portal (disimpan sebagai gambar SVG di url_ikon)
+        function pilihanIkonPortal(terpilih) {
+            const daftar = ['📝','🧭','🧠','📚','⭐','🛡️','📋','💡','🎯','💬','❤️','🎓','🤝','🌐','📅','📊','🎥','📞'];
+            return '<div class="flex flex-wrap gap-2 mb-2">' + daftar.map(e => {
+                const url = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="32" y="50" font-size="50" text-anchor="middle">' + e + '</text></svg>');
+                return `<button type="button" data-ikon="${url}" onclick="pilihIkonPortal(this)" class="ikon-siap w-10 h-10 text-xl rounded-xl border border-slate-200 bg-white ${url === terpilih ? 'ring-2 ring-blue-600' : ''}">${e}</button>`;
+            }).join('') + '</div>';
+        }
+
+        function pilihIkonPortal(btn) {
+            delete pendingUnggah['url_ikon'];                       // batalkan berkas yang belum diunggah
+            document.getElementById('hidden-url_ikon').value = btn.dataset.ikon;
+            document.getElementById('input-url_ikon').value = '';
+            document.getElementById('link-url_ikon').value = '';
+            document.getElementById('info-url_ikon').textContent = '✓ Ikon dipilih. Klik Simpan.';
+            document.querySelectorAll('.ikon-siap').forEach(b => b.classList.toggle('ring-2', b === btn));
+            btn.classList.add('ring-blue-600');
         }
 
         async function saveCrudData(mode) {

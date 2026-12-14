@@ -22,7 +22,7 @@
     el.className = 'w-full mb-5 bg-white border border-slate-200 rounded-2xl p-4';
     el.innerHTML = '<h4 class="font-extrabold text-slate-800 text-sm mb-1">Aplikasi SUPERAPP untuk publik</h4>' +
       '<p class="text-xs text-slate-500 mb-3">Atur aktif, cara buka, dan ikon, lalu tekan Simpan.</p>' +
-      APPS.map(([slug, nama, desk, awal]) => {
+      [...APPS].sort((a, b) => a[1].localeCompare(b[1], 'id')).map(([slug, nama, desk, awal]) => {
         const row = tableData.find(r => r.id_portal === 'APP-' + slug);
         const ikon = row ? row.url_ikon : svg(awal);
         const dikenal = IKON.some(e => svg(e) === ikon);
