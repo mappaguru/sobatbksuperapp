@@ -8,9 +8,10 @@
     ['evaluasi','Evaluasi BK','Penilaian layanan BK','⭐'],
     ['sipedas','SIPEDAS','Layanan SIPEDAS','🛡️'],
     ['siap-bk','SIAP BK','Layanan SIAP BK','📋'],
-    ['pintar-bk','PINTAR BK','Layanan PINTAR BK','💡']
+    ['pintar-bk','PINTAR BK','Layanan PINTAR BK','💡'],
+    ['sosiometri','Sosiometri','Isi angket pertemanan kelas dengan token dari Guru BK','🤝']
   ];
-  const IKON = ['📝','🧭','🧠','📚','⭐','🛡️','📋','💡','🎯','💬','❤️','🎓'];
+  const IKON = ['📝','🧭','🧠','📚','⭐','🛡️','📋','💡','🎯','💬','❤️','🎓','🤝'];
   const svg = e => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="32" y="50" font-size="50" text-anchor="middle">' + e + '</text></svg>');
   const kirim = async b => (await fetch(GAS_API_URL, { method: 'POST', body: JSON.stringify(b) })).json();
   const opsi = (v, label, pilih) => `<option value="${v}" ${v === pilih ? 'selected' : ''}>${label}</option>`;

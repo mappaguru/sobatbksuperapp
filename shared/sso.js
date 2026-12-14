@@ -65,6 +65,7 @@
                   pre: function () { var b = $('button[onclick*="section-admin-login"]'); if (!visible($("#adminUser")) && b) b.click(); },
                   go: function () { return call("prosesLoginAdmin"); } },
     "persona":  { u: "#login-user",     p: "#login-pass",     go: function () { return call("appLogin"); } },
+    "sosiometri": { u: "#login-user",   p: "#login-pass",     go: function () { return call("appLogin"); } },
     "pintar-bk":{ u: "#username",       p: "#password",       go: function (p) { return submitForm(p); } },
     "aum":      { u: "#loginUserGuru",  p: "#loginPassGuru",
                   pre: function () { if (typeof window.gantiTabLogin === "function") window.gantiTabLogin("guru"); },
