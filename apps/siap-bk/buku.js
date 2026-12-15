@@ -74,17 +74,51 @@
       };
       let abjad = 65;
       const judul = t => { perlu(24); y += 3; huruf(11, 'bold'); doc.text(String.fromCharCode(abjad++) + '. ' + t, M, y); y += 3; };
-      const isian = daftar => tabel(null, daftar.map(([k, v]) => [k, v === 0 || v ? String(v) : '-']), { theme: 'plain', columnStyles: { 0: { cellWidth: 48 } }, styles: { font: F, fontSize: 9.5, cellPadding: 0.9, textColor: 0 } });
+      // LEMBAR 1: isi identitas sama dengan cetak Biodata (Ruang Data), DATA UTAMA s.d. WALI SISWA, letak dua kolom.
+      const FIELD_MAP = {
+        'DATA UTAMA': { 'NISN': 'NISN', 'Nama Lengkap': 'Nama_Lengkap', 'Kelas': 'Kelas', 'Status Sekolah': 'Status_Sekolah' },
+        'IDENTITAS PRIBADI': { 'Nama Panggilan': 'Nama_Panggilan', 'Tempat Lahir': 'Tempat_Lahir', 'Tanggal Lahir': 'Tanggal_Lahir', 'Jenis Kelamin': 'Jenis_Kelamin', 'Agama': 'Agama', 'Anak Ke-': 'Anak_Ke', 'Dari Bersaudara': 'Dari_Bersaudara', 'Status Anak': 'Status_Anak', 'Alamat Lengkap': 'Alamat_Siswa', 'Tinggal Bersama': 'Tinggal_Bersama', 'No HP Siswa': 'No_HP_Siswa' },
+        'FISIK & KESEHATAN': { 'Gol. Darah': 'Gol_Darah', 'Tinggi (cm)': 'Tinggi_Badan', 'Berat (kg)': 'Berat_Badan', 'Riwayat Penyakit': 'Riwayat_Penyakit', 'Riwayat Pengobatan': 'Riwayat_Pengobatan' },
+        'MINAT & BAKAT': { 'Hobi': 'Hobi', 'Minat': 'Minat', 'Hal Disukai': 'Hal_Disukai', 'Hal Tidak Disukai': 'Hal_Tidak_Disukai', 'Cita-cita': 'Cita_Cita' },
+        'AKADEMIK': { 'Riwayat Tinggal Kelas': 'Riwayat_Tinggal_Kelas' },
+        'DATA AYAH': { 'Nama Ayah': 'Nama_Ayah', 'Pekerjaan': 'Pek_Ayah', 'Penghasilan': 'Penghasilan_Ayah', 'Alamat': 'Alamat_Ayah', 'No HP': 'No_HP_Ayah' },
+        'DATA IBU': { 'Nama Ibu': 'Nama_Ibu', 'Pekerjaan': 'Pek_Ibu', 'Penghasilan': 'Penghasilan_Ibu', 'Alamat': 'Alamat_Ibu', 'No HP': 'No_HP_Ibu' },
+        'WALI SISWA': { 'Nama Wali': 'Nama_Wali', 'Hubungan': 'Hubungan_Wali', 'Alamat Wali': 'Alamat_Wali', 'No HP Wali': 'No_HP_Wali' }
+      };
+      const KIRI = ['DATA UTAMA', 'IDENTITAS PRIBADI', 'FISIK & KESEHATAN', 'MINAT & BAKAT', 'AKADEMIK'], KANAN = ['DATA AYAH', 'DATA IBU', 'WALI SISWA'];
+      const rupiah = n => { const a = String(n ?? '').replace(/[^0-9]/g, ''); return a ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(a) : '-'; };
+      const profil = { ...p, nama_lengkap: p.nama_lengkap || nama, nisn: p.nisn || ds.nisn, kelas: p.kelas || ds.kelas };
+      const nilai = key => { const v = profil[key.toLowerCase()]; if (key.includes('Penghasilan')) return rupiah(v); if (key.includes('Tanggal')) return v ? tgl(v) : '-'; return bersih(v) || '-'; };
 
       judul('IDENTITAS SISWA');
-      if (foto) doc.addImage(foto, 'PNG', R - 30, y, 30, 40);
-      else { doc.rect(R - 30, y, 30, 40); huruf(8); doc.text('PAS FOTO 3 x 4', R - 15, y + 21, { align: 'center' }); }
-      const atas = y;
-      const lebar = { margin: { left: M, right: 50 } };
-      tabel(null, [['Nama Lengkap', p.nama_lengkap || nama], ['NISN', p.nisn || ds.nisn || '-'], ['Kelas', p.kelas || ds.kelas || '-'], ['Jenis Kelamin', p.jenis_kelamin || '-'], ['Tempat, Tanggal Lahir', [p.tempat_lahir, p.tanggal_lahir && tgl(p.tanggal_lahir)].filter(Boolean).join(', ') || '-']],
-        { theme: 'plain', columnStyles: { 0: { cellWidth: 48 } }, styles: { font: F, fontSize: 9.5, cellPadding: 0.9, textColor: 0 }, ...lebar });
-      y = Math.max(y, atas + 44);
-      if (pilih('identitas')) isian(Object.entries({ 'Nama panggilan': p.nama_panggilan, Agama: p.agama, 'Anak ke': p.anak_ke && `${p.anak_ke} dari ${p.dari_bersaudara || '-'} bersaudara`, 'Status anak': p.status_anak, Alamat: p.alamat_siswa, 'Tinggal bersama': p.tinggal_bersama, 'No. HP': p.no_hp_siswa, 'Golongan darah': p.gol_darah, 'Tinggi / berat badan': [p.tinggi_badan, p.berat_badan].filter(Boolean).join(' / '), 'Riwayat penyakit': p.riwayat_penyakit, 'Riwayat pengobatan': p.riwayat_pengobatan, Hobi: p.hobi, Minat: p.minat, 'Hal disukai': p.hal_disukai, 'Hal tidak disukai': p.hal_tidak_disukai, 'Cita-cita': p.cita_cita, 'Riwayat tinggal kelas': p.riwayat_tinggal_kelas, Ayah: p.nama_ayah, 'Pekerjaan / HP ayah': [p.pek_ayah, p.no_hp_ayah].filter(Boolean).join(' / '), 'Alamat ayah': p.alamat_ayah, Ibu: p.nama_ibu, 'Pekerjaan / HP ibu': [p.pek_ibu, p.no_hp_ibu].filter(Boolean).join(' / '), 'Alamat ibu': p.alamat_ibu, Wali: [p.nama_wali, p.hubungan_wali, p.no_hp_wali].filter(Boolean).join(' / '), 'Alamat wali': p.alamat_wali }));
+      if (pilih('identitas')) {
+        const atas = y;
+        doc.rect(R - 30, atas, 30, 40);
+        if (foto) doc.addImage(foto, 'PNG', R - 30, atas, 30, 40); else { huruf(8); doc.text('FOTO', R - 15, atas + 21, { align: 'center' }); }
+        const kolom = (grup, x, y0, lbl, lebarNilai) => {
+          let yy = y0;
+          for (const g of grup) {
+            huruf(10, 'bold'); doc.text(g, x, yy); doc.setLineWidth(0.2); doc.line(x, yy + 1, x + 70, yy + 1); yy += 6;
+            huruf(10);
+            for (const [label, key] of Object.entries(FIELD_MAP[g])) {
+              const baris = doc.splitTextToSize(nilai(key), lebarNilai);
+              doc.text(label, x, yy); doc.text(':', x + lbl, yy); doc.text(baris, x + lbl + 3, yy); yy += baris.length * 4.5;
+            }
+            yy += 4;
+          }
+          return yy;
+        };
+        const yKiri = kolom(KIRI, 15, atas + 5, 40, 55), yKanan = kolom(KANAN, 115, atas + 45, 35, 50);
+        y = Math.max(yKiri, yKanan);
+        doc.addPage(); y = 18; // lembar 2 dst: rekap, layanan, dst.
+      } else {
+        if (foto) doc.addImage(foto, 'PNG', R - 30, y, 30, 40);
+        else { doc.rect(R - 30, y, 30, 40); huruf(8); doc.text('PAS FOTO 3 x 4', R - 15, y + 21, { align: 'center' }); }
+        const atasR = y;
+        tabel(null, [['Nama Lengkap', ':', p.nama_lengkap || nama], ['NISN', ':', p.nisn || ds.nisn || '-'], ['Kelas', ':', p.kelas || ds.kelas || '-'], ['Jenis Kelamin', ':', p.jenis_kelamin || '-'], ['Tempat, Tanggal Lahir', ':', [p.tempat_lahir, p.tanggal_lahir && tgl(p.tanggal_lahir)].filter(Boolean).join(', ') || '-']],
+          { theme: 'plain', columnStyles: { 0: { cellWidth: 48 }, 1: { cellWidth: 4, halign: 'left' }, 2: { halign: 'left' } }, styles: { font: F, fontSize: 9.5, cellPadding: 0.9, textColor: 0, halign: 'left' }, margin: { left: M, right: 50 } });
+        y = Math.max(y, atasR + 44);
+      }
 
       const absen = d.absen.filter(a => cocok(a.tahun) && semester(a.semester)), rekap = {};
       for (const a of absen) { const r = rekap[a.tahun + '|' + a.semester] ||= { Hadir: 0, Sakit: 0, Izin: 0, Alpa: 0 }; if (a.status in r) r[a.status]++; }
