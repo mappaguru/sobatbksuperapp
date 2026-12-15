@@ -3492,7 +3492,14 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			
 			// --- PERBAIKAN: TAMPILKAN BENTUK PELANGGARAN SESUAI DATA TERSIMPAN SAAT EDIT ---
             if (isEdit && currentSheet === '19_Catatan_Pelanggaran') {
-                const fieldBentuk = document.querySelector('[name="Bentuk_Pelanggaran"]');
+                // Jenis lama yang sudah dihapus dari master tetap tampil saat mengedit
+					const fieldJenis = document.querySelector('[name="Jenis_Pelanggaran"]');
+					const jenisLama = existingData['Jenis_Pelanggaran'] || '';
+					if (fieldJenis && jenisLama) {
+						if (!Array.from(fieldJenis.options).some(o => o.value === jenisLama)) fieldJenis.add(new Option(jenisLama, jenisLama));
+						fieldJenis.value = jenisLama;
+					}
+					const fieldBentuk = document.querySelector('[name="Bentuk_Pelanggaran"]');
                 const nilaiLama = existingData['Bentuk_Pelanggaran'] || '';
                 if (fieldBentuk && nilaiLama) {
                     let opsiAda = Array.from(fieldBentuk.options).some(o => o.value === nilaiLama);
