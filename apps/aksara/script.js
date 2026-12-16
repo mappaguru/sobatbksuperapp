@@ -5146,11 +5146,7 @@
 							<SidebarItem icon={<FileSignature size={18} className="text-purple-500"/>} label="Generator SK Panitia" active={activeTab === 'SK_PANITIA'} onClick={() => {setActiveTab('SK_PANITIA'); setViewState('list');}} />
 						</SidebarGroup>
 
-                        {/* KATEGORI PENGATURAN */}
-                        <SidebarGroup icon={<Building2 size={16}/>} title="Pengaturan Sistem" defaultOpen={['SCHOOL_DATA', 'KIOSK'].includes(activeTab)}>
-                            <SidebarItem icon={<Building2 size={18}/>} label="Identitas Sekolah" active={activeTab === 'SCHOOL_DATA'} onClick={() => {setActiveTab('SCHOOL_DATA'); setViewState('school_settings');}} />
-                            <SidebarItem icon={<Monitor size={18}/>} label="Resepsionis Digital" active={false} onClick={() => setViewState('kiosk')} />
-                        </SidebarGroup>
+                        {/* KATEGORI PENGATURAN: DISEMBUNYIKAN. Identitas & akun guru kini dikelola di Ruang Data SOBAT BK. */}
 						
 						{/* Tombol Pemicu Pop-up Profil */}
 						<div className="mx-4 mt-2 mb-4 bg-white rounded-2xl shadow-sm border border-slate-200/60 p-1 hover:border-blue-300 transition-all">

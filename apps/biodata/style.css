@@ -191,3 +191,10 @@
 
         /* Badge kecil di sidebar untuk menu Biodata Siswa */
         .sidebar .nav-link .badge-inline { font-size: 0.65rem; vertical-align: middle; }
+/* Tombol "Tanggal cetak" (shared/tanggal-cetak.js) tertutup sidebar (z-index 1040) setelah login.
+   (Pakai 'body #' agar menang dari gaya bawaan yang disisipkan belakangan.)
+   Desktop: geser ke kanan sidebar. HP: sidebar tersembunyi, posisi bawaan dipakai. */
+body #kotak-tgl-cetak { z-index: 1045; }
+@media (min-width: 769px) {
+    body #kotak-tgl-cetak { left: 272px; }
+}
