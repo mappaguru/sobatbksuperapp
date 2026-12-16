@@ -1274,3 +1274,24 @@
             color: var(--blue-300);
             background: rgba(59,130,246,0.1);
         }
+
+/* HP: kolom tidak boleh melebar mengikuti tabel; tabel digeser di dalam kotaknya */
+@media (max-width: 991px) {
+    .guru-layout { grid-template-columns: minmax(0,1fr); }
+    .sidebar-panel { position: static; }
+    .table-responsive { -webkit-overflow-scrolling: touch; }
+}
+@media (max-width: 576px) {
+    .prog-action-group { flex-wrap: wrap; width: 100%; }
+    .prog-action-group > * { flex: 1 1 140px; justify-content: center; }
+}
+@media (max-width: 576px) {
+    /* menu guru ringkas: isi halaman langsung terlihat */
+    .guru-layout { padding: 14px 0; gap: 14px; }
+    .sidebar-panel { padding: 12px; gap: 10px; }
+    .guru-avatar { display: none; }
+    .guru-profile-block { padding-bottom: 8px; }
+    .sidebar-nav { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; }
+    .sidebar-link { flex-direction: column; gap: 4px; padding: 8px 4px; font-size: 11px; text-align: center; }
+    .sidebar-link .link-icon { width: 28px; height: 28px; }
+}

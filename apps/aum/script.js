@@ -332,6 +332,11 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
             } catch(e){ loadHide(); Swal.fire('Ditolak',e.message,'error'); }
         }
 
+        // Urutan dasar hukum: kolom Nomor, lalu ID (dipakai menu isian dan cetakan)
+        function urutDasarHukum(list) {
+            return [...list].sort((a,b) => (Number(a.Nomor)||0) - (Number(b.Nomor)||0) || String(a.ID_DH).localeCompare(String(b.ID_DH), 'id', {numeric:true}));
+        }
+
         function switchGuruMenu(id,el) {
             document.querySelectorAll('.guru-panel').forEach(e=>e.classList.remove('active'));
             document.querySelectorAll('.sidebar-link').forEach(e=>e.classList.remove('active'));
@@ -859,7 +864,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 				const dbProg = resProg.data || [];
 				
 				const formatTglIsi = new Date(h.Timestamp).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-				const formatTglTtd = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+				const formatTglTtd = tglCetak();
 				
 				// --- HELPER: RAKIT MULTI PROGRAM LAYANAN ---
 				const rakitProgramLayanan = (kodeBidang, tingkat) => {
@@ -1504,7 +1509,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 				const topStrat = dataStrat[0] || {nama:"-",pct:0};
 
 				const descMap = { "Pribadi":"Pengembangan potensi diri, penyelesaian masalah psikologis.", "Sosial":"Kemampuan beradaptasi dan berinteraksi sehat.", "Belajar":"Pembentukan kebiasaan belajar efektif, motivasi.", "Karier":"Pemetaan bakat, minat, serta perencanaan masa depan." };
-				const formatTglTtd = new Date().toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+				const formatTglTtd = tglCetak();
 
 				// ── Setup Gaya PDF ───────────────────────────────────────
 				const { jsPDF } = window.jspdf;
@@ -1917,7 +1922,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 				const topKatKelas   = dataKategoriKelas[0]  || { nama: "-", pct: 0 };
 				const topStratKelas = dataStrategiKelas[0]  || { nama: "-", pct: 0 };
 
-				const formatTglTtd = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+				const formatTglTtd = tglCetak();
 
 				// ================================================================
 				// INISIALISASI PDF
@@ -2772,7 +2777,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 					fetchAPI("read&sheet=Hasil Skoring"),
 					fetchAPI("read&sheet=Program Layanan")
 				]);
-				const dbDH = resDH.data || [];
+				const dbDH = urutDasarHukum(resDH.data || []);
 				const dbVM = (resVM.data || [])[0] || {}; 
 				const hasilTingkat = (resHasil.data || []).filter(h => h.ID_Tingkat === progTingkatAktif && h.ID_Tahun === progTahunAktif);
 				const dbProg = resProg.data || [];
@@ -2780,7 +2785,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 				const namaTingkat  = (dbTingkat.find(t => t.ID_Tingkat === progTingkatAktif) || {}).Nama_Tingkat || progTingkatAktif;
 				const namaTahun    = (dbTahun.find(t => t.ID_Tahun === progTahunAktif)       || {}).Nama_Tahun   || progTahunAktif;
 				const judulMode    = mode === 'ganjil' ? 'SEMESTER GANJIL' : mode === 'genap' ? 'SEMESTER GENAP' : 'TAHUNAN';
-				const formatTglTtd = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+				const formatTglTtd = tglCetak();
 
 				const { jsPDF } = window.jspdf;
 				const doc = new jsPDF('p', 'mm', 'a4');
@@ -2950,6 +2955,8 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 					dhList.forEach((dh, idx) => {
 						let nomorTxt = `${idx+1}.`;
 						let isiTxt = dh.Uraian || dh.Nomor;
+						// pindah halaman kalau daftar terlalu panjang
+						if (nY + doc.splitTextToSize(isiTxt, cW - mL - mR - 12).length * 6 > doc.internal.pageSize.getHeight() - 20) { doc.addPage('a4', 'portrait'); nY = mT + 10; }
 						doc.text(nomorTxt, mL + 5, nY);
 						doc.text(isiTxt, mL + 12, nY, { maxWidth: cW - mL - mR - 12, align: 'justify' });
 						nY += (doc.splitTextToSize(isiTxt, cW - mL - mR - 12).length * 6) + 4;
@@ -3748,7 +3755,7 @@ const API_URL = SUPERAPP_CONFIG.fn("aum-api");
 					finalY = mT + 20; // Mulai dari atas di halaman baru
 				}
 
-				const formatTglTtd = new Date().toLocaleDateString('id-ID', { day:'numeric', month:'long', year:'numeric' });
+				const formatTglTtd = tglCetak();
 
 				doc.setFont(SUPERAPP_FONT, 'normal');
 				doc.setFontSize(11);

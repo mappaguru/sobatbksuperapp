@@ -2641,7 +2641,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             // 5. TANDA TANGAN — Hanya Guru BK, diposisikan di tengah
             if(currentY > doc.internal.pageSize.getHeight() - 60) { doc.addPage(); currentY = 30; }
 
-            const dateStr = new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'});
+            const dateStr = tglCetak();
 
             doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11);
             doc.text(`${SUPERAPP_KOTA()}, ${dateStr}`, centerX, currentY, { align: 'center' });
@@ -2882,7 +2882,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             const limitPage = pageHeight - 60; 
             if(finalY > limitPage) { doc.addPage(); finalY = 40; }
 
-            const dateStr = new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'});
+            const dateStr = tglCetak();
             
             doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11); doc.setTextColor(0,0,0);
             
@@ -2942,7 +2942,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             const common = [{ key: 'Tanggal_Layanan', label: 'Tanggal Layanan', type: 'date' }, { key: 'Tahun_Ajar', label: 'Tahun Ajaran', type: 'select', options: 'tahunAjar' }, { key: 'Semester', label: 'Semester', type: 'select', options: ['Ganjil', 'Genap'] }];
             
             // Variabel standar untuk Komponen & Bidang Layanan BK agar rapi
-            const komponenBK = ['Layanan Dasar', 'Layanan Peminatan', 'Layanan Responsif', 'Dukungan Sistem'];
+            const komponenBK = metaData.komponen?.length ? metaData.komponen : ['Layanan Dasar', 'Layanan Peminatan', 'Layanan Responsif', 'Dukungan Sistem'];
             const bidangBK = ['Pribadi', 'Sosial', 'Belajar', 'Karir', 'Pribadi Sosial'];
             
             // 1. Konseling Individu
@@ -3925,7 +3925,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     ['Jenis Kelamin', jkSiswa], // Sekarang akan muncul teks lengkap
                     ['Tahun Ajaran', tahunAjar === 'Semua' ? 'Semua Tahun Ajaran' : tahunAjar],
                     ['Total Kasus', `${historyData.length} Riwayat Layanan`],
-                    ['Tanggal Cetak', new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})]
+                    ['Tanggal Cetak', tglCetak()]
                 ],
                 theme: 'grid',
                 styles: { font: SUPERAPP_FONT, fontSize: 11, cellPadding: 2.5, lineColor: 0, lineWidth: 0.1, textColor: 0 },
@@ -4005,7 +4005,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             
             doc.setFont(SUPERAPP_FONT, "normal");
             doc.setFontSize(11); // Kunci ukuran 11 untuk tanggal dan jabatan
-            doc.text(`${SUPERAPP_KOTA()}, ${new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})}`, doc.internal.pageSize.getWidth() - 60, finalY, { align: 'center' });
+            doc.text(`${SUPERAPP_KOTA()}, ${tglCetak()}`, doc.internal.pageSize.getWidth() - 60, finalY, { align: 'center' });
             doc.text("Guru Bimbingan Konseling", doc.internal.pageSize.getWidth() - 60, finalY + 5, { align: 'center' });
             
             finalY += 25;
@@ -4449,7 +4449,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 
             doc.text("Mengetahui,", 50, finalY, { align: 'center' });
             doc.text(SUPERAPP_JABATAN(metaData.sekolah), 50, finalY + 5, { align: 'center' });
-            doc.text(`${SUPERAPP_KOTA()}, ${new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})}`, pageWidth - 50, finalY, { align: 'center' });
+            doc.text(`${SUPERAPP_KOTA()}, ${tglCetak()}`, pageWidth - 50, finalY, { align: 'center' });
             doc.text("Guru Bimbingan Konseling", pageWidth - 50, finalY + 5, { align: 'center' });
             
             finalY += 25;
@@ -4544,7 +4544,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             // 1. Inisialisasi Semua Kategori
             let countLayanan = {};
             let countBidang = { 'Pribadi': 0, 'Sosial': 0, 'Belajar': 0, 'Karir': 0, 'Pribadi Sosial': 0 };
-            let countKomponen = { 'Layanan Dasar': 0, 'Layanan Peminatan': 0, 'Layanan Responsif': 0, 'Dukungan Sistem': 0 };
+            let countKomponen = Object.fromEntries((metaData.komponen?.length ? metaData.komponen : ['Layanan Dasar', 'Layanan Peminatan', 'Layanan Responsif', 'Dukungan Sistem']).map(k => [k, 0]));
             let studentsMap = {}; 
             let classMap = {};
             let countGender = { 'Laki-laki': 0, 'Perempuan': 0 };
@@ -4638,8 +4638,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 
                     // B. Hitung Komponen Layanan
                     let komp = item['Komponen_Layanan'];
-                    if (komp && countKomponen[komp] !== undefined) {
-                        countKomponen[komp]++;
+                    if (komp && komp !== '-') {
+                        countKomponen[komp] = (countKomponen[komp] || 0) + 1;
                     }
 
                     // C. Hitung Bidang (Kecuali Dukungan Sistem)
@@ -5321,7 +5321,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 y += 15;
 				cekHalamanBaru(40);
 				const kotaTetap = SUPERAPP_KOTA();
-				const tanggalKP = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+				const tanggalKP = tglCetak();
 
 				doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11);
 				doc.text(`${kotaTetap}, ${tanggalKP}`, centerX, y, { align: 'center' }); y += 6;
@@ -5498,7 +5498,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 cekHalamanBaru(70);
 
                 const kotaPengesahan = SUPERAPP_KOTA();
-				const tanggalPengesahan = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+				const tanggalPengesahan = tglCetak();
 
 				const colKiri = marginLR + (contentWidth * 0.25);
 				const colKanan = pageWidth - marginLR - (contentWidth * 0.25);
@@ -6181,7 +6181,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11);
             const namaKepsek = s.kepsek || "..............................";
             const nipKepsek = s.nip_kepsek || "..................";
-            const dateStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const dateStr = tglCetak();
             const pw2 = doc.internal.pageSize.getWidth();
             const cx2 = pw2 / 2;
             const kiriX = cx2 - 45;
@@ -6648,7 +6648,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11);
             const namaKepsek = s.kepsek || "..............................";
             const nipKepsek = s.nip_kepsek || "..................";
-            const dateStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+            const dateStr = tglCetak();
             const pw2 = doc.internal.pageSize.getWidth();
             const cx2 = pw2 / 2;
             const kiriX = cx2 - 45;
@@ -7225,7 +7225,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11);
             const namaKepsek = s.kepsek || "..............................";
             const nipKepsek = s.nip_kepsek || "..................";
-            const dateStr = new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'});
+            const dateStr = tglCetak();
 
             const kiriX = centerX - 45;
             const kananX = centerX + 45;
@@ -7447,7 +7447,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11);
                     const kananX = pageWidth - 50; 
 
-                    doc.text(`${SUPERAPP_KOTA()}, ${tglCetak}`, kananX, currentY, { align: 'center' });
+                    doc.text(`${SUPERAPP_KOTA()}, ${window.tglCetak(tglCetak)}`, kananX, currentY, { align: 'center' });
                     doc.text("Guru Bimbingan dan Konseling", kananX, currentY + 5, { align: 'center' });
                     
                     currentY += 32;
@@ -7670,7 +7670,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 
                     doc.text("Mengetahui,", kiriX, currentY, { align: 'center' });
                     doc.text(SUPERAPP_JABATAN(metaData.sekolah), kiriX, currentY + 5, { align: 'center' });
-                    doc.text(`${SUPERAPP_KOTA()}, ${tglCetak}`, kananX, currentY, { align: 'center' });
+                    doc.text(`${SUPERAPP_KOTA()}, ${window.tglCetak(tglCetak)}`, kananX, currentY, { align: 'center' });
                     doc.text("Guru Bimbingan Konseling", kananX, currentY + 5, { align: 'center' });
 
                     currentY += 32;
@@ -7877,7 +7877,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11);
                     const kananX = pageWidth - 50; 
 
-                    doc.text(`${SUPERAPP_KOTA()}, ${tglCetak}`, kananX, currentY, { align: 'center' });
+                    doc.text(`${SUPERAPP_KOTA()}, ${window.tglCetak(tglCetak)}`, kananX, currentY, { align: 'center' });
                     doc.text("Guru Bimbingan dan Konseling", kananX, currentY + 5, { align: 'center' });
                     
                     currentY += 32;
@@ -8047,7 +8047,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     doc.text(SUPERAPP_JABATAN(metaData.sekolah), kiriX, currentY + 5, { align: 'center' });
                     
                     // Sisi Kanan: Tanggal dipindah ke sini (Tepat di atas Guru BK)
-                    doc.text(`${SUPERAPP_KOTA()}, ${tglCetak}`, kananX, currentY, { align: 'center' });
+                    doc.text(`${SUPERAPP_KOTA()}, ${window.tglCetak(tglCetak)}`, kananX, currentY, { align: 'center' });
                     doc.text("Guru Bimbingan dan Konseling", kananX, currentY + 5, { align: 'center' });
 
                     currentY += 32;
@@ -8771,7 +8771,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 				if(finalY > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); finalY = 30; }
 
 				doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11);
-				const dateStr = new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'});
+				const dateStr = tglCetak();
 
 				doc.text("Mengetahui,", 40, finalY, { align: 'center' });
 				doc.text("Wali Kelas", 40, finalY + 5, { align: 'center' }); 
@@ -9098,7 +9098,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			if(finalY > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); finalY = 30; }
 
 			doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11);
-			doc.text(`${SUPERAPP_KOTA()}, ${new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})}`, pageWidth - 50, finalY, { align: 'center' });
+			doc.text(`${SUPERAPP_KOTA()}, ${tglCetak()}`, pageWidth - 50, finalY, { align: 'center' });
 			doc.text("Guru Bimbingan dan Konseling", pageWidth - 50, finalY + 5, { align: 'center' });
 			
 			finalY += 25;
@@ -9820,7 +9820,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			if(finalY > doc.internal.pageSize.getHeight() - 40) { doc.addPage(); finalY = 30; }
 
 			doc.setFont(SUPERAPP_FONT, "normal"); doc.setFontSize(11);
-			doc.text(`${SUPERAPP_KOTA()}, ${new Date().toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric'})}`, pageWidth - 50, finalY, { align: 'center' });
+			doc.text(`${SUPERAPP_KOTA()}, ${tglCetak()}`, pageWidth - 50, finalY, { align: 'center' });
 			doc.text("Guru Bimbingan dan Konseling", pageWidth - 50, finalY + 5, { align: 'center' });
 			
 			finalY += 25;

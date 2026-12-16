@@ -310,7 +310,7 @@ const API_URL = SUPERAPP_CONFIG.fn("rplbk-api");
 
 		const today = new Date(); 
 		const tglTandaTangan = req.tanggal ? new Date(req.tanggal).toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}) : today.toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
-		document.getElementById('ttdTanggal').innerText = tglTandaTangan;
+		isiTanggalTtd(document.getElementById('ttdTanggal'), tglTandaTangan);
 
 		const qrData = `VALID:${req.topik}|${req.guruNama}|${today.getTime()}`;
         document.getElementById('qrValidation').src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(qrData)}`;
@@ -389,7 +389,7 @@ const API_URL = SUPERAPP_CONFIG.fn("rplbk-api");
             });
         }
         document.getElementById('ttdGuruRekap').innerText = currentUser.nama; document.getElementById('ttdNipGuruRekap').innerText = SUPERAPP_SAYA(currentUser.nip);
-        document.getElementById('ttdTanggalRekap').innerText = new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
+        isiTanggalTtd(document.getElementById('ttdTanggalRekap'), new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'}));
 
         switchView('view-rekap-result'); showToast('Laporan Rekap Siap Dicetak');
     }

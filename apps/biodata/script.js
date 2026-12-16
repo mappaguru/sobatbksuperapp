@@ -1147,7 +1147,7 @@ function kopBiodata(doc, conf) {
             const dateStr = `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`; 
             const xSig = 145; 
             
-            doc.text(`Dicetak : ${dateStr}`, 107.5, finalY, { align: "center" }); finalY += 5; 
+            doc.text(`Dicetak : ${tglCetak(dateStr)}`, 107.5, finalY, { align: "center" }); finalY += 5; 
             
             // --- LOGIKA TANDA TANGAN DINAMIS (Guru BK / Siswa) — posisi TENGAH, tanpa Kepsek ---
             let sigTitle = "", sigJabatan = "", sigName = "", sigId = "";
@@ -1313,7 +1313,7 @@ function kopBiodata(doc, conf) {
                 const months = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
                 const d = new Date(); const dateStr = `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`; const xSig = 145; 
                 
-                doc.text(`Dicetak : ${dateStr}`, 107.5, finalY, { align: "center" }); finalY += 5; 
+                doc.text(`Dicetak : ${tglCetak(dateStr)}`, 107.5, finalY, { align: "center" }); finalY += 5; 
                 
                 const bkStatus = (currentUser && currentUser.status_id) ? currentUser.status_id : "NIP";
                 let sigTitle = "Mengetahui,", sigJabatan = "Guru BK,", sigName = (currentUser && currentUser.nama) ? currentUser.nama : (conf.GURU_BK || "Administrator"), sigId = `${bkStatus}. ${(currentUser && currentUser.nip) ? currentUser.nip : "-"}`;

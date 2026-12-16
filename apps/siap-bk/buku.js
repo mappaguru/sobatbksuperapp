@@ -7,7 +7,7 @@
     <p class="font-bold mb-1">Isi yang dicetak</p>
     ${Object.entries(BAGIAN).map(([k, v]) => `<label class="block"><input type="checkbox" id="bk-${k}" checked> ${v}</label>`).join('')}
     <label class="block mt-2"><input type="checkbox" id="bk-kepsek"> Tanda tangan Kepala Sekolah</label>
-    <label class="block mt-2">Tanggal tanda tangan <input type="date" id="bk-tanggal" value="${hariIni}" class="border rounded p-1 text-black"></label>
+    <label class="block mt-2">Tanggal tanda tangan <input type="date" id="bk-tanggal" value="${tglCetakManual() || hariIni}" class="border rounded p-1 text-black"></label>
     <label class="block mt-2">Catatan Guru BK<textarea id="bk-catatan" rows="3" class="w-full border rounded p-2 text-black"></textarea></label></div>`);
   const kotak = document.getElementById('modalBukuSiswaContent');
   kotak.style.maxHeight = '92vh'; kotak.style.overflowY = 'auto';

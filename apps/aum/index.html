@@ -312,11 +312,23 @@
 							<div class="link-icon"><i class="fas fa-calendar-alt"></i></div>
 							Program Tahunan
 						</a>
+						<a class="sidebar-link" onclick="switchGuruMenu('panel-konten',this); muatKonten()">
+							<div class="link-icon"><i class="fas fa-book"></i></div>
+							Visi Misi &amp; Dasar Hukum
+						</a>
 					</div>
                 </div>
 
                 <!-- KONTEN -->
                 <div>
+
+                    <!-- PANEL: Visi Misi & Dasar Hukum -->
+                    <div id="panel-konten" class="guru-panel">
+                        <div class="panel-content">
+                            <div class="panel-header"><div class="panel-title">Visi Misi &amp; Dasar Hukum</div></div>
+                            <div id="isi-konten" style="padding:16px;"></div>
+                        </div>
+                    </div>
 
                     <!-- PANEL: Analytics -->
                     <div id="panel-analytics" class="guru-panel active">
@@ -945,7 +957,9 @@
     ================================================================ -->
     <script src="../../shared/config.js"></script>
     <script src="../../shared/identitas.js"></script>
+    <script src="../../shared/tanggal-cetak.js"></script>
     <script src="script.js"></script>
+    <script src="konten.js"></script>
 
 
 <script src="../../shared/sso.js" data-app="aum"></script>

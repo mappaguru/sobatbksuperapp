@@ -1034,7 +1034,7 @@
 			return `
 			<div class="blok-ttd">
 				<div class="ttd-box">
-					<div>${SUPERAPP_KOTA()}, ${tglTTD}</div>
+					<div>${SUPERAPP_KOTA()}, ${window.tglCetak(tglTTD)}</div>
 					<div style="margin-top:4px;">${jabatan},</div>
 					<div class="ttd-ruang"></div>
 					<div class="ttd-nama">${nama}</div>

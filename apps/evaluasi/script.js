@@ -705,7 +705,7 @@
                     }
 
                     let kota = (globalSekolah && globalSekolah["Asal Kota"]) ? globalSekolah["Asal Kota"] : "Kota Anda";
-                    let tgl = new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
+                    let tgl = tglCetak();
 
                     doc.setFontSize(11);
                     doc.setFont(SUPERAPP_FONT, "normal");
@@ -1238,7 +1238,7 @@
                 doc.setTextColor(0, 0, 0);
 
                 let kota = (globalSekolah && globalSekolah["Asal Kota"]) ? globalSekolah["Asal Kota"] : "Kota Anda";
-                let tgl = new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
+                let tgl = tglCetak();
 
                 doc.setFontSize(10); doc.setFont(SUPERAPP_FONT, "normal");
                 doc.text("Mengetahui,", 30, y); doc.text(SUPERAPP_JABATAN() + ",", 30, y + 5);
@@ -1974,7 +1974,7 @@
 
         function tandaTanganPDF(doc, y) {
             let kota = (globalSekolah && globalSekolah["Asal Kota"]) ? globalSekolah["Asal Kota"] : "Kota Anda";
-            let tgl = new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
+            let tgl = tglCetak();
             if(y > 260) { doc.addPage(); y = 20; }
 
             doc.setFontSize(10); doc.setFont(SUPERAPP_FONT, "normal"); doc.setTextColor(0,0,0);
