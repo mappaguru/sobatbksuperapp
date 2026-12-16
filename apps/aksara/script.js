@@ -1943,14 +1943,14 @@
                     {loadingState.isLoading && <LoadingOverlay message={loadingState.message} />}
                     
                     <aside className={`bg-slate-50 border-r border-slate-200 flex-col no-print sticky top-0 h-screen transition-all duration-300 hidden md:flex ${isSidebarOpen ? 'w-[280px]' : 'w-0 overflow-hidden'}`}>
-                        <SidebarContent activeTab={activeTab} setActiveTab={setActiveTab} setViewState={setViewState} currentUser={currentUser} onLogout={() => setCurrentUser(null)} />
+                        <SidebarContent schoolData={schoolData} activeTab={activeTab} setActiveTab={setActiveTab} setViewState={setViewState} currentUser={currentUser} onLogout={() => setCurrentUser(null)} />
                     </aside>
 
                     {isMobileMenuOpen && (
                         <div className="fixed inset-0 bg-black/50 z-40 md:hidden no-print" onClick={() => setIsMobileMenuOpen(false)}>
                             <div className="bg-slate-900 text-white w-64 h-full p-4" onClick={e => e.stopPropagation()}>
                                 <div className="flex justify-between items-center mb-6"><h1 className="font-bold text-lg">Menu</h1><button onClick={() => setIsMobileMenuOpen(false)}><X size={24}/></button></div>
-                                <SidebarContent activeTab={activeTab} setActiveTab={(tab) => { setActiveTab(tab); setIsMobileMenuOpen(false); }} setViewState={(view) => { setViewState(view); setIsMobileMenuOpen(false); }} currentUser={currentUser} onLogout={() => setCurrentUser(null)} />
+                                <SidebarContent schoolData={schoolData} activeTab={activeTab} setActiveTab={(tab) => { setActiveTab(tab); setIsMobileMenuOpen(false); }} setViewState={(view) => { setViewState(view); setIsMobileMenuOpen(false); }} currentUser={currentUser} onLogout={() => setCurrentUser(null)} />
                             </div>
                         </div>
                     )}
@@ -5049,7 +5049,7 @@
         }
 
         // 3. Konten Sidebar Utama (Bento Layout)
-        function SidebarContent({ activeTab, setActiveTab, setViewState, currentUser, onLogout }) {
+        function SidebarContent({ activeTab, setActiveTab, setViewState, currentUser, onLogout, schoolData }) {
             return (
                 <div className="flex flex-col h-full text-slate-800 bg-slate-50/50"> 
                     
@@ -5121,6 +5121,7 @@
                             <SidebarItem icon={<Mail size={18}/>} label="Undangan Orang Tua" active={activeTab === 'UNDANGAN'} onClick={() => {setActiveTab('UNDANGAN'); setViewState('list');}} />
                             <SidebarItem icon={<Briefcase size={18}/>} label="Tugas Home Visit" active={activeTab === 'TUGAS_HOMEVISIT'} onClick={() => {setActiveTab('TUGAS_HOMEVISIT'); setViewState('list');}} />
                             <SidebarItem icon={<ClipboardList size={18}/>} label="Laporan Home Visit" active={activeTab === 'LAPORAN_HOMEVISIT'} onClick={() => {setActiveTab('LAPORAN_HOMEVISIT'); setViewState('list');}} />
+                            <SidebarItem icon={<Printer size={18}/>} label="Formulir Kosong Home Visit" onClick={() => window.cetakFormulirHomeVisit(schoolData, currentUser)} />
                         </SidebarGroup>
 
                         {/* KATEGORI 4 */}
