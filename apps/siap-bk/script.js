@@ -407,7 +407,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			// --- KODE UNTUK AUTOCOMPLETE PENCARIAN GLOBAL ---
 			const datalistGlobal = document.getElementById('globalSiswaAuto');
 			if (datalistGlobal && metaData && metaData.siswa) {
-				datalistGlobal.innerHTML = metaData.siswa.map(s => `<option value="${escapeHtml(s.nama)}">`).join('');
+				datalistGlobal.innerHTML = metaData.siswa.map(s => `<option value="${escapeHtml(Siswa.label(s))}">`).join('');
 			}
         }
 
@@ -1333,75 +1333,23 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 if(sheet === '16_Dukungan_Sistem' || sheet === '17_Catatan_Anekdot' || sheet === '19_Catatan_Pelanggaran' || sheet === '20_Catatan_Prestasi' || sheet === '26_Kegiatan_NonBK') return; 
                 
                 results[idx].forEach(item => {
-                    // 2. CEKAL KONSULTASI SELAIN SISWA (Guru/Ortu/Umum diabaikan)
-                    if (sheet === '10_Konsultasi' && item['Status_Konsulti'] !== 'Siswa') return;
 
                     // Ambil tanggal dengan aman
                     const dateStr = item['Tanggal_Layanan'] || item['Tanggal'] || item['Tanggal_Kegiatan'];
                     let itemDate = new Date(dateStr);
                     if (isNaN(itemDate.getTime())) itemDate = new Date(0); 
                     
-                    const processStudent = (rawName, kls) => {
-                        if(!rawName || typeof rawName !== 'string') return;
-                        
-                        const namesArray = rawName.split(',');
-                        
-                        namesArray.forEach(n => {
-                            let cleanName = n.trim();
-                            if(!cleanName) return;
-                            
-                            let finalClass = kls || '-';
-                            let uniqueId = cleanName.toLowerCase(); // Fallback bawaan
-
-                            // LOGIKA EKSTRAKSI & PEMBUATAN ID UNIK (Anti Nama Kembar)
-                            if (cleanName.includes('(') && cleanName.includes(')')) {
-                                let parts = cleanName.split('(');
-                                cleanName = parts[0].trim(); // Nama asli
-                                let detail = parts[1].replace(')', '').trim(); // Isi dalam kurung
-                                
-                                // Deteksi format V2 Konsultasi
-                                if (detail.includes('Kelas:')) {
-                                    finalClass = detail.split('Kelas:')[1].trim();
-                                } else if (!detail.includes('NISN:')) {
-                                    finalClass = detail; // Format klasik: Andi (8A)
-                                }
-                                
-                                // ID Unik: Andi-nisn:1234|l|kelas:8a (Pasti beda meski nama sama)
-                                uniqueId = `${cleanName.toLowerCase()}-${detail.toLowerCase()}`;
-                            } else {
-                                // ID Unik: Andi-8a
-                                uniqueId = `${cleanName.toLowerCase()}-${finalClass.toLowerCase()}`;
-                            }
-                            
-                            // Gunakan uniqueId sebagai kunci penentu slot, bukan lagi nama
-                            if(!studentStats[uniqueId]) {
-                                studentStats[uniqueId] = { 
-                                    name: cleanName, 
-                                    kls: finalClass, 
-                                    service: labelsMap[sheet], 
-                                    date: itemDate,
-                                    count: 0 
-                                };
-                            }
-                            
-                            studentStats[uniqueId].count++;
-                            
-                            if(itemDate > studentStats[uniqueId].date) {
-                                studentStats[uniqueId].date = itemDate;
-                                studentStats[uniqueId].service = labelsMap[sheet];
-                                if(finalClass !== '-') studentStats[uniqueId].kls = finalClass; 
-                            }
-                        });
-                    };
-
-                    // Lempar semua kemungkinan field nama siswa ke fungsi pemroses
-                    if(item.Nama_Siswa) processStudent(item.Nama_Siswa, item.Kelas);
-                    if(item.Nama_Siswa_1) item.Nama_Siswa_1.split(',').forEach(n => processStudent(n.trim(), ''));
-                    if(item.Nama_Siswa_2) item.Nama_Siswa_2.split(',').forEach(n => processStudent(n.trim(), ''));
-                    if(item.Anggota_Kelompok_Siswa) processStudent(item.Anggota_Kelompok_Siswa, item.Kelas); 
-                    
-                    // 3. TAMBAHAN KHUSUS KONSULTASI: Lempar Nama Konsulti ke mesin pemroses (khusus siswa karena yang lain sudah dicekal di atas)
-                    if(sheet === '10_Konsultasi' && item.Nama_Konsulti) processStudent(item.Nama_Konsulti, item.Kelas);
+                    Siswa.daftar(item).forEach(e => {
+                        const id = Siswa.kunci(e), s = Siswa.temukan(e);
+                        const kelas = e.kelas || (s && s.kelas) || '-';
+                        if(!studentStats[id]) studentStats[id] = { name: e.nama, kls: kelas, service: labelsMap[sheet], date: itemDate, count: 0 };
+                        studentStats[id].count++;
+                        if(itemDate > studentStats[id].date) {
+                            studentStats[id].date = itemDate;
+                            studentStats[id].service = labelsMap[sheet];
+                            if(kelas !== '-') studentStats[id].kls = kelas;
+                        }
+                    });
                 });
             });
 
@@ -1469,8 +1417,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     // ==========================================
                     // A. LOGIKA KELAS (Hanya Layanan Langsung ke Siswa)
                     // ==========================================
-                    if(sheet !== '16_Dukungan_Sistem' && sheet !== '10_Konsultasi' && sheet !== '17_Catatan_Anekdot' && sheet !== '18_Kunjungan_Rumah' && sheet !== '20_Catatan_Prestasi' && sheet !== '26_Kegiatan_NonBK') {
-                        const addClassData = (rawName, rawClass) => {
+                    if(sheet !== '16_Dukungan_Sistem' && sheet !== '17_Catatan_Anekdot' && sheet !== '18_Kunjungan_Rumah' && sheet !== '20_Catatan_Prestasi' && sheet !== '26_Kegiatan_NonBK') {
+                        const addClassData = (rawName, rawClass, id) => {
                             if(!rawName || typeof rawName !== 'string') return;
                             let c = rawClass ? String(rawClass).replace(/\s+/g, '').toUpperCase() : '';
                             let name = rawName.trim();
@@ -1485,18 +1433,11 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                             if(!classDataMap[c]) classDataMap[c] = { total: 0, students: {} };
                             classDataMap[c].total++; 
                             
-                            const lowerName = name.toLowerCase();
-                            if(!classDataMap[c].students[lowerName]) classDataMap[c].students[lowerName] = { name: name, count: 0 };
-                            classDataMap[c].students[lowerName].count++;
+                            if(!classDataMap[c].students[id]) classDataMap[c].students[id] = { name: name, count: 0 };
+                            classDataMap[c].students[id].count++;
                         };
 
-                        if(item.Nama_Siswa) addClassData(item.Nama_Siswa, item.Kelas);
-                        // Split koma untuk format multi-siswa mediasi: "Andi (X-A), Budi (X-B)"
-                        if(item.Nama_Siswa_1) item.Nama_Siswa_1.split(',').forEach(m => addClassData(m.trim(), ''));
-                        if(item.Nama_Siswa_2) item.Nama_Siswa_2.split(',').forEach(m => addClassData(m.trim(), ''));
-                        if(item.Anggota_Kelompok_Siswa) {
-                            item.Anggota_Kelompok_Siswa.split(',').forEach(m => addClassData(m, item.Kelas));
-                        }
+                        Siswa.daftar(item).forEach(e => addClassData(e.nama, e.kelas || (Siswa.temukan(e) || {}).kelas, Siswa.kunci(e)));
                     }
 
                     // ==========================================
@@ -1504,8 +1445,6 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     // ==========================================
                     let bidang = item['Bidang_Bimbingan'] || item['Bidang_Layanan'];
                     
-                    // Kita hanya butuh penanda ini untuk mengekstrak namanya jika ia siswa
-                    let isKonsultasiSiswa = (sheet === '10_Konsultasi' && item['Status_Konsulti'] === 'Siswa');
 
                     // Hapus '!isKonsultasiLain' agar Guru, Orangtua, dan Umum tetap menambah poin klasemen Bidangnya
                     if(bidang && bidang !== '-') {
@@ -1518,25 +1457,17 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                         bidangDataMap[b].total++;
                         
                         // 2. Fungsi merekap nama siswa di dalam bidang tersebut JIKA ADA
-                        const addStudentToBidang = (rawName) => {
+                        const addStudentToBidang = (rawName, id) => {
                             if(!rawName || typeof rawName !== 'string') return;
                             let name = rawName.trim();
                             if (name.includes('(') && name.includes(')')) name = name.split('(')[0].trim();
                             if(!name || name.toLowerCase() === 'null' || name === '-') return;
                             
-                            const lowerName = name.toLowerCase();
-                            if(!bidangDataMap[b].students[lowerName]) bidangDataMap[b].students[lowerName] = { name: name, count: 0 };
-                            bidangDataMap[b].students[lowerName].count++;
+                            if(!bidangDataMap[b].students[id]) bidangDataMap[b].students[id] = { name: name, count: 0 };
+                            bidangDataMap[b].students[id].count++;
                         };
 
-                        // Hanya jalankan fungsi jika field namanya tidak kosong
-                        if(item.Nama_Siswa) addStudentToBidang(item.Nama_Siswa);
-                        if(item.Nama_Siswa_1) item.Nama_Siswa_1.split(',').forEach(m => addStudentToBidang(m.trim()));
-                        if(item.Nama_Siswa_2) item.Nama_Siswa_2.split(',').forEach(m => addStudentToBidang(m.trim()));
-                        if(item.Anggota_Kelompok_Siswa) item.Anggota_Kelompok_Siswa.split(',').forEach(m => addStudentToBidang(m));
-                        
-                        // 3. TAMBAHKAN PEMROSES NAMA KONSULTI (Hanya jika yang datang adalah Siswa)
-                        if (isKonsultasiSiswa && item.Nama_Konsulti) addStudentToBidang(item.Nama_Konsulti);
+                        Siswa.daftar(item).forEach(e => addStudentToBidang(e.nama, Siswa.kunci(e)));
                     }
                 });
             });
@@ -1883,10 +1814,24 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 		let _currentStudentHistory = [];
 		let _currentStudentName = '';
 
-		function searchStudentHistory() {
+		async function searchStudentHistory(nisn) {
 			const keyword = document.getElementById('global-student-search').value.toLowerCase();
 			if(!keyword) return;
 			if(!cachedAllServices) { Swal.fire("Tunggu", "Data sedang dimuat...", "info"); return; }
+
+			let siswa = typeof nisn === 'string' ? metaData.siswa.find(s => String(s.nisn) === nisn)
+				: Siswa.dariLabel(document.getElementById('global-student-search').value);
+			if(!siswa) {
+				let calon = metaData.siswa.filter(s => s.nama.toLowerCase() === keyword);
+				if(!calon.length) calon = metaData.siswa.filter(s => s.nama.toLowerCase().includes(keyword));
+				if(calon.length === 1) siswa = calon[0];
+				else if(calon.length > 1) {
+					const pilihan = await Swal.fire({ title: 'Siswa yang mana?', input: 'select', showCancelButton: true,
+						inputOptions: Object.fromEntries(calon.map((s, i) => [i, Siswa.label(s)])) });
+					if(!pilihan.isConfirmed) return;
+					siswa = calon[pilihan.value];
+				}
+			}
 
 			let history = [];
 			const sheetLabels = {
@@ -1910,16 +1855,12 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 
 			for(const [sheet, data] of Object.entries(cachedAllServices)) {
 				data.forEach(item => {
-					const nameParts = [
-						item['Nama_Siswa'] || '',
-						item['Nama_Siswa_1'] || '',
-						item['Nama_Siswa_2'] || '',
-						item['Anggota_Kelompok_Siswa'] || '',
-						item['Nama_Konsulti'] || '',
-						item['Sasaran_Layanan'] || ''
-					].join(' ').toLowerCase();
-					if(nameParts.includes(keyword)) {
-						const conf = sheetLabels[sheet] || { label: 'Lainnya', color: 'gray' };
+					// Bukan nama siswa (mis. kelas): pencarian teks biasa
+					const cocok = siswa ? Siswa.ada(item, siswa)
+						: [item.Sasaran_Layanan, item.Sasaran_Kelas].join(' ').toLowerCase().includes(keyword);
+					if(cocok) {
+						const dasar = sheetLabels[sheet] || { label: 'Lainnya', color: 'gray' };
+						const conf = { ...dasar, label: Siswa.jenis(item, cocok, dasar.label) };
 						history.push({ ...item, _type: conf, _date: getItemDate(item) || '0000-00-00' });
 					}
 				});
@@ -1930,7 +1871,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 
 			// Simpan ke variabel global agar bisa difilter ulang
 			_currentStudentHistory = history;
-			_currentStudentName = keyword;
+			const namaTampil = siswa ? siswa.nama : keyword;
+			_currentStudentName = namaTampil;
 
 			// Isi dropdown tahun ajaran
 			const selProfile = document.getElementById('filter-tahun-profile');
@@ -1943,7 +1885,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 				selProfile.onchange = () => filterAndRenderTimeline();
 			}
 
-			document.getElementById('profile-name').innerText = toProperCase(keyword);
+			document.getElementById('profile-name').innerText = toProperCase(namaTampil);
 			showSection('page-student-profile');
 
 			// Tampilkan tombol cetak
@@ -1959,7 +1901,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 					Swal.fire("Kosong", "Tidak ada data untuk tahun ajaran yang dipilih.", "warning");
 					return;
 				}
-				printStudentProfile(filteredHistory, toProperCase(keyword), tahunProfile);
+				printStudentProfile(filteredHistory, toProperCase(namaTampil), tahunProfile, siswa);
 			};
 
 			// Render timeline pertama kali (tanpa filter tahun)
@@ -1976,7 +1918,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 
 			// Update counter
 			document.getElementById('profile-class').innerText =
-				`Total: ${filtered.length} Riwayat Layanan${tahunProfile !== 'Semua' ? ' (T.A. ' + tahunProfile + ')' : ''}`;
+				`Total: ${filtered.length} Riwayat Layanan${tahunProfile !== 'Semua' ? ' (T.A. ' + tahunProfile + ')' : ''}`
+                + (Siswa.ringkas(filtered) ? ' · ' + Siswa.ringkas(filtered) : '');
 
 			const container = document.getElementById('timeline-container');
 			container.innerHTML = '';
@@ -2021,7 +1964,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 						<div class="glass p-4 rounded-xl shadow-sm hover:shadow-md transition-all hover:-translate-y-1">
 							<div class="flex justify-between items-start">
 								<div class="flex-1 pr-4">
-									<span class="text-xs font-bold text-${h._type.color}-500 uppercase tracking-wide mb-1 block">${h._type.label}</span>
+									<span class="text-xs font-bold uppercase tracking-wide mb-1 ${h.Status_Konsulti ? 'inline-block px-2 py-1 rounded-lg ' + Siswa.warna(h) : 'block text-' + h._type.color + '-500'}">${h.Status_Konsulti ? (h.Status_Konsulti === 'Orangtua' ? '👪 ' : '👤 ') : ''}${escapeHtml(h._type.label)}</span>
 									<h4 class="font-bold dark:text-white text-slate-800 text-lg leading-snug">${detail}</h4>
 								</div>
 								<span class="text-xs dark:text-slate-400 text-slate-500 bg-slate-100 dark:bg-slate-700 px-2 py-1 rounded shrink-0">${dateFmt}</span>
@@ -2755,7 +2698,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                         // Kustomisasi Cetak Rekap Lintas Kelas: Memasukkan Tema & Metode (Bidang/Komponen diabaikan)
                         relevantKeys = ['Tanggal_Kegiatan', 'Sasaran_Kelas', 'Topik_Tema_Kegiatan', 'Metode_Layanan', 'Pemateri_Narasumber', 'Status_Pelaksanaan'];
                     } else {
-                        const excludedKeys = ['ID_Unik', 'rowIndex', 'Created_By', 'created_at'];
+                        const excludedKeys = ['ID_Unik', 'rowIndex', 'Created_By', 'created_at', 'NISN_Anggota', 'NISN_1', 'NISN_2'];
                         relevantKeys = allKeys.filter(k => !excludedKeys.includes(k)).slice(0, 8);
                     }
 
@@ -2852,7 +2795,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 doc.text(`LAPORAN ${currentTitle.toUpperCase()}`, centerX, startY + 1.5, { align: 'center' });
                 
                 let currentY = startY + 15;
-                const excludedKeys = ['ID_Unik', 'rowIndex', 'Created_By', 'created_at'];
+                const excludedKeys = ['ID_Unik', 'rowIndex', 'Created_By', 'created_at', 'NISN_Anggota', 'NISN_1', 'NISN_2'];
                 // Untuk mediasi, sembunyikan Kelas_1 & Kelas_2 karena sudah menyatu di Nama_Siswa_1/2
                 if (currentSheet === '14_Mediasi') {
                     excludedKeys.push('Kelas_1', 'Kelas_2');
@@ -2973,11 +2916,11 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 				{ key: 'dyn_Siswa_Kelas', label: '[Siswa] Kelas', type: 'readonly' },
 
 				// --- GRUP FIELD: ORANGTUA ---
-				{ key: 'dyn_Orangtua_Nama', label: '[Orangtua] Nama Orangtua', type: 'text' },
-				{ key: 'dyn_Orangtua_HP', label: '[Orangtua] No. HP', type: 'text', placeholder: 'Contoh: 0812345678' },
-				{ key: 'dyn_Orangtua_Siswa', label: '[Orangtua] Pilih Anak (Siswa)', type: 'select', options: 'siswa' },
-				{ key: 'dyn_Orangtua_NISN', label: '[Orangtua] NISN Anak', type: 'readonly' },
-				{ key: 'dyn_Orangtua_Kelas', label: '[Orangtua] Kelas Anak', type: 'readonly' },
+				{ key: 'dyn_Orangtua_Nama', label: '[Orangtua/Wali] Nama Orangtua', type: 'text' },
+				{ key: 'dyn_Orangtua_HP', label: '[Orangtua/Wali] No. HP', type: 'text', placeholder: 'Contoh: 0812345678' },
+				{ key: 'dyn_Orangtua_Siswa', label: '[Orangtua/Wali] Pilih Anak (Siswa)', type: 'select', options: 'siswa' },
+				{ key: 'dyn_Orangtua_NISN', label: '[Orangtua/Wali] NISN Anak', type: 'readonly' },
+				{ key: 'dyn_Orangtua_Kelas', label: '[Orangtua/Wali] Kelas Anak', type: 'readonly' },
 
 				// --- GRUP FIELD: GURU ---
 				{ key: 'dyn_Guru_Nama', label: '[Guru] Nama Guru', type: 'text' },
@@ -3215,6 +3158,12 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                         actualInput.className = baseClass;
                         actualInput.value = val;
                         actualInput.placeholder = "Ketik nama siswa..."; 
+                        if(isEdit) actualInput.dataset.nisn = existingData.NISN || '';
+                        actualInput.oninput = () => {
+                            delete actualInput.dataset.nisn;
+                            const n = document.getElementById('field-NISN');
+                            if(f.key === 'Nama_Siswa' && n) n.value = '';
+                        };
                         actualInput.autocomplete = "off"; // Matikan history browser biar bersih
                         
                         // 3. Buat Kotak Dropdown Melayang
@@ -3248,15 +3197,16 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                             matches.forEach(s => {
                                 const opt = document.createElement('div');
                                 opt.className = "p-2.5 hover:bg-blue-50 dark:hover:bg-slate-700 cursor-pointer text-sm border-b dark:border-slate-700/50 last:border-0 transition-colors";
-                                opt.innerHTML = `<div class="font-bold dark:text-white text-slate-700">${escapeHtml(s.nama)}</div><div class="text-[10px] text-blue-500 font-medium mt-0.5">Kelas: ${escapeHtml(s.kelas)}</div>`;
+                                opt.innerHTML = `<div class="font-bold dark:text-white text-slate-700">${escapeHtml(s.nama)}</div><div class="text-[10px] text-blue-500 font-medium mt-0.5">Kelas: ${escapeHtml(s.kelas)} · NISN: ${escapeHtml(s.nisn || '-')}</div>`;
                                 
                                 // Saat nama diklik
                                 opt.onclick = () => {
                                     actualInput.value = s.nama;
+                                    actualInput.dataset.nisn = s.nisn || '';
                                     dropdown.classList.add('hidden');
                                     // Panggil fungsi auto-fill kelas yang sudah mantap itu!
                                     if(f.key.includes('Nama_Siswa')) { 
-                                        autoFillSiswa(s.nama, f.key); 
+                                        autoFillSiswa(s.nama, f.key, s.nisn); 
                                     }
                                 };
                                 dropdown.appendChild(opt);
@@ -3286,7 +3236,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                         if(typeof f.options === 'string') opts = metaData[f.options] || [];
                         input.innerHTML = `<option value="">-- Pilih ${f.label} --</option>` + opts.map(o => {
                             if(typeof o === 'object') return `<option value="${o.nama}" ${o.nama===val?'selected':''}>${o.nama} (${o.kelas})</option>`;
-                            return `<option value="${o}" ${o===val?'selected':''}>${o}</option>`;
+                            return `<option value="${o}" ${o===val?'selected':''}>${o === 'Orangtua' ? 'Orangtua/Wali' : o}</option>`;
                         }).join('');
                         if(f.key.includes('Nama_Siswa')) { input.onchange = (e) => autoFillSiswa(e.target.value, f.key); }
                     }
@@ -3377,17 +3327,27 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     input.appendChild(tagsContainer); input.appendChild(dropdown); input.appendChild(hiddenInput);
                     
                     let tagsArray = val ? val.split(',').map(t => t.trim()).filter(Boolean) : [];
+                    const nisnInput = document.createElement('input');
+                    nisnInput.type = 'hidden'; nisnInput.name = Siswa.MAJEMUK[f.key];
+                    input.appendChild(nisnInput);
+                    const nisnLama = String((isEdit && existingData[nisnInput.name]) || '').split(',');
+                    let nisnArray = tagsArray.map((t, i) => {
+                        if(nisnLama[i] && nisnLama[i] !== '-') return nisnLama[i];
+                        const s = Siswa.temukan({ nama: t.split('(')[0].trim(), kelas: (t.match(/\(([^)]*)\)/) || [])[1] });
+                        return (s && s.nisn) || '-';
+                    });
                     
                     const renderTags = () => {
                         Array.from(tagsContainer.children).forEach(child => { if(child !== searchInput) tagsContainer.removeChild(child); });
                         tagsArray.forEach((tag, index) => {
                             const tagEl = document.createElement('span');
                             tagEl.className = "bg-blue-100 dark:bg-blue-900/60 text-blue-700 dark:text-blue-300 text-xs px-2.5 py-1.5 rounded-lg flex items-center gap-2 border border-blue-200 dark:border-blue-800 shadow-sm font-semibold";
-                            tagEl.innerHTML = `<span>${tag}</span> <i class="fa-solid fa-xmark cursor-pointer hover:text-red-500 transition-colors"></i>`;
-                            tagEl.querySelector('i').onclick = (e) => { e.stopPropagation(); tagsArray.splice(index, 1); renderTags(); };
+                            tagEl.innerHTML = `<span>${tag} · ${nisnArray[index]}</span> <i class="fa-solid fa-xmark cursor-pointer hover:text-red-500 transition-colors"></i>`;
+                            tagEl.querySelector('i').onclick = (e) => { e.stopPropagation(); tagsArray.splice(index, 1); nisnArray.splice(index, 1); renderTags(); };
                             tagsContainer.insertBefore(tagEl, searchInput);
                         });
                         hiddenInput.value = tagsArray.join(', ');
+                        nisnInput.value = nisnArray.join(',');
                     };
 
                     tagsContainer.onclick = () => searchInput.focus();
@@ -3405,10 +3365,11 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                         matches.forEach(s => {
                             const opt = document.createElement('div');
                             opt.className = "p-2.5 hover:bg-blue-50 dark:hover:bg-slate-700 cursor-pointer text-sm border-b dark:border-slate-700/50 last:border-0 transition-colors";
-                            opt.innerHTML = `<div class="font-bold dark:text-white text-slate-700">${escapeHtml(s.nama)}</div><div class="text-[10px] text-blue-500 font-medium mt-0.5">Kelas: ${escapeHtml(s.kelas)}</div>`;
+                            opt.innerHTML = `<div class="font-bold dark:text-white text-slate-700">${escapeHtml(s.nama)}</div><div class="text-[10px] text-blue-500 font-medium mt-0.5">Kelas: ${escapeHtml(s.kelas)} · NISN: ${escapeHtml(s.nisn || '-')}</div>`;
                             opt.onclick = () => {
                                 const finalName = `${s.nama} (${s.kelas})`;
-                                if(!tagsArray.includes(finalName)) tagsArray.push(finalName); 
+                                const nisn = String(s.nisn || '-');
+                                if(!tagsArray.some((t, i) => t === finalName && nisnArray[i] === nisn)) { tagsArray.push(finalName); nisnArray.push(nisn); }
                                 else showToast('Siswa sudah ada di grup!', 'error');
                                 searchInput.value = ''; dropdown.classList.add('hidden'); renderTags(); searchInput.focus();
                             };
@@ -3530,9 +3491,9 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             document.getElementById('page-service').classList.remove('hide');
         }
         // GANTI FUNCTION autoFillSiswa YANG LAMA DENGAN INI
-		function autoFillSiswa(nama, fieldKey) {
+		function autoFillSiswa(nama, fieldKey, nisn) {
 			// 1. Cari data siswa di metadata
-			const s = metaData.siswa.find(x => x.nama === nama);
+			const s = Siswa.pilih(nama, nisn);
 			if(!s) return;
 
 			// 2. Tentukan target kolom Kelas berdasarkan siapa yang dipilih
@@ -3739,6 +3700,10 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 				
 				formData.forEach((value, key) => dataObj[key] = value);
 				dataObj['Created_By'] = currentUser.username;
+				if(currentSheet === '10_Konsultasi') {
+					const nisn = dataObj['dyn_' + dataObj.Status_Konsulti + '_NISN'];
+					dataObj.NISN = nisn && nisn !== '-' ? nisn : '';
+				}
 
 				// Auto-Fill Tanggal jika kosong
 				if(!dataObj['Tanggal_Layanan'] && !dataObj['Tanggal'] && !dataObj['Tanggal_Kegiatan']) {
@@ -3860,7 +3825,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
         }
 		
 		// --- FITUR PREMIUM: GENERATE PDF PROFIL PSIKOLOGIS SISWA ---
-        async function printStudentProfile(historyData, studentName, tahunAjar = 'Semua') {
+        async function printStudentProfile(historyData, studentName, tahunAjar = 'Semua', siswa = null) {
             showToast("Menyiapkan Dokumen Profil...", "info");
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: [215.9, 330.2] }); // F4
@@ -3900,7 +3865,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             let kelasSiswa = '-';
             let jkSiswa = '-';
             if (metaData && metaData.siswa) {
-                const dataSiswa = metaData.siswa.find(x => x.nama.toLowerCase() === studentName.toLowerCase());
+                const dataSiswa = siswa || Siswa.dariLabel(studentName);
                 if (dataSiswa) {
                     kelasSiswa = dataSiswa.kelas || '-';
                     
@@ -3921,10 +3886,12 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 startY: currentY,
                 body: [
                     ['Nama Siswa', studentName],
+                    ['NISN', (siswa && siswa.nisn) || '-'],
                     ['Kelas', kelasSiswa],
                     ['Jenis Kelamin', jkSiswa], // Sekarang akan muncul teks lengkap
                     ['Tahun Ajaran', tahunAjar === 'Semua' ? 'Semua Tahun Ajaran' : tahunAjar],
                     ['Total Kasus', `${historyData.length} Riwayat Layanan`],
+                    ...(Siswa.ringkas(historyData) ? [['Rincian Konsultasi', Siswa.ringkas(historyData)]] : []),
                     ['Tanggal Cetak', tglCetak()]
                 ],
                 theme: 'grid',
@@ -4663,7 +4630,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                         }
 
                         if (!skipDemografi) {
-                            const addStudent = (rawName, rawClass) => {
+                            const addStudent = (rawName, rawClass, id) => {
                                 if(!rawName || typeof rawName !== 'string') return;
                                 let name = rawName.trim();
                                 let c = rawClass ? String(rawClass).replace(/\s+/g, '').toUpperCase() : '-';
@@ -4684,13 +4651,13 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                                 if(!name || name.toLowerCase() === 'null' || name === '-') return;
 
                                 // ID UNIK (Nama + Kelas) agar nama kembar tidak tergabung
-                                const key = name.toLowerCase() + "|" + c.toLowerCase();
+                                const key = id;
                                 
                                 // JIKA SISWA UNIK (BARU PERTAMA KALI DITEMUKAN)
                                 if (!studentsMap[key]) {
                                     let jk = '-';
                                     if (metaData && metaData.siswa) {
-                                        const dataSiswa = metaData.siswa.find(x => x.nama.toLowerCase() === name.toLowerCase());
+                                        const dataSiswa = Siswa.pilih(name, id.startsWith('n:') ? id.slice(2) : '');
                                         if (dataSiswa) jk = dataSiswa.kelamin || dataSiswa.Jenis_Kelamin || '-';
                                     }
 
@@ -4709,14 +4676,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                                 studentsMap[key].count++; 
                             };
 
-                            if(item.Nama_Siswa) addStudent(item.Nama_Siswa, item.Kelas);
-                            // Split koma untuk mendukung format multi-siswa mediasi: "Andi (X-A), Budi (X-B)"
-                            if(item.Nama_Siswa_1) item.Nama_Siswa_1.split(',').forEach(n => addStudent(n.trim(), ''));
-                            if(item.Nama_Siswa_2) item.Nama_Siswa_2.split(',').forEach(n => addStudent(n.trim(), ''));
-                            if(item.Anggota_Kelompok_Siswa) item.Anggota_Kelompok_Siswa.split(',').forEach(m => addStudent(m, item.Kelas));
-                            
-                            // TAMBAHAN KHUSUS KONSULTASI V2
-                            if(sheet === '10_Konsultasi' && item.Nama_Konsulti) addStudent(item.Nama_Konsulti, item.Kelas);
+                            Siswa.daftar(item).forEach(e => addStudent(e.nama, e.kelas || (Siswa.temukan(e) || {}).kelas, Siswa.kunci(e)));
                         }
                     }
                 });
@@ -4819,7 +4779,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             };
             Object.values(sheetLabelsAkhir).forEach(label => countLayanan[label] = 0);
 
-            const addStudentAkhir = (rawName, rawClass) => {
+            const addStudentAkhir = (rawName, rawClass, key) => {
                 if(!rawName || typeof rawName !== 'string') return;
                 let name = rawName.trim();
                 let c = rawClass ? String(rawClass).replace(/\s+/g, '').toUpperCase() : '-';
@@ -4828,8 +4788,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     name = parts[0].trim();
                 }
                 if(!name || name.toLowerCase() === 'null' || name === '-') return;
-                const key = name.toLowerCase() + "|" + c.toLowerCase();
-                if (!studentsMap[key]) studentsMap[key] = { name: name, kelas: c, count: 0 };
+                                if (!studentsMap[key]) studentsMap[key] = { name: name, kelas: c, count: 0 };
                 studentsMap[key].count++;
             };
 
@@ -4849,14 +4808,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     }
 
                     if (sheet !== '16_Dukungan_Sistem' && sheet !== '22_Layanan_Lintas_Kelas') {
-                        let skip = (sheet === '10_Konsultasi' && item['Status_Konsulti'] !== 'Siswa');
-                        if (!skip) {
-                            if(item.Nama_Siswa) addStudentAkhir(item.Nama_Siswa, item.Kelas);
-                            if(item.Nama_Siswa_1) item.Nama_Siswa_1.split(',').forEach(n => addStudentAkhir(n.trim(), ''));
-                            if(item.Nama_Siswa_2) item.Nama_Siswa_2.split(',').forEach(n => addStudentAkhir(n.trim(), ''));
-                            if(item.Anggota_Kelompok_Siswa) item.Anggota_Kelompok_Siswa.split(',').forEach(m => addStudentAkhir(m, item.Kelas));
-                            if(sheet === '10_Konsultasi' && item.Nama_Konsulti) addStudentAkhir(item.Nama_Konsulti, item.Kelas);
-                        }
+                        Siswa.daftar(item).forEach(e => addStudentAkhir(e.nama, e.kelas || (Siswa.temukan(e) || {}).kelas, Siswa.kunci(e)));
                     }
                 });
             }
@@ -8121,7 +8073,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             }
 
             // Buat datalist dari database siswa agar auto-complete
-            let datalistOptions = metaData.siswa.map(s => `<option value="${s.nama} (${s.kelas || '-'})">`).join('');
+            let datalistOptions = metaData.siswa.map(s => `<option value="${escapeHtml(Siswa.label(s))}">`).join('');
 
             Swal.fire({
                 title: '<span class="text-blue-600 font-black">REKAM JEJAK LAYANAN SISWA</span>',
@@ -8154,14 +8106,17 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     const val = document.getElementById('input-siswa-360').value;
                     const tahun = document.getElementById('input-tahun-360').value;
                     if(!val) Swal.showValidationMessage("Ketik nama siswa terlebih dahulu!");
-                    return { nama: val.split(' (')[0].trim(), tahunAjar: tahun };
+                    const siswa = Siswa.dariLabel(val);
+                    if(val && !siswa) Swal.showValidationMessage("Pilih siswa dari daftar (cek kelas dan NISN).");
+                    return { siswa: siswa, tahunAjar: tahun };
                 }
             }).then((res) => {
-                if(res.isConfirmed) processBukuPribadi(res.value.nama, res.value.tahunAjar);
+                if(res.isConfirmed) processBukuPribadi(res.value.siswa, res.value.tahunAjar);
             });
         }
 
-        function processBukuPribadi(studentName, tahunAjar = 'Semua') {
+        function processBukuPribadi(siswa, tahunAjar = 'Semua') {
+            const studentName = siswa.nama;
             Swal.fire({ title: 'Melacak Data...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
             
             let history = [];
@@ -8193,13 +8148,14 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 					// Filter tahun ajaran
 					if (tahunAjar !== 'Semua' && item['Tahun_Ajar'] !== tahunAjar) return;
 
-					const checkMatch = (val) => val && String(val).toLowerCase().includes(searchName);
-
-					if (checkMatch(item.Nama_Siswa) || checkMatch(item.Nama_Siswa_1) || checkMatch(item.Nama_Siswa_2) || 
-						checkMatch(item.Anggota_Kelompok_Siswa)) {
+					const cocok = Siswa.ada(item, siswa);
+					if (cocok) {
 						
 						const dateVal = item['Tanggal_Layanan'] || item['Tanggal'] || item['Tanggal_Kegiatan'];
+						const jenis = Siswa.jenis(item, cocok, (uiConfig[sheet] || {}).title || sheet);
 						history.push({
+							...item,
+							_type: { label: jenis }, _date: dateVal || '0000-00-00', ortu: cocok.ortu,
 							sheet: sheet,
 							date: dateVal ? new Date(dateVal) : new Date(0),
 							dateStr: formatTanggalIndo(dateVal) || '-',
@@ -8222,7 +8178,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
             // --- AMBIL DATA PROFIL SISWA DARI DATABASE ---
             let profil = { nisn: '-', kelas: '-', jk: '-' };
             if (metaData && metaData.siswa) {
-                const dataSiswa = metaData.siswa.find(s => s.nama.toLowerCase() === searchName);
+                const dataSiswa = siswa;
                 if (dataSiswa) {
                     profil.nisn = dataSiswa.nisn || '-';
                     profil.kelas = dataSiswa.kelas || '-';
@@ -8257,7 +8213,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                                 <span class="bg-white/20 px-3 py-1.5 rounded-lg backdrop-blur-sm border border-white/10 shadow-sm"><i class="fa-solid fa-graduation-cap mr-1"></i> Kelas ${profil.kelas}</span>
                                 <span class="bg-white/20 px-3 py-1.5 rounded-lg backdrop-blur-sm border border-white/10 shadow-sm"><i class="fa-solid fa-venus-mars mr-1"></i> ${profil.jk}</span>
                                 <span class="bg-white/20 px-3 py-1.5 rounded-lg backdrop-blur-sm border border-white/10 shadow-sm"><i class="fa-solid fa-id-card mr-1"></i> NISN: ${profil.nisn}</span>
-                                <span class="bg-yellow-400/90 text-yellow-900 px-3 py-1.5 rounded-lg backdrop-blur-sm border border-yellow-300 shadow-sm"><i class="fa-solid fa-fire mr-1"></i> ${history.length} Laporan</span>
+                                <span class="bg-yellow-400/90 text-yellow-900 px-3 py-1.5 rounded-lg backdrop-blur-sm border border-yellow-300 shadow-sm"><i class="fa-solid fa-fire mr-1"></i> ${history.length} Laporan</span>${Siswa.ringkas(history) ? `<span class="bg-white/20 px-3 py-1.5 rounded-lg">${Siswa.ringkas(history)}</span>` : ''}
                             </div>
                         </div>
                     </div>
@@ -8270,7 +8226,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                 
                 // TIMELINE ITERATION
                 history.forEach(h => {
-                    const ui = uiConfig[h.sheet] || uiConfig['16_Dukungan_Sistem'];
+                    const dasar = uiConfig[h.sheet] || uiConfig['16_Dukungan_Sistem'];
+                    const ui = h.Status_Konsulti ? { ...dasar, title: (h.ortu ? '👪 ' : '👤 ') + escapeHtml(h._type.label), badge: Siswa.warna(h) } : dasar;
                     htmlContent += `
                         <div class="relative pl-8 group">
                             <div class="absolute -left-[14px] top-1.5 w-6 h-6 ${ui.dot} rounded-full border-4 border-white dark:border-slate-900 shadow-md group-hover:scale-125 transition-transform"></div>
@@ -8306,7 +8263,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
                     popup: 'rounded-[2.5rem] bg-white dark:bg-slate-900 shadow-2xl border border-slate-200 dark:border-slate-800 p-2 md:p-6'
                 }
             }).then(result => {
-                if (result.isConfirmed) printStudentProfile(history, studentName, tahunAjar);
+                if (result.isConfirmed) printStudentProfile(history, studentName, tahunAjar, siswa);
             });
         }
 		
@@ -8398,7 +8355,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			// Isi datalist siswa agar muncul saat diketik
 			const datalist = document.getElementById('siswaListBuku');
 			if (metaData && metaData.siswa) {
-				datalist.innerHTML = metaData.siswa.map(s => `<option value="${escapeHtml(s.nama)}">`).join('');
+				datalist.innerHTML = metaData.siswa.map(s => `<option value="${escapeHtml(Siswa.label(s))}">`).join('');
 			}
 
 			document.getElementById('modalBukuSiswa').classList.remove('hidden');
@@ -8538,16 +8495,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 								}
 							} else if (sheet === '16_Dukungan_Sistem') {
 								// Abaikan dukungan sistem
-							} else if (sheet === '10_Konsultasi') {
-								// TAMBAHAN KHUSUS KONSULTASI V2: Hanya tangkap jika Status Konsulti = Siswa
-								if (item['Status_Konsulti'] === 'Siswa' && item.Nama_Konsulti) {
-									cekDanTambahSiswa(item.Nama_Konsulti, item.Kelas);
-								}
 							} else {
-								if(item.Nama_Siswa) cekDanTambahSiswa(item.Nama_Siswa, item.Kelas);
-								if(item.Nama_Siswa_1) item.Nama_Siswa_1.split(',').forEach(m => cekDanTambahSiswa(m.trim(), ''));
-								if(item.Nama_Siswa_2) item.Nama_Siswa_2.split(',').forEach(m => cekDanTambahSiswa(m.trim(), ''));
-								if(item.Anggota_Kelompok_Siswa) item.Anggota_Kelompok_Siswa.split(',').forEach(m => cekDanTambahSiswa(m, item.Kelas));
+								Siswa.daftar(item).forEach(e => cekDanTambahSiswa(e.nama, e.kelas || (Siswa.temukan(e) || {}).kelas));
 							}
 
 							if (isMatchKelas) {
@@ -9226,7 +9175,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 						matchedStudents.forEach(s => {
 							// Saat diklik: Tutup modal -> Isi kotak pencarian utama -> Buka timeline 360
 							htmlContent += `
-								<div onclick="toggleSpotlight(false); document.getElementById('global-student-search').value='${s.nama}'; searchStudentHistory();" class="flex items-center gap-4 p-3 mb-2 rounded-xl hover:bg-blue-50 dark:hover:bg-slate-800/80 cursor-pointer transition-all duration-300 group shadow-sm border border-transparent hover:border-blue-200 dark:hover:border-blue-900/50">
+								<div onclick="toggleSpotlight(false); document.getElementById('global-student-search').value='${s.nama}'; searchStudentHistory('${s.nisn}');" class="flex items-center gap-4 p-3 mb-2 rounded-xl hover:bg-blue-50 dark:hover:bg-slate-800/80 cursor-pointer transition-all duration-300 group shadow-sm border border-transparent hover:border-blue-200 dark:hover:border-blue-900/50">
 									<div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center group-hover:scale-110 transition-transform shadow-md">
 										<i class="fa-solid fa-user-graduate"></i>
 									</div>
@@ -9426,9 +9375,10 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 				
 				// Auto-Fill Paksa: Mencari data siswa meskipun diklik dari dropdown cerdas
 				if (namaField && namaField.value && metaData.siswa) {
-					const dataSiswa = metaData.siswa.find(s => s.nama === namaField.value);
+					const dataSiswa = Siswa.pilih(namaField.value, namaField.dataset.nisn);
+					if(!dataSiswa && nisnField) nisnField.value = '-';
 					if (dataSiswa) {
-						if(nisnField && nisnField.value !== dataSiswa.nisn) nisnField.value = dataSiswa.nisn || '-';
+						if(nisnField && nisnField.value !== (dataSiswa.nisn || '-')) nisnField.value = dataSiswa.nisn || '-';
 						if(kelasField && kelasField.value !== dataSiswa.kelas) kelasField.value = dataSiswa.kelas || '-';
 						if(jkField && jkField.value !== dataSiswa.kelamin) jkField.value = dataSiswa.kelamin || '-';
 					}
@@ -9448,7 +9398,8 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 				
 				// Auto-Fill Paksa untuk Anak dari Orang Tua
 				if (namaAnakField && namaAnakField.value && metaData.siswa) {
-					const dataSiswa = metaData.siswa.find(s => s.nama === namaAnakField.value);
+					const dataSiswa = Siswa.pilih(namaAnakField.value, namaAnakField.dataset.nisn);
+					if(!dataSiswa && nisnAnakField) nisnAnakField.value = '-';
 					if (dataSiswa) {
 						if(nisnAnakField && nisnAnakField.value !== dataSiswa.nisn) nisnAnakField.value = dataSiswa.nisn || '-';
 						if(kelasAnakField && kelasAnakField.value !== dataSiswa.kelas) kelasAnakField.value = dataSiswa.kelas || '-';

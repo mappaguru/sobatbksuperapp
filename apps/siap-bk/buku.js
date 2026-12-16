@@ -29,11 +29,11 @@
   window.generateDanCetakBukuSiswa = async function () {
     const semua = document.getElementById('checkSemuaTahunAjarBuku')?.checked ?? true;
     const tahun = [...document.querySelectorAll('.check-tahun-ajar-buku:checked')].map(c => c.value);
-    const nama = acuan.value;
-    if (!nama) return Swal.fire('Oops!', 'Silakan pilih nama siswa terlebih dahulu.', 'warning');
+    const ds = Siswa.dariLabel(acuan.value);
+    if (!ds) return Swal.fire('Oops!', 'Silakan pilih siswa dari daftar (cek kelas dan NISN).', 'warning');
+    const nama = ds.nama;
     if (!semua && !tahun.length) return Swal.fire('Oops!', 'Pilih minimal satu Tahun Ajaran.', 'warning');
-    const ds = metaData?.siswa?.find(x => x.nama === nama) || {};
-    const pilih = k => document.getElementById('bk-' + k).checked;
+        const pilih = k => document.getElementById('bk-' + k).checked;
     Swal.fire({ title: 'Menyusun Buku Pribadi...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
     try {
       const res = await apiCall({ action: 'bukuSiswa', nisn: ds.nisn || '' });
@@ -49,10 +49,9 @@
       const cocok = t => semua || tahun.includes(t);
       const smt = document.getElementById('bk-semester').value;
       const semester = v => !smt || String(v || '').trim().toLowerCase() === smt.toLowerCase();
-      const ada = v => String(v || '').split(/[,;\n]/).some(x => x.split('(')[0].trim() === nama);
-      const riwayat = Object.keys(LABEL).flatMap(s => (layanan[s] || [])
-        .filter(i => cocok(i.Tahun_Ajar) && semester(i.Semester) && (['Nama_Siswa', 'Nama_Siswa_1', 'Nama_Siswa_2', 'Anggota_Kelompok_Siswa'].some(k => ada(i[k])) || (i.Status_Konsulti === 'Siswa' && ada(i.Nama_Konsulti))))
-        .map(i => { const t = i.Tanggal_Layanan || i.Tanggal || i.Tanggal_Kegiatan; return { s, t, waktu: Date.parse(t) || 0, jenis: LABEL[s], bidang: i.Bidang_Bimbingan || i.Bidang_Layanan, uraian: URAIAN.map(k => i[k]).filter(v => v && v !== '-').slice(0, 2).join('; ') || '-' }; }))
+            const riwayat = Object.keys(LABEL).flatMap(s => (layanan[s] || [])
+        .filter(i => cocok(i.Tahun_Ajar) && semester(i.Semester) && Siswa.ada(i, ds))
+        .map(i => { const t = i.Tanggal_Layanan || i.Tanggal || i.Tanggal_Kegiatan; return { s, t, waktu: Date.parse(t) || 0, Status_Konsulti: i.Status_Konsulti, jenis: Siswa.jenis(i, Siswa.ada(i, ds), LABEL[s]), bidang: i.Bidang_Bimbingan || i.Bidang_Layanan, uraian: URAIAN.map(k => i[k]).filter(v => v && v !== '-').slice(0, 2).join('; ') || '-' }; }))
         .sort((a, b) => a.waktu - b.waktu);
 
       const I = window.SUPERAPP_IDENTITAS || {}, F = window.SUPERAPP_FONT || 'helvetica', p = d.profil;
@@ -158,6 +157,7 @@
         const jml = s => absen.filter(a => a.status === s).length;
         paragraf(absen.length ? `• Kehadiran tercatat ${Math.round(100 * jml('Hadir') / absen.length)}% dari ${absen.length} hari (sakit ${jml('Sakit')}, izin ${jml('Izin')}, alpa ${jml('Alpa')}).` : '• Data absen belum ada.');
         paragraf(riwayat.length ? `• Tercatat ${riwayat.length} layanan/catatan, terbanyak ${jenis[0][0]} (${jenis[0][1]}).` : '• Belum ada riwayat layanan.');
+        if (Siswa.ringkas(riwayat)) paragraf('• ' + Siswa.ringkas(riwayat) + '.');
         if (bidang.length) paragraf(`• Bidang yang paling sering ditangani: ${bidang[0][0]} (${bidang[0][1]}).`);
         const tinggi = [...topik].filter(t => t.pct > 0).sort((a, b) => b.pct - a.pct).slice(0, 3);
         if (tinggi.length) paragraf('• Topik AUM tertinggi (isian terakhir): ' + tinggi.map(t => `${t.bidang} ${t.pct}%`).join(', ') + '.');

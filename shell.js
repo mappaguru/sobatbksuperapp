@@ -515,8 +515,12 @@
       '<label>Sampai tanggal<input type="date" name="sampai" value="' + esc(f.sampai) + '"></label>' +
       '<button type="button" class="btn ghost" id="p-reset">Atur ulang</button></form></details>';
 
+    var kS = riwayat.filter(function (r) { return r.konsul === "Siswa"; }).length,
+        kO = riwayat.filter(function (r) { return r.konsul === "Orangtua"; }).length;
+    var ringkasKonsul = kS + kO ? "<p><b>Konsultasi " + (kS + kO) + " kali</b> (Siswa " + kS + ", Orang Tua/Wali " + kO + ")</p>" : "";
+
     var tl = riwayat.length ? riwayat.map(function (r) {
-      return '<li class="' + (r.umum ? "umum" : "") + '"><time>' + esc(tglId(r.tanggal)) + "</time><div><b>" + esc(r.jenis) + "</b>" +
+      return '<li class="' + (r.umum ? "umum" : "") + '"><time>' + esc(tglId(r.tanggal)) + "</time><div><b" + (r.konsul ? ' style="display:inline-block;padding:2px 8px;border-radius:8px;' + (r.konsul === "Orangtua" ? "background:#ffedd5;color:#9a3412" : "background:#dbeafe;color:#1e40af") + '"' : "") + ">" + (r.konsul ? (r.konsul === "Orangtua" ? "👪 " : "👤 ") : "") + esc(r.jenis) + "</b>" +
         (r.umum ? "<em>" + (r.milikSaya ? "Catatan Anda" : "Umum, semua guru BK") + "</em>" : "") +
         "<small>" + esc([r.bidang, [r.tahun, r.semester].filter(Boolean).join(" ")].filter(Boolean).join(" · ")) + "</small>" +
         (r.uraian ? "<p>" + esc(r.uraian) + "</p>" : "") + "</div></li>";
@@ -542,7 +546,7 @@
         (totAbsen ? '<div class="p-angka-baris">' + kartu(hit.hadir, "Hadir " + persen(hit.hadir), "h") + kartu(hit.sakit, "Sakit " + persen(hit.sakit), "s") +
           kartu(hit.izin, "Izin " + persen(hit.izin), "i") + kartu(hit.alpa, "Alpa " + persen(hit.alpa), "a") + "</div>" : '<p class="p-kosong">Belum ada data absen pada pilihan ini.</p>') +
         '<p class="p-aturan">Layanan konseling yang tampil hanya yang Anda catat sendiri. Pelanggaran dan prestasi bersifat umum untuk semua guru BK. Data dimuat pukul ' + jam(profilMuat) + ' (tombol ⟳ di atas untuk memuat ulang).</p></div>' +
-      '<div class="p-pane" data-pane="riwayat"><ul class="p-tl">' + tl + "</ul></div>" +
+      '<div class="p-pane" data-pane="riwayat">' + ringkasKonsul + '<ul class="p-tl">' + tl + "</ul></div>" +
       '<div class="p-pane" data-pane="tes"><h3 class="p-sub">Hasil AUM (persentase per topik masalah)</h3>' + aumHtml +
         '<h3 class="p-sub">Hasil PERSONA</h3><dl>' + baris("Minat (RIASEC)", per && per.dominan_riasec) + baris("Bakat", per && per.dominan_bakat) +
         baris("Gaya belajar", per && per.dominan_gayabelajar) + baris("Kepribadian", per && per.dominan_kepribadian) + baris("Kebiasaan", per && per.kategori_kebiasaan) + "</dl></div>" +
