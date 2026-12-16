@@ -269,6 +269,7 @@
     sisi.appendChild(langit); sisi.appendChild(el("div", "jam"));
     hero.appendChild(teks); hero.appendChild(sisi); home.appendChild(hero);
     segarkanSapaan();
+    home.appendChild(kotakCari());
 
     var stats = el("div", "stats");
     STAT.forEach(function (s) {
@@ -335,8 +336,9 @@
     var m = /^#\/([a-z0-9-]+)/.exec(location.hash || "");
     var slug = m ? m[1] : "";
     var app = APPS.filter(function (a) { return a.slug === slug; })[0];
-    if (slug === "guru-bk") return openGuru();
-    $("guru").hidden = true;
+    if (slug === "guru-bk") { $("profil").hidden = true; return openGuru(); }
+    if (slug === "profil") { $("guru").hidden = true; return openProfil(/^#\/profil\/([\w-]+)/.exec(location.hash || "")); }
+    $("guru").hidden = true; $("profil").hidden = true;
     if (app) openApp(app); else goHome();
   }
   function setActive(slug) {
@@ -377,7 +379,7 @@
   function logout(notice) {
     var tok = session && session.token;
     if (tok) { api({ action: "logout", token: tok }).catch(function () {}); }
-    session = null; guru = null; $("guru-isi").textContent = ""; $("guru").hidden = true; clearSession(); clearChildSessions();
+    session = null; guru = null; $("guru-isi").textContent = ""; $("guru").hidden = true; $("profil-isi").textContent = ""; $("profil").hidden = true; profilCache = {}; profilData = null; clearSession(); clearChildSessions();
     try { sessionStorage.removeItem(CACHE_RINGKASAN); sessionStorage.removeItem("superapp_statistik"); } catch (e) {}
     Object.keys(frames).forEach(function (k) { frames[k].remove(); }); frames = {};
     currentSlug = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search);
@@ -422,11 +424,188 @@
   $("kode-ganti").addEventListener("click", kodeBaru);
   $("btn-reload").addEventListener("click", function () {
     if (currentSlug === "guru-bk") return muatGuru(true);
+    if (currentSlug === "profil") return muatProfil(nisnAktif, true);
     var f = frames[currentSlug]; if (!f) return;
     $("frame-loader").hidden = false;
     try { f.contentWindow.location.reload(); } catch (e) { f.src = f.src; }
   });
   window.addEventListener("hashchange", route);
+
+
+  /* ---------------------------------------------------------------- PROFIL 360 */
+  // Layanan SIAP BK hanya milik guru yang login (disaring di SERVER, siap-bk-api -> profil360).
+  function apiBK(body) {
+    var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, 30000);
+    body.token = session && session.token;
+    return fetch(CFG.fn("siap-bk-api"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: ctrl.signal })
+      .then(function (r) { return r.json(); })
+      .then(function (r) { if (r && r.code === "SESI_HABIS") { logout("Sesi Anda telah berakhir. Silakan masuk kembali."); throw new Error("sesi"); } return r; })
+      .finally(function () { clearTimeout(t); });
+  }
+  function kotakCari() {
+    var k = el("section", "cari360");
+    k.innerHTML = '<div class="c-judul"><b>Profil Siswa 360°</b><small>Cari siswa untuk melihat rekam jejak layanan Anda</small></div>' +
+      '<div class="c-isian"><input type="search" id="cari360-q" placeholder="Ketik nama atau NISN siswa…" autocomplete="off" aria-label="Cari siswa"></div>' +
+      '<ul class="c-hasil" id="cari360-hasil" hidden></ul>';
+    var q = k.querySelector("input"), ul = k.querySelector("ul"), tunda = null, nomor = 0;
+    function tampil(daftar, pesan) {
+      ul.hidden = false; ul.textContent = "";
+      if (pesan) { var li = el("li", "kosong", pesan); ul.appendChild(li); return; }
+      daftar.forEach(function (x) {
+        var li = el("li"), a = el("a"); a.href = "#/profil/" + encodeURIComponent(x.nisn);
+        a.innerHTML = "<b></b><small></small>"; a.querySelector("b").textContent = x.nama_lengkap || "-";
+        a.querySelector("small").textContent = [x.kelas, "NISN " + x.nisn, x.status_sekolah && x.status_sekolah !== "Aktif" ? x.status_sekolah : ""].filter(Boolean).join(" · ");
+        li.appendChild(a); ul.appendChild(li);
+      });
+    }
+    q.addEventListener("input", function () {
+      clearTimeout(tunda); var v = q.value.trim();
+      if (v.length < 2) { ul.hidden = true; return; }
+      tunda = setTimeout(function () {
+        var n = ++nomor;
+        apiBK({ action: "cariSiswa", q: v }).then(function (r) {
+          if (n !== nomor) return;
+          if (r.status !== "success") return tampil([], r.message || "Pencarian gagal.");
+          tampil(r.data, r.data.length ? "" : "Siswa tidak ditemukan.");
+        }).catch(function (e) { if (n === nomor && e.message !== "sesi") tampil([], "Tidak dapat terhubung ke server."); });
+      }, 300);
+    });
+    return k;
+  }
+  function tglId(t) { var d = new Date(t); return t && !isNaN(d) ? d.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-"; }
+  var profilData = null, profilMuat = 0, tabAktif = "ringkas", saringan = { tahun: "", semester: "", dari: "", sampai: "" };
+  function tgl10(t) { return String(t || "").slice(0, 10); }
+  function lolos(tahun, semester, tanggal) {
+    var f = saringan;
+    if (f.tahun && String(tahun || "").trim() && String(tahun).trim() !== f.tahun) return false;
+    if (f.semester && String(semester || "").trim() && String(semester).trim().toLowerCase() !== f.semester.toLowerCase()) return false;
+    var t = tgl10(tanggal);
+    if (t && f.dari && t < f.dari) return false;
+    if (t && f.sampai && t > f.sampai) return false;
+    return true;
+  }
+  function tampilProfil(d, waktuMuat) { profilData = d; profilMuat = waktuMuat || Date.now(); tabAktif = "ringkas"; saringan = { tahun: "", semester: "", dari: "", sampai: "" }; gambarProfil(true); }
+  function gambarProfil(awal) {
+    var d = profilData, p = d.profil || {}, f = saringan;
+    var riwayat = d.riwayat.filter(function (r) { return lolos(r.tahun, r.semester, r.tanggal); }),
+        absen = d.absen.filter(function (a) { return lolos(a.tahun, a.semester, a.tanggal); }),
+        aum = d.aum.filter(function (h) { return lolos(h.id_tahun, "", h.timestamp); }),
+        persona = d.persona.filter(function (x) { return lolos(x.tahun_ajaran, x.semester, ""); });
+    var saya = riwayat.filter(function (r) { return !r.umum; }),
+        pel = riwayat.filter(function (r) { return r.sheet === "19_Catatan_Pelanggaran"; }),
+        pre = riwayat.filter(function (r) { return r.sheet === "20_Catatan_Prestasi"; });
+    var hit = { hadir: 0, sakit: 0, izin: 0, alpa: 0 };
+    absen.forEach(function (a) { var k = String(a.status || "").toLowerCase(); if (k in hit) hit[k]++; });
+    var totAbsen = hit.hadir + hit.sakit + hit.izin + hit.alpa;
+    var per = persona.length ? persona[persona.length - 1] : null;
+    var kartu = function (angka, label, kelas) { return '<div class="p-angka ' + (kelas || "") + '"><b>' + esc(angka) + "</b><span>" + esc(label) + "</span></div>"; };
+    var baris = function (a, b) { return "<div><dt>" + esc(a) + "</dt><dd>" + esc(b || "-") + "</dd></div>"; };
+
+    // opsi filter dari data yang ada
+    var tahunSet = {};
+    [].concat(d.riwayat.map(function (r) { return r.tahun; }), d.absen.map(function (a) { return a.tahun; }),
+              d.aum.map(function (h) { return h.id_tahun; }), d.persona.map(function (x) { return x.tahun_ajaran; }))
+      .forEach(function (t) { t = String(t || "").trim(); if (t && t !== "-") tahunSet[t] = 1; });
+    var tahunOpsi = Object.keys(tahunSet).sort().reverse();
+    var opsi = function (nilai, teks, pilih) { return '<option value="' + esc(nilai) + '"' + (pilih === nilai ? " selected" : "") + ">" + esc(teks) + "</option>"; };
+    var saring = '<details class="p-saring-wrap" id="p-saring-wrap"><summary><span>Filter</span> <small id="p-saring-info"></small></summary><form class="p-saring" id="p-saring"><label>Tahun ajaran<select name="tahun">' + opsi("", "Semua", f.tahun) +
+      tahunOpsi.map(function (t) { return opsi(t, t, f.tahun); }).join("") + '</select></label>' +
+      '<label>Semester<select name="semester">' + opsi("", "Semua", f.semester) + opsi("Ganjil", "Ganjil", f.semester) + opsi("Genap", "Genap", f.semester) + "</select></label>" +
+      '<label>Dari tanggal<input type="date" name="dari" value="' + esc(f.dari) + '"></label>' +
+      '<label>Sampai tanggal<input type="date" name="sampai" value="' + esc(f.sampai) + '"></label>' +
+      '<button type="button" class="btn ghost" id="p-reset">Atur ulang</button></form></details>';
+
+    var tl = riwayat.length ? riwayat.map(function (r) {
+      return '<li class="' + (r.umum ? "umum" : "") + '"><time>' + esc(tglId(r.tanggal)) + "</time><div><b>" + esc(r.jenis) + "</b>" +
+        (r.umum ? "<em>" + (r.milikSaya ? "Catatan Anda" : "Umum, semua guru BK") + "</em>" : "") +
+        "<small>" + esc([r.bidang, [r.tahun, r.semester].filter(Boolean).join(" ")].filter(Boolean).join(" · ")) + "</small>" +
+        (r.uraian ? "<p>" + esc(r.uraian) + "</p>" : "") + "</div></li>";
+    }).join("") : '<li class="kosong">Tidak ada riwayat layanan pada pilihan ini.</li>';
+
+    // AUM: skor_akhir berupa teks JSON {"seluruh":[{bidang,pct,skor,...}]}
+    var aumHtml = aum.length ? aum.map(function (h) {
+      var isi = []; try { isi = JSON.parse(h.skor_akhir).seluruh || []; } catch (e) {}
+      isi = isi.slice().sort(function (a, b) { return b.pct - a.pct; });
+      return '<div class="p-aum"><h4>' + esc(h.id_tahun || "-") + " · " + esc(tglId(h.timestamp)) + "</h4>" +
+        (isi.length ? isi.map(function (t) {
+          return '<div class="p-bar' + (t.pct >= 50 ? " tinggi" : "") + '"><span>' + esc(t.bidang) + "</span><i><u style=\"width:" + Math.max(0, Math.min(100, Number(t.pct) || 0)) + '%"></u></i><b>' + esc(t.pct) + "%</b></div>";
+        }).join("") : "<p>Rincian skor tidak terbaca.</p>") + "</div>";
+    }).join("") : "<p class=\"p-kosong\">Belum ada hasil AUM pada pilihan ini.</p>";
+
+    var fotoUrl = String(p.foto_url || ""), m = fotoUrl.indexOf("drive.google") > -1 && fotoUrl.match(/[-\w]{25,}/);
+    if (m) fotoUrl = "https://drive.google.com/thumbnail?sz=w300&id=" + m[0];
+    var persen = function (n) { return totAbsen ? Math.round(n * 100 / totAbsen) + "%" : ""; };
+    var badan =
+      '<div class="p-pane" data-pane="ringkas">' +
+        '<div class="p-angka-baris">' + kartu(saya.length, "Layanan Anda") + kartu(pel.length, "Pelanggaran") + kartu(pre.length, "Prestasi") + "</div>" +
+        '<h3 class="p-sub">Kehadiran' + (totAbsen ? " (" + totAbsen + " hari tercatat)" : "") + "</h3>" +
+        (totAbsen ? '<div class="p-angka-baris">' + kartu(hit.hadir, "Hadir " + persen(hit.hadir), "h") + kartu(hit.sakit, "Sakit " + persen(hit.sakit), "s") +
+          kartu(hit.izin, "Izin " + persen(hit.izin), "i") + kartu(hit.alpa, "Alpa " + persen(hit.alpa), "a") + "</div>" : '<p class="p-kosong">Belum ada data absen pada pilihan ini.</p>') +
+        '<p class="p-aturan">Layanan konseling yang tampil hanya yang Anda catat sendiri. Pelanggaran dan prestasi bersifat umum untuk semua guru BK. Data dimuat pukul ' + jam(profilMuat) + ' (tombol ⟳ di atas untuk memuat ulang).</p></div>' +
+      '<div class="p-pane" data-pane="riwayat"><ul class="p-tl">' + tl + "</ul></div>" +
+      '<div class="p-pane" data-pane="tes"><h3 class="p-sub">Hasil AUM (persentase per topik masalah)</h3>' + aumHtml +
+        '<h3 class="p-sub">Hasil PERSONA</h3><dl>' + baris("Minat (RIASEC)", per && per.dominan_riasec) + baris("Bakat", per && per.dominan_bakat) +
+        baris("Gaya belajar", per && per.dominan_gayabelajar) + baris("Kepribadian", per && per.dominan_kepribadian) + baris("Kebiasaan", per && per.kategori_kebiasaan) + "</dl></div>" +
+      '<div class="p-pane" data-pane="identitas"><dl>' + baris("Jenis kelamin", p.jenis_kelamin) + baris("Tempat, tgl lahir", [p.tempat_lahir, p.tanggal_lahir].filter(Boolean).join(", ")) +
+        baris("Agama", p.agama) + baris("Alamat", p.alamat_siswa) + baris("No. HP", p.no_hp_siswa) + baris("Tinggal bersama", p.tinggal_bersama) +
+        baris("Cita-cita", p.cita_cita) + baris("Ayah", p.nama_ayah) + baris("Ibu", p.nama_ibu) + baris("Wali", p.nama_wali) + "</dl>" +
+        '<a class="btn ghost" href="#/siap-bk" style="margin-top:10px">Cetak Buku Siswa di SIAP BK</a></div>';
+    var aktif = [f.tahun, f.semester, f.dari && "dari " + f.dari, f.sampai && "s.d. " + f.sampai].filter(Boolean);
+    var info = aktif.length ? aktif.join(" · ") : "Semua data";
+    var tabs = [["ringkas", "Ringkasan"], ["riwayat", "Riwayat (" + riwayat.length + ")"], ["tes", "Tes"], ["identitas", "Identitas"]];
+
+    if (!awal && $("p-badan")) {
+      $("p-badan").innerHTML = badan; $("p-saring-info").textContent = info;
+      Array.prototype.forEach.call(document.querySelectorAll(".p-tab"), function (b) { var t = tabs.filter(function (x) { return x[0] === b.dataset.tab; })[0]; if (t) b.textContent = t[1]; });
+      return;
+    }   // filter diubah: hanya isi yang diganti, kolom filter tetap fokus
+    $("profil-isi").innerHTML =
+      '<a class="btn ghost g-balik" href="#/">‹ Beranda</a>' +
+      '<article class="g-detail p360"><header><span class="guru-foto">' + esc(String(p.nama_lengkap || "?").charAt(0)) +
+      (/^https?:/.test(fotoUrl) ? '<img src="' + esc(fotoUrl) + '" alt="" onerror="this.remove()">' : "") + "</span>" +
+      "<h2>" + esc(p.nama_lengkap) + "</h2><p>" + esc([p.kelas, "NISN " + p.nisn, p.status_sekolah].filter(Boolean).join(" · ")) + "</p></header>" +
+      '<div class="g-data">' + saring + '<nav class="p-tabs" role="tablist">' +
+      tabs.map(function (t) { return '<button type="button" role="tab" class="p-tab" data-tab="' + t[0] + '">' + esc(t[1]) + "</button>"; }).join("") +
+      '</nav><div id="p-badan" data-tab="' + esc(tabAktif) + '">' + badan + "</div></div></article>";
+    $("p-saring-info").textContent = info;
+    Array.prototype.forEach.call(document.querySelectorAll(".p-tab"), function (b) {
+      b.setAttribute("aria-selected", b.dataset.tab === tabAktif ? "true" : "false");
+      b.addEventListener("click", function () {
+        tabAktif = b.dataset.tab; $("p-badan").dataset.tab = tabAktif;
+        Array.prototype.forEach.call(document.querySelectorAll(".p-tab"), function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
+        $("profil").scrollTop = 0;
+      });
+    });
+    var form = $("p-saring");
+    function baca() { var fd = new FormData(form); saringan = { tahun: fd.get("tahun") || "", semester: fd.get("semester") || "", dari: fd.get("dari") || "", sampai: fd.get("sampai") || "" }; gambarProfil(false); }
+    form.addEventListener("change", baca);
+    $("p-reset").addEventListener("click", function () { form.reset(); baca(); });
+  }
+  // Cache profil 10 menit, hanya di memori tab ini (hilang saat tutup tab / keluar). Dipisah per guru.
+  var CACHE_PROFIL_MS = 10 * 60 * 1000, profilCache = {}, nisnAktif = "";
+  function jam(t) { return new Date(t).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" }); }
+  function muatProfil(nisn, paksa) {
+    var kunci = session.user.username + "|" + nisn, c = profilCache[kunci];
+    if (!paksa && c && Date.now() - c.t < CACHE_PROFIL_MS) { tampilProfil(c.d, c.t); $("profil").scrollTop = 0; return; }
+    $("profil-isi").innerHTML = "<p>Memuat profil…</p>";
+    var tok = session.token;
+    apiBK({ action: "profil360", nisn: nisn }).then(function (r) {
+      if (!session || session.token !== tok || currentSlug !== "profil" || nisnAktif !== nisn) return;
+      if (r.status !== "success") { $("profil-isi").innerHTML = '<a class="btn ghost g-balik" href="#/">‹ Beranda</a><p>' + esc(r.message || "Gagal memuat profil.") + "</p>"; return; }
+      var t = Date.now(); profilCache[kunci] = { t: t, d: r.data };
+      tampilProfil(r.data, t);
+      $("profil").scrollTop = 0;
+    }).catch(function (e) { if (e.message !== "sesi") $("profil-isi").innerHTML = '<a class="btn ghost g-balik" href="#/">‹ Beranda</a><p>Tidak dapat terhubung ke server.</p>'; });
+  }
+  function openProfil(m) {
+    currentSlug = "profil"; setActive("");
+    $("home").hidden = true; $("frames").hidden = true; $("guru").hidden = true; $("profil").hidden = false;
+    $("crumb-title").textContent = "Profil Siswa 360°"; document.title = "Profil Siswa — SOBAT BK";
+    $("btn-reload").hidden = false; $("btn-newtab").hidden = true;
+    Object.keys(frames).forEach(function (k) { frames[k].classList.remove("on"); });
+    var nisn = m && decodeURIComponent(m[1]); if (!nisn) return go("");
+    nisnAktif = nisn; muatProfil(nisn, false);
+  }
 
   // ---- daftar Guru BK (diambil hanya saat dibuka, lalu disimpan di memori)
   var guru = null, guruToken = "";
