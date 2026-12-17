@@ -411,6 +411,9 @@
 					<button class="btn btn-primary" onclick="loadRekap()" style="width: auto; padding: 10px 20px;">
 						<i class="fas fa-search"></i> Tampilkan Rekap
 					</button>
+					<button class="btn" onclick="refreshData()" style="width:auto; padding: 10px 20px; background:#16a085; color:white;">
+						<i class="fas fa-sync-alt"></i> Refresh Data
+					</button>
 					<button class="btn" onclick="cetakBulanan()" style="width:auto; padding: 10px 20px; background:#27ae60; color:white;">
 						<i class="fas fa-print"></i> Cetak Absen Bulanan
 					</button>
@@ -421,7 +424,9 @@
 						<i class="fas fa-print"></i> Cetak Rekap Siswa
 					</button>
 				</div>
+                <div id="info-waktu-data" style="font-size:11px; color:#888;"></div>
                 <div id="rekap-container" style="margin-top:20px; display:none;">
+					<div id="rekap-grafik" style="background:#fff; color:#000; border-radius:12px; padding:14px; margin-bottom:16px; overflow-x:auto;"></div>
 					<table class="absen-table">
 						<thead><tr><th>NISN</th><th>Nama Siswa</th><th>Hadir</th><th>Izin</th><th>Sakit</th><th>Alpa</th></tr></thead>
 						<tbody id="tbody-rekap"></tbody>

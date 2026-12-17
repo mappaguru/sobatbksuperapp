@@ -7126,12 +7126,15 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 				if (!baris.length) { teks('Belum ada data pada periode ini.', X, y + 2, { warna: REDUP }); y += 11; return; }
 				const maks = Math.max(1, ...baris.map(b => b[1]));
 				baris.forEach(([nama, v]) => {
-					ruang(6);
-					teks(doc.splitTextToSize(String(nama), 48)[0], X + 48, y + 3.6, { rata: 'right' });
-					kotak(X + 51, y, W - 65, 4.6, [244, 245, 247]);
-					kotak(X + 51, y, (W - 65) * v / maks, 4.6, NAVY);
-					teks(v, X + W, y + 3.6, { tebal: true, rata: 'right' });
-					y += 6;
+					doc.setFont(SUPERAPP_FONT, 'normal'); doc.setFontSize(9); // ukur dengan font yang sama saat dicetak
+					const label = doc.splitTextToSize(String(nama), 60);
+					const tinggi = Math.max(6, label.length * 3.8 + 2.2), geser = (tinggi - 6) / 2;
+					ruang(tinggi);
+					label.forEach((l, n) => teks(l, X + 60, y + 3.6 + n * 3.8, { rata: 'right' }));
+					kotak(X + 63, y + geser, W - 77, 4.6, [244, 245, 247]);
+					kotak(X + 63, y + geser, (W - 77) * v / maks, 4.6, NAVY);
+					teks(v, X + W, y + geser + 3.6, { tebal: true, rata: 'right' });
+					y += tinggi;
 				});
 				y += 6;
 			};
@@ -8841,18 +8844,18 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			doc.setFont(SUPERAPP_FONT, 'normal'); doc.setFontSize(8);
 			const lblW = Math.min(w * 0.42, Math.max(...data.map(d => doc.getTextWidth(String(d[0])))) + 2);
 			const maks = Math.max(...data.map(d => d[1]), 1), area = w - lblW - 14;
-			data.forEach((d, i) => {
-				const yy = y + i * tBaris;
-				let lb = String(d[0]);
+			let yy = y;
+			data.forEach(d => {
 				doc.setFont(SUPERAPP_FONT, 'normal'); doc.setFontSize(8);
-				while (lb.length > 4 && doc.getTextWidth(lb) > lblW - 1) lb = lb.slice(0, -2);
-				if (lb !== String(d[0])) lb = lb.trimEnd() + '..';
-				bkgTeks(doc, lb, x + lblW - 1, yy + 4, { ukuran: 8, rata: 'right' });
+				const label = doc.splitTextToSize(String(d[0]), lblW - 1);
+				const tinggi = Math.max(tBaris, label.length * 3.4 + 2), geser = (tinggi - tBaris) / 2;
+				label.forEach((l, n) => bkgTeks(doc, l, x + lblW - 1, yy + 4 + n * 3.4, { ukuran: 8, rata: 'right' }));
 				const bw = Math.max((d[1] / maks) * area, d[1] > 0 ? 0.8 : 0);
-				doc.setFillColor(...BKG_NAVY); doc.rect(x + lblW + 1, yy + 0.8, bw, 4.4, 'F');
-				bkgTeks(doc, d[1], x + lblW + bw + 3, yy + 4, { tebal: true, ukuran: 8 });
+				doc.setFillColor(...BKG_NAVY); doc.rect(x + lblW + 1, yy + geser + 0.8, bw, 4.4, 'F');
+				bkgTeks(doc, d[1], x + lblW + bw + 3, yy + geser + 4, { tebal: true, ukuran: 8 });
+				yy += tinggi;
 			});
-			bkgReset(doc); return 5 + data.length * tBaris + 4;
+			bkgReset(doc); return 5 + (yy - y) + 4;
 		}
 		function bkgBatangV(doc, x, y, w, h, judul, data) {
 			bkgTeks(doc, judul, x, y, { tebal: true, ukuran: 11 }); y += 5;
@@ -8955,7 +8958,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 		}
 
 		// GRAFIK LAPORAN KELAS (dihitung per pertemuan; yang nilainya 0 tidak ditampilkan)
-		function grafikLaporanKelas(doc, rekap, siswaKelas, mulaiY) {
+		function grafikLaporanKelas(doc, rekap, siswaKelas, mulaiY, huruf = 'C') {
 			const NAVY = [15, 30, 50], ABU = [232, 235, 240], REDUP = [100, 100, 100];
 			const WARNA = [[15, 30, 50], [128, 160, 196]];
 			const X = 15, W = doc.internal.pageSize.getWidth() - 30, BAWAH = doc.internal.pageSize.getHeight() - 18;
@@ -8966,19 +8969,22 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			};
 			const kotak = (x, yy, w, h, c) => { if (w > 0 && h > 0) { doc.setFillColor(...c); doc.rect(x, yy, w, h, 'F'); } };
 			const ruang = t => { if (y + t > BAWAH) { doc.addPage(); y = 20; } };
-			const bagian = (judul, tinggi) => { ruang(tinggi + 8); teks(`C.${++nomor} ${judul}`, X, y, { tebal: true, ukuran: 11 }); y += 6; };
+			const bagian = (judul, tinggi) => { ruang(tinggi + 8); teks(`${huruf}.${++nomor} ${judul}`, X, y, { tebal: true, ukuran: 11 }); y += 6; };
 			const batang = (judul, data) => {
 				const baris = Object.entries(data).filter(b => b[1] > 0).sort((a, b) => b[1] - a[1]);
 				bagian(judul, Math.min(baris.length, 8) * 6 + 2);
 				if (!baris.length) { teks('Belum ada data.', X, y + 2, { warna: REDUP }); y += 11; return; }
 				const maks = baris[0][1];
 				baris.forEach(([nama, v]) => {
-					ruang(6);
-					teks(doc.splitTextToSize(nama, 48)[0], X + 48, y + 3.6, { rata: 'right' });
-					kotak(X + 51, y, W - 65, 4.6, [244, 245, 247]);
-					kotak(X + 51, y, (W - 65) * v / maks, 4.6, NAVY);
-					teks(v, X + W, y + 3.6, { tebal: true, rata: 'right' });
-					y += 6;
+					doc.setFont(SUPERAPP_FONT, 'normal'); doc.setFontSize(9); // ukur dengan font yang sama saat dicetak
+					const label = doc.splitTextToSize(nama, 60);
+					const tinggi = Math.max(6, label.length * 3.8 + 2.2), geser = (tinggi - 6) / 2;
+					ruang(tinggi);
+					label.forEach((l, n) => teks(l, X + 60, y + 3.6 + n * 3.8, { rata: 'right' }));
+					kotak(X + 63, y + geser, W - 77, 4.6, [244, 245, 247]);
+					kotak(X + 63, y + geser, (W - 77) * v / maks, 4.6, NAVY);
+					teks(v, X + W, y + geser + 3.6, { tebal: true, rata: 'right' });
+					y += tinggi;
 				});
 				y += 6;
 			};
@@ -9000,7 +9006,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 			const hitung = (data, kunci) => data.reduce((o, r) => { const k = kunci(r); if (k) o[k] = (o[k] || 0) + 1; return o; }, {});
 
 			ruang(50);
-			teks('C. GRAFIK LAYANAN KELAS', X, y, { tebal: true, ukuran: 11 });
+			teks(`${huruf}. GRAFIK LAYANAN KELAS`, X, y, { tebal: true, ukuran: 11 });
 			y += 6;
 
 			const langgar = rekap.filter(r => r.layanan === 'Pelanggaran');
@@ -9388,7 +9394,7 @@ const API_URL = SUPERAPP_CONFIG.fn("siap-bk-api");
 
 				// TTD
 				// --- GRAFIK KELAS (sebelum tanda tangan) ---
-				const akhirGrafik = grafikLaporanKelas(doc, daftarRekapLayanan, dataSiswaKelas, doc.lastAutoTable.finalY + 10);
+				const akhirGrafik = grafikLaporanKelas(doc, daftarRekapLayanan, dataSiswaKelas, doc.lastAutoTable.finalY + 10, prestasiKelas.length ? 'D' : 'C');
 
 				// TTD
 				let finalY = akhirGrafik + 9;
