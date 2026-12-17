@@ -381,6 +381,7 @@
     if (tok) { api({ action: "logout", token: tok }).catch(function () {}); }
     session = null; guru = null; $("guru-isi").textContent = ""; $("guru").hidden = true; $("profil-isi").textContent = ""; $("profil").hidden = true; profilCache = {}; profilData = null; clearSession(); clearChildSessions();
     try { sessionStorage.removeItem(CACHE_RINGKASAN); sessionStorage.removeItem("superapp_statistik"); } catch (e) {}
+    try { Object.keys(localStorage).filter(function (k) { return k.indexOf("pbk_") === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} // cache RPLBK
     Object.keys(frames).forEach(function (k) { frames[k].remove(); }); frames = {};
     currentSlug = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     showLogin(notice);

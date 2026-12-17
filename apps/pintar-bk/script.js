@@ -70,7 +70,7 @@ const API_URL = SUPERAPP_CONFIG.fn("rplbk-api");
 			cancelButtonText: 'Batal',
 			customClass: { popup: 'rounded-[2rem] shadow-2xl' }
 		}).then((result) => {
-			if (result.isConfirmed) location.reload();
+			if (result.isConfirmed) { hapusSemuaCache(); location.reload(); }
 		});
 	}
 
@@ -688,3 +688,84 @@ const API_URL = SUPERAPP_CONFIG.fn("rplbk-api");
     
     // Pemicu otomatis saat sistem aplikasi siap
     window.addEventListener('DOMContentLoaded', jalankanMesinWaktu);
+
+// ===== Tambahan: cache di perangkat (per guru) + Refresh + hapus banyak =====
+let paksaMuat = false, modePilih = false;
+const dipilih = new Set();
+const kunciCache = () => 'pbk_klasik_' + (currentUser ? currentUser.nama : '');
+function bacaCache() { try { const c = JSON.parse(localStorage.getItem(kunciCache())); return c && Array.isArray(c.data) ? c : null; } catch (e) { return null; } }
+function simpanCache(data, waktu) { try { localStorage.setItem(kunciCache(), JSON.stringify({ data, waktu })); } catch (e) {} }
+function buangCache() { try { localStorage.removeItem(kunciCache()); } catch (e) {} }
+function hapusSemuaCache() { try { Object.keys(localStorage).filter(k => k.startsWith('pbk_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} }
+
+const asliCallApi = callApi;
+callApi = async function (action, p = {}) {
+    if (action === 'getHistory' && !paksaMuat) { const c = bacaCache(); if (c) return { status: 'success', data: c.data }; }
+    const res = await asliCallApi(action, p);
+    if (res && res.status === 'success') {
+        const c = bacaCache();
+        if (action === 'getHistory') simpanCache(res.data, Date.now());
+        else if (action === 'generateRPLBK') buangCache(); // dokumen baru: ambil ulang saat daftar dibuka
+        else if (c && action === 'deleteRPLBK') simpanCache(c.data.filter(x => x.id !== p.id), c.waktu);
+        else if (c && action === 'deleteBanyakRPLBK') simpanCache(c.data.filter(x => !res.ids.includes(x.id)), c.waktu);
+    }
+    return res;
+};
+
+function pasangBarAksi() {
+    if (document.getElementById('barAksi')) return;
+    const kartu = document.getElementById('historyTableBody').closest('.glass-card');
+    const tombol = 'class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-bold text-slate-600 dark:text-slate-300"';
+    kartu.insertAdjacentHTML('beforebegin', `<div id="barAksi" class="flex flex-wrap items-center gap-2 mb-3 no-print">
+        <button type="button" id="btnSegar" ${tombol}>⟳ Refresh</button><small id="waktuData" class="text-slate-400"></small><span style="flex:1"></span>
+        <button type="button" id="btnMode" ${tombol}>☑ Pilih</button><button type="button" id="btnSemua" ${tombol}>Pilih semua di halaman ini</button>
+        <button type="button" id="btnHapusPilih" class="px-4 py-2 rounded-xl bg-red-600 text-white text-sm font-bold"></button></div>`);
+    document.getElementById('btnSegar').onclick = async () => { paksaMuat = true; dipilih.clear(); try { await loadHistory(); } finally { paksaMuat = false; } };
+    document.getElementById('btnMode').onclick = () => { modePilih = !modePilih; dipilih.clear(); renderHistoryTable(); };
+    document.getElementById('btnSemua').onclick = () => document.querySelectorAll('#historyTableBody .cek-rpl:not(:disabled)').forEach(c => { if (!c.checked) c.click(); });
+    document.getElementById('btnHapusPilih').onclick = hapusTerpilih;
+}
+
+function perbaruiBar() {
+    const c = bacaCache(), hapus = document.getElementById('btnHapusPilih');
+    document.getElementById('waktuData').innerText = c ? 'Diperbarui ' + new Date(c.waktu).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+    document.getElementById('btnMode').innerText = modePilih ? 'Batal' : '☑ Pilih';
+    document.getElementById('btnSemua').style.display = hapus.style.display = modePilih ? '' : 'none';
+    hapus.innerText = `Hapus (${dipilih.size})`; hapus.disabled = !dipilih.size; hapus.style.opacity = dipilih.size ? 1 : .5;
+}
+
+const asliRender = renderHistoryTable;
+renderHistoryTable = function () {
+    pasangBarAksi();
+    asliRender();
+    if (modePilih) {
+        const mulai = (currentPage - 1) * itemsPerPage;
+        document.querySelectorAll('#historyTableBody .doclist-row:not(#docHeaderRow)').forEach((baris, i) => {
+            const item = filteredHistory[mulai + i];
+            const c = document.createElement('input');
+            c.type = 'checkbox'; c.className = 'cek-rpl';
+            c.style.cssText = 'width:20px;height:20px;margin-right:8px;align-self:center;flex-shrink:0';
+            c.disabled = item.guru !== currentUser.nama; // hanya dokumen sendiri
+            c.title = c.disabled ? 'Dokumen guru lain' : 'Pilih dokumen';
+            c.checked = dipilih.has(item.id);
+            c.onchange = () => { c.checked ? dipilih.add(item.id) : dipilih.delete(item.id); perbaruiBar(); };
+            baris.prepend(c);
+        });
+    }
+    perbaruiBar();
+};
+
+async function hapusTerpilih() {
+    const terpilih = historyCache.filter(x => dipilih.has(x.id));
+    if (!terpilih.length) return;
+    const aman = t => String(t).replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+    const k = await Swal.fire({ title: `Hapus ${terpilih.length} dokumen?`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#ef4444', confirmButtonText: 'Ya, Hapus!', cancelButtonText: 'Batal', focusCancel: true,
+        html: `<div style="max-height:180px;overflow:auto;text-align:left"><ol>${terpilih.map(x => `<li>${aman(cleanTopic(x.topik))}</li>`).join('')}</ol></div><p>Dokumen yang dihapus tidak bisa dikembalikan.</p>` });
+    if (!k.isConfirmed) return;
+    Swal.fire({ title: 'Menghapus Data...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+    const res = await callApi('deleteBanyakRPLBK', { ids: terpilih.map(x => x.id) });
+    if (res.status !== 'success') return Swal.fire({ title: 'Gagal', text: res.message, icon: 'error' });
+    modePilih = false; dipilih.clear();
+    await loadHistory(); loadDashboardStats();
+    Swal.fire({ title: 'Terhapus!', text: res.ids.length + ' dokumen berhasil dihapus.', icon: 'success' });
+}
