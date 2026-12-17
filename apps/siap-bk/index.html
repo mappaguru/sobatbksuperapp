@@ -1235,8 +1235,9 @@
 			</div>
 				<div>
 					<label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Pilih Kelas yang akan dicetak:</label>
-					<input type="text" id="inputCetakLaporanKelas" list="kelasListLaporan" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-800 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none transition-all" placeholder="Ketik atau pilih kelas... (misal: 8A)">
-					<datalist id="kelasListLaporan"></datalist> 
+					<select id="inputCetakLaporanKelas" class="w-full px-4 py-3 rounded-xl border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-gray-800 dark:text-white focus:ring-2 focus:ring-amber-500 outline-none transition-all">
+						<option value="">-- Pilih Kelas --</option>
+					</select>
 				</div>
 				<div class="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-xl border border-blue-100 dark:border-blue-800">
 					<p class="text-sm text-blue-800 dark:text-blue-300">
@@ -1328,6 +1329,7 @@
     <script src="../../shared/identitas.js"></script>
     <script src="../../shared/tanggal-cetak.js"></script>
     <script src="siswa.js"></script>
+    <script src="../../shared/saran.js"></script>
     <script src="script.js"></script>
     <script src="buku.js"></script>
     <script src="master.js"></script>
