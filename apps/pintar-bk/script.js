@@ -799,6 +799,10 @@ function bungkusNilai(el, path) {
     st.textContent = `.mode-edit [data-p]{outline:1px dashed #6366f1;outline-offset:2px;background:rgba(99,102,241,.07)}
 .cek-sel,.rek-sel{cursor:default}.can-cek .cek-sel{cursor:pointer}.can-cek .cek-sel:hover,.can-cek .rek-sel:hover{background:#eef2ff}
 .rek-sel{min-width:2.2rem}.rek-sel:focus{outline:2px solid #6366f1}
+/* Butir evaluasi/tindak lanjut yang dikosongkan: nomor ikut hilang (tidak dihitung) */
+#printArea li.li-kosong{display:block;list-style:none}
+#printArea.mode-edit li.li-kosong{min-height:1.5em}
+#printArea:not(.mode-edit) li.li-kosong{display:none}
 @media print{.mode-edit [data-p]{outline:none!important;background:none!important}.can-cek .cek-sel:hover,.can-cek .rek-sel:hover{background:none!important}}`;
     document.head.appendChild(st);
     document.body.insertAdjacentHTML('beforeend', `<div id="barEditRpl" class="no-print hidden fixed left-1/2 -translate-x-1/2 bottom-24 z-50 flex items-center gap-2 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm">
@@ -825,7 +829,7 @@ function bungkusNilai(el, path) {
             nilaiKotor = true; hitungEvaluasi(); perbaruiBarEdit(); return;
         }
         const el = e.target.closest && e.target.closest('#printArea [data-p]');
-        if (el && modeEdit) { kotor.add(el.dataset.p); if (el.id === 'ansKesSpan') el.dataset.auto = ''; perbaruiBarEdit(); }
+        if (el && modeEdit) { kotor.add(el.dataset.p); if (el.id === 'ansKesSpan') el.dataset.auto = ''; if (el.tagName === 'LI') tandaiKosong(el); perbaruiBarEdit(); }
     });
     document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest && e.target.closest('.rek-sel')) e.preventDefault(); });
     document.addEventListener('paste', e => {
@@ -835,6 +839,7 @@ function bungkusNilai(el, path) {
     });
 })();
 
+function tandaiKosong(li) { li.classList.toggle('li-kosong', li.textContent.trim() === ''); }
 function setEditable(el, on) {
     if (on) { try { el.contentEditable = 'plaintext-only'; } catch (x) {} if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true'; }
     else el.removeAttribute('contenteditable');
@@ -955,6 +960,7 @@ function pasangEvaluasi(req, data) {
     elId('rplEvalProses')?.querySelectorAll('li').forEach((li, i) => tandai(li, `evaluasi.proses.${i}`));
     elId('rplEvalHasil')?.querySelectorAll('li').forEach((li, i) => tandai(li, `evaluasi.hasil.${i}`));
     if (Array.isArray(rplData.tindak_lanjut)) elId('rplTindakLanjut')?.querySelectorAll('li').forEach((li, i) => tandai(li, `tindak_lanjut.${i}`));
+    ['rplEvalProses', 'rplEvalHasil', 'rplTindakLanjut'].forEach(id => elId(id)?.querySelectorAll('li').forEach(tandaiKosong));
     if (rplData.lkpd) {
         tandai(elId('lkpdPetunjuk'), 'lkpd.petunjuk');
         elId('lkpdSoalContainer')?.querySelectorAll(':scope > div').forEach((div, i) => {

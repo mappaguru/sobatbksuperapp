@@ -5761,6 +5761,7 @@
             const handleChangePesertaBimbingan = (index, value) => {
                 const newPeserta = [...(formData.pesertaBimbingan || [])];
                 newPeserta[index].nama = value;
+                newPeserta[index].nisn = ''; // diketik manual: NISN lama dikosongkan agar tidak salah siswa
                 setFormData(prev => ({ ...prev, pesertaBimbingan: newPeserta }));
                 
                 if (value.length > 2) {
@@ -5778,6 +5779,7 @@
                 const newPeserta = [...(formData.pesertaBimbingan || [])];
                 newPeserta[index].nama = student['Nama Lengkap'];
                 newPeserta[index].kelas = student['Kelas'];
+                newPeserta[index].nisn = student['NISN'] || '';
                 setFormData(prev => ({ ...prev, pesertaBimbingan: newPeserta }));
                 setActivePesertaIndex(null); // Tutup dropdown
             };
@@ -5787,6 +5789,7 @@
             const handleChangeKlien = (index, value) => {
                 const newKlien = [...(formData.klienKonseling || [])];
                 newKlien[index].nama = value;
+                newKlien[index].nisn = ''; // diketik manual: NISN lama dikosongkan agar tidak salah siswa
                 setFormData(prev => ({ ...prev, klienKonseling: newKlien }));
                 if (value.length > 2) {
                     const filtered = students.filter(s => s['Nama Lengkap'].toLowerCase().includes(value.toLowerCase()));
@@ -5800,6 +5803,7 @@
                 const newKlien = [...(formData.klienKonseling || [])];
                 newKlien[index].nama = student['Nama Lengkap'];
                 newKlien[index].kelas = student['Kelas'];
+                newKlien[index].nisn = student['NISN'] || '';
                 setFormData(prev => ({ ...prev, klienKonseling: newKlien }));
                 setActiveKlienIndex(null);
             };
@@ -6496,14 +6500,18 @@
                                                     onChange={(e) => { 
                                                         const selectedName = e.target.value;
                                                         // Cek apakah nama yang diketik ada di database
-                                                        const foundStudent = students.find(s => s['Nama Lengkap'] === selectedName);
+                                                        const kandidatSiswa = students.filter(s => s['Nama Lengkap'] === selectedName);
+                                                        const foundStudent = kandidatSiswa[0];
                                                         
                                                         const newList = [...formData.daftarSiswa]; 
                                                         newList[idx].nama = selectedName; 
+                                                        newList[idx].nisn = ''; // dikosongkan dulu agar tidak terbawa dari nama sebelumnya
                                                         
                                                         // JIKA KETEMU, LANGSUNG ISI KELASNYA OTOMATIS!
                                                         if (foundStudent) {
                                                             newList[idx].kelas = foundStudent['Kelas'];
+                                                            // NISN hanya dicatat bila namanya unik (nama kembar tidak bisa dibedakan dari nama saja)
+                                                            if (kandidatSiswa.length === 1) newList[idx].nisn = foundStudent['NISN'] || '';
                                                         }
                                                         
                                                         setFormData({...formData, daftarSiswa: newList}); 
