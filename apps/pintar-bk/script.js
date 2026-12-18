@@ -769,3 +769,268 @@ async function hapusTerpilih() {
     await loadHistory(); loadDashboardStats();
     Swal.fire({ title: 'Terhapus!', text: res.ids.length + ' dokumen berhasil dihapus.', icon: 'success' });
 }
+
+// ===== Tambahan: centang Evaluasi Proses, rekap Evaluasi Hasil (jumlah siswa), dan Edit teks =====
+let rplId = null, rplData = null, nilaiEv = { proses: [], hasil: [] }, modeEdit = false, nilaiKotor = false;
+const kotor = new Set();
+const SKOR_P = [4, 3, 2, 1];
+const KAT_P = ['Sangat Baik (SB)', 'Baik (B)', 'Cukup (C)', 'Kurang (K)'];
+const KAT_H = ['Sangat Setuju (SS)', 'Setuju (S)', 'Kurang Setuju (KS)', 'Tidak Setuju (TS)'];
+const kategoriNilai = (p, d) => p == null ? '' : d[p > 80 ? 0 : p > 60 ? 1 : p > 40 ? 2 : 3];
+const bersihTag = t => String(t).replace(/<(?=[a-zA-Z\/!?])/g, '＜');
+const escH = t => String(t ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+const elId = id => document.getElementById(id);
+function aturPath(o, p, v) {
+    const k = p.split('.'); let a = o;
+    for (let i = 0; i < k.length - 1; i++) { if (a[k[i]] == null || typeof a[k[i]] !== 'object') a[k[i]] = /^\d+$/.test(k[i + 1]) ? [] : {}; a = a[k[i]]; }
+    a[k[k.length - 1]] = v;
+}
+// bungkus teks setelah label <strong> dengan span yang bisa diedit
+function bungkusNilai(el, path) {
+    if (!el) return; const label = el.querySelector('strong'); if (!label) return;
+    const sisa = []; let n = label.nextSibling; while (n) { sisa.push(n); n = n.nextSibling; }
+    const span = document.createElement('span'); span.dataset.p = path;
+    span.textContent = sisa.map(x => x.textContent).join('').replace(/^\s+/, '');
+    sisa.forEach(x => x.remove()); el.appendChild(document.createTextNode(' ')); el.appendChild(span);
+}
+
+(function pasangGayaDanBar() {
+    const st = document.createElement('style');
+    st.textContent = `.mode-edit [data-p]{outline:1px dashed #6366f1;outline-offset:2px;background:rgba(99,102,241,.07)}
+.cek-sel,.rek-sel{cursor:default}.can-cek .cek-sel{cursor:pointer}.can-cek .cek-sel:hover,.can-cek .rek-sel:hover{background:#eef2ff}
+.rek-sel{min-width:2.2rem}.rek-sel:focus{outline:2px solid #6366f1}
+@media print{.mode-edit [data-p]{outline:none!important;background:none!important}.can-cek .cek-sel:hover,.can-cek .rek-sel:hover{background:none!important}}`;
+    document.head.appendChild(st);
+    document.body.insertAdjacentHTML('beforeend', `<div id="barEditRpl" class="no-print hidden fixed left-1/2 -translate-x-1/2 bottom-24 z-50 flex items-center gap-2 rounded-2xl bg-white dark:bg-slate-800 shadow-xl border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm">
+        <button type="button" id="btnEditRpl" class="px-3 py-1.5 rounded-xl border border-slate-300 dark:border-slate-600 font-bold text-slate-700 dark:text-slate-200">✎ Edit teks</button>
+        <button type="button" id="btnSimpanRpl" class="px-3 py-1.5 rounded-xl bg-indigo-600 text-white font-bold" disabled style="opacity:.5">💾 Simpan</button>
+        <small id="infoSimpanRpl" class="text-slate-500"></small></div>`);
+    elId('btnEditRpl').onclick = () => setModeEdit(!modeEdit);
+    elId('btnSimpanRpl').onclick = simpanRpl;
+
+    document.addEventListener('click', e => {
+        const c = e.target.closest('#epTableBody .cek-sel');
+        if (!c || !rplId || !rplData) return;
+        const i = +c.dataset.cek, s = +c.dataset.s;
+        nilaiEv.proses[i] = nilaiEv.proses[i] === s ? null : s;
+        nilaiKotor = true; tampilCek(); hitungEvaluasi(); perbaruiBarEdit();
+    });
+    document.addEventListener('input', e => {
+        const rek = e.target.closest && e.target.closest('.rek-sel');
+        if (rek && rplData) {
+            const t = rek.textContent, d = t.replace(/\D/g, '').slice(0, 4);
+            if (t !== d) { rek.textContent = d; const r = document.createRange(); r.selectNodeContents(rek); r.collapse(false); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+            const i = +rek.dataset.i, k = +rek.dataset.k;
+            nilaiEv.hasil[i] = nilaiEv.hasil[i] || [0, 0, 0, 0]; nilaiEv.hasil[i][k] = parseInt(d) || 0;
+            nilaiKotor = true; hitungEvaluasi(); perbaruiBarEdit(); return;
+        }
+        const el = e.target.closest && e.target.closest('#printArea [data-p]');
+        if (el && modeEdit) { kotor.add(el.dataset.p); if (el.id === 'ansKesSpan') el.dataset.auto = ''; perbaruiBarEdit(); }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest && e.target.closest('.rek-sel')) e.preventDefault(); });
+    document.addEventListener('paste', e => {
+        const el = e.target.closest && e.target.closest('#printArea [data-p], .rek-sel');
+        if (!el) return; e.preventDefault();
+        document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+    });
+})();
+
+function setEditable(el, on) {
+    if (on) { try { el.contentEditable = 'plaintext-only'; } catch (x) {} if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true'; }
+    else el.removeAttribute('contenteditable');
+}
+function setModeEdit(on) {
+    modeEdit = on;
+    elId('printArea').classList.toggle('mode-edit', on);
+    elId('printArea').querySelectorAll('[data-p]').forEach(el => setEditable(el, on));
+    tampilKesimpulan(); perbaruiBarEdit();
+}
+function perbaruiBarEdit() {
+    const kotorSemua = kotor.size > 0 || nilaiKotor, b = elId('btnSimpanRpl');
+    b.disabled = !kotorSemua; b.style.opacity = kotorSemua ? 1 : .5;
+    elId('btnEditRpl').textContent = modeEdit ? '✔ Selesai edit' : '✎ Edit teks';
+    elId('infoSimpanRpl').textContent = kotorSemua ? 'Belum disimpan' : '';
+}
+function tampilCek() {
+    document.querySelectorAll('#epTableBody .cek-sel').forEach(c => { c.textContent = nilaiEv.proses[+c.dataset.cek] === +c.dataset.s ? '✓' : ''; });
+}
+// Rencana Tindak Lanjut: saat edit berupa teks biasa, selesai edit/cetak berupa daftar bernomor rapi.
+function rapikanNomor(span) {
+    if (modeEdit) {
+        if (span.dataset.rapi) { span.textContent = span.dataset.rapi; delete span.dataset.rapi; }
+        return;
+    }
+    if (span.dataset.rapi) return;
+    const baris = span.innerText.split('\n').map(x => x.trim().replace(/^\d+[.)](\s+|$)/, '')).filter(Boolean);
+    if (!baris.length) { span.textContent = ''; return; }
+    span.dataset.rapi = baris.map((x, i) => `${i + 1}. ${x}`).join('\n');
+    span.innerHTML = baris.map((x, i) => `<div style="padding-left:2em;text-indent:-2em;white-space:normal"><span style="display:inline-block;width:2em;text-indent:0;white-space:pre">${i + 1}. </span>${escH(x)}</div>`).join('');
+}
+const TITIK_TGL = '..........................................';
+const ISIAN_TGL = { epTtdTanggal: ['tgl_proses', TITIK_TGL], ehTtdTanggal: ['tgl_hasil', TITIK_TGL], ansTtdTanggal: ['tgl_analisis', TITIK_TGL], ehHari: ['hari_tgl_hasil', ''] };
+function tampilKesimpulan() {
+    if (!modeEdit) Object.entries(ISIAN_TGL).forEach(([id, [, kosong]]) => { const el = elId(id); if (el && !el.textContent.trim()) el.textContent = kosong; });
+    const rtlSpan = elId('ansRtlSpan'); if (rtlSpan) rapikanNomor(rtlSpan);
+    [['ansKesSpan', 'ansKesLines'], ['ansRtlSpan', 'ansRtlLines']].forEach(([s, g]) => {
+        const span = elId(s), garis = elId(g); if (!span || !garis) return;
+        const ada = span.textContent.trim() !== '' || modeEdit;
+        span.style.display = ada ? 'block' : 'none'; garis.style.display = ada ? 'none' : '';
+        if (modeEdit) span.style.minHeight = '4rem';
+    });
+}
+function bangunRekap() {
+    const tb = elId('ansRekapHasil'); if (!tb) return;
+    const butir = rplData.angket_hasil || [];
+    tb.innerHTML = butir.map((q, i) => {
+        const r = nilaiEv.hasil[i] || [];
+        return `<tr><td class="border border-black p-1 text-center">${i + 1}</td><td class="border border-black p-1">${escH(q)}</td>${[0, 1, 2, 3].map(k => `<td class="border border-black p-1 text-center rek-sel" data-i="${i}" data-k="${k}" inputmode="numeric">${r[k] ? r[k] : ''}</td>`).join('')}<td class="border border-black p-1 text-center" id="rekJ${i}"></td></tr>`;
+    }).join('') || '<tr><td colspan="7" class="border border-black p-2 text-center">Pernyataan Evaluasi Hasil belum tersedia.</td></tr>';
+    tb.querySelectorAll('.rek-sel').forEach(td => { if (rplId) td.setAttribute('contenteditable', 'true'); });
+}
+function hitungEvaluasi() {
+    const pr = nilaiEv.proses.filter(x => x >= 1 && x <= 4);
+    const sp = pr.length ? Math.round(pr.reduce((a, b) => a + b, 0) / (pr.length * 4) * 100) : null;
+    let tot = 0, jml = 0, resp = 0;
+    (rplData.angket_hasil || []).forEach((_, i) => {
+        const r = nilaiEv.hasil[i] || []; let rt = 0;
+        for (let k = 0; k < 4; k++) { const n = +r[k] || 0; rt += n; tot += n; jml += n * SKOR_P[k]; }
+        resp = Math.max(resp, rt); const c = elId('rekJ' + i); if (c) c.textContent = rt || '';
+    });
+    const sh = tot ? Math.round(jml / (tot * 4) * 100) : null;
+    const titik = '.........', titikK = '........................................';
+    elId('ansSkorProses').textContent = sp == null ? titik : sp; elId('ansKatProses').textContent = sp == null ? titikK : kategoriNilai(sp, KAT_P);
+    elId('ansSkorHasil').textContent = sh == null ? titik : sh; elId('ansKatHasil').textContent = sh == null ? titikK : kategoriNilai(sh, KAT_H);
+    elId('ansJmlSiswa').textContent = resp || '.........';
+    const span = elId('ansKesSpan');
+    if (span && (span.dataset.auto === '1' || (span.textContent.trim() === '' && !kotor.has('kesimpulan_evaluasi')))) {
+        if (sh == null) { span.textContent = ''; span.dataset.auto = ''; }
+        else {
+            const T = sh > 80 ? 'Capaian layanan tercapai dengan sangat baik. Pemantauan perkembangan siswa dilanjutkan sesuai rencana tindak lanjut.' : sh > 60 ? 'Capaian layanan tercapai. Diperlukan penguatan melalui layanan lanjutan serta pemantauan perkembangan siswa.' : sh > 40 ? 'Capaian layanan belum tercapai optimal. Direkomendasikan layanan lanjutan serta peninjauan pendekatan atau teknik layanan.' : 'Capaian layanan belum tercapai. Diperlukan pertemuan lanjutan secara intensif, peninjauan pendekatan, serta kolaborasi dengan wali kelas dan orang tua.';
+            span.textContent = T + (sp == null ? '' : ' Pelaksanaan layanan berada pada kategori ' + kategoriNilai(sp, KAT_P) + '.'); span.dataset.auto = '1';
+        }
+    }
+    tampilKesimpulan();
+}
+
+function pasangEvaluasi(req, data) {
+    rplData = JSON.parse(JSON.stringify(data || {}));
+    const ne = rplData.nilai_evaluasi && typeof rplData.nilai_evaluasi === 'object' ? rplData.nilai_evaluasi : {};
+    nilaiEv = { proses: Array.isArray(ne.proses) ? ne.proses.slice() : [], hasil: Array.isArray(ne.hasil) ? ne.hasil.map(r => Array.isArray(r) ? r.slice() : [0, 0, 0, 0]) : [] };
+    modeEdit = false; nilaiKotor = false; kotor.clear();
+    const root = elId('printArea');
+    root.classList.remove('mode-edit'); root.classList.toggle('can-cek', !!rplId);
+    const tandai = (el, path) => { if (el) el.dataset.p = path; };
+
+    tandai(elId('rplRasional'), 'rasional'); tandai(elId('rplDiferensiasi'), 'diferensiasi_layanan');
+    tandai(elId('rplMetode'), 'metode'); tandai(elId('rplMedia'), 'media_alat');
+
+    const cap = elId('rplCapaian');
+    if (cap) {
+        const ps = cap.querySelectorAll('p'), lis = cap.querySelectorAll('li');
+        bungkusNilai(ps[0], 'capaian_dan_aspek.aspek_perkembangan'); bungkusNilai(ps[1], 'capaian_dan_aspek.capaian_layanan');
+        ['pengenalan', 'akomodasi', 'tindakan'].forEach((k, i) => bungkusNilai(lis[i], 'capaian_dan_aspek.internalisasi.' + k));
+    }
+    const arka = rplData.langkah_arka || {};
+    [['rplArkaA', ['aktifitas', 'amati']], ['rplArkaR', ['refleksi', 'rasa']], ['rplArkaK', ['konsep', 'konseptual', 'karsa']], ['rplArkaAct', ['aplikasi', 'aktualisasi']]].forEach(([id, keys]) => {
+        const key = keys.find(k => arka[k]), t = key && arka[key], box = elId(id);
+        if (!box || !t || typeof t !== 'object') return;
+        const head = box.querySelector('div.mb-1');
+        if (head) head.innerHTML = `<strong>Prinsip:</strong> <span data-p="langkah_arka.${key}.prinsip">${escH(t.prinsip || '-')}</span> &nbsp;|&nbsp; <strong>Pengalaman Belajar:</strong> <span data-p="langkah_arka.${key}.pengalaman_belajar">${escH(t.pengalaman_belajar || '-')}</span>`;
+        box.querySelectorAll('ol > li').forEach((li, i) => tandai(li, `langkah_arka.${key}.langkah.${i}`));
+    });
+    const jr = Array.isArray(rplData.tujuh_jurus_bk) ? rplData.tujuh_jurus_bk : [];
+    if (elId('rpl7Jurus')) Array.from(elId('rpl7Jurus').children).forEach((div, i) => {
+        const j = jr[i]; if (!j || typeof j !== 'object') return;
+        const ps = div.querySelectorAll('p');
+        if (ps[0]) ps[0].innerHTML = `${i + 1}. <span data-p="tujuh_jurus_bk.${i}.nama">${escH(j.nama || '-')}</span>`;
+        ['definisi', 'implementasi', 'manfaat'].forEach((k, n) => bungkusNilai(ps[n + 1], `tujuh_jurus_bk.${i}.${k}`));
+    });
+    const mat = Array.isArray(rplData.materi_layanan) ? rplData.materi_layanan : [];
+    if (elId('rplMateriContainer')) Array.from(elId('rplMateriContainer').children).forEach((div, i) => {
+        const m = mat[i]; if (!m || typeof m !== 'object') return;
+        const judul = div.children[0], isi = div.children[1];
+        if (judul) judul.innerHTML = `${i + 1}. <span data-p="materi_layanan.${i}.judul">${escH(m.judul || '')}</span>`;
+        if (isi) { tandai(isi, `materi_layanan.${i}.isi`); isi.style.whiteSpace = 'pre-line'; }
+    });
+    elId('rplEvalProses')?.querySelectorAll('li').forEach((li, i) => tandai(li, `evaluasi.proses.${i}`));
+    elId('rplEvalHasil')?.querySelectorAll('li').forEach((li, i) => tandai(li, `evaluasi.hasil.${i}`));
+    if (Array.isArray(rplData.tindak_lanjut)) elId('rplTindakLanjut')?.querySelectorAll('li').forEach((li, i) => tandai(li, `tindak_lanjut.${i}`));
+    if (rplData.lkpd) {
+        tandai(elId('lkpdPetunjuk'), 'lkpd.petunjuk');
+        elId('lkpdSoalContainer')?.querySelectorAll(':scope > div').forEach((div, i) => {
+            const p = div.querySelector('p.font-bold'), s = (rplData.lkpd.soal || [])[i];
+            if (p && s != null) p.innerHTML = `${i + 1}. <span data-p="lkpd.soal.${i}">${escH(s)}</span>`;
+        });
+    }
+    elId('epTableBody')?.querySelectorAll('tr').forEach((tr, i) => {
+        tandai(tr.children[1], `angket_proses.${i}`);
+        for (let j = 0; j < 4; j++) { const c = tr.children[2 + j]; if (!c) continue; c.dataset.cek = i; c.dataset.s = SKOR_P[j]; c.classList.add('cek-sel', 'text-center'); }
+    });
+    elId('ehTableBody')?.querySelectorAll('tr').forEach((tr, i) => tandai(tr.children[1], `angket_hasil.${i}`));
+
+    const ket = elId('ansKesimpulan');
+    if (ket) {
+        ket.innerHTML = `<div id="ansKesLines"><div class="border-b border-dotted border-black h-8"></div><div class="border-b border-dotted border-black h-8"></div><div class="border-b border-dotted border-black h-8"></div></div><span id="ansKesSpan" data-p="kesimpulan_evaluasi" style="display:none;white-space:pre-line"></span>`;
+        if (rplData.kesimpulan_evaluasi) elId('ansKesSpan').textContent = rplData.kesimpulan_evaluasi;
+    }
+    const rtl = elId('ansRtl');
+    if (rtl) {
+        const g = '<div class="border-b border-dotted border-black h-8"></div>';
+        rtl.innerHTML = `<div id="ansRtlLines">${g}${g}</div><span id="ansRtlSpan" data-p="rencana_tindak_lanjut" style="display:none;white-space:pre-line"></span>`;
+        // Belum pernah diedit: ambil dari bagian F. Sengaja dikosongkan: tetap garis titik-titik.
+        const f = Array.isArray(rplData.tindak_lanjut) ? rplData.tindak_lanjut : [];
+        elId('ansRtlSpan').textContent = rplData.rencana_tindak_lanjut ?? f.map((x, i) => `${i + 1}. ${x}`).join('\n');
+    }
+    // Tanggal yang bisa diketik lewat "Edit teks"; kosong = titik-titik untuk ditulis tangan.
+    Object.entries(ISIAN_TGL).forEach(([id, [kunci, kosong]]) => {
+        const el = elId(id); if (!el) return;
+        el.textContent = rplData[kunci] || kosong; tandai(el, kunci);
+        el.onfocus = () => { if (/^\.+$/.test(el.textContent)) setTimeout(() => getSelection().selectAllChildren(el)); };
+    });
+    bangunRekap(); tampilCek(); hitungEvaluasi(); perbaruiBarEdit();
+}
+
+async function simpanRpl() {
+    if (!rplId || !rplData) return;
+    const draf = JSON.parse(JSON.stringify(rplData)), patch = {};
+    kotor.forEach(path => {
+        const el = document.querySelector(`#printArea [data-p="${path}"]`); if (!el) return;
+        aturPath(draf, path, bersihTag(el.innerText.replace(/\u00a0/g, ' ').trim()));
+        const top = path.split('.')[0]; patch[top] = draf[top];
+    });
+    if (nilaiKotor) {
+        draf.nilai_evaluasi = {
+            proses: (rplData.angket_proses || []).map((_, i) => nilaiEv.proses[i] || null),
+            hasil: (rplData.angket_hasil || []).map((_, i) => [0, 1, 2, 3].map(k => +((nilaiEv.hasil[i] || [])[k]) || 0))
+        };
+        patch.nilai_evaluasi = draf.nilai_evaluasi;
+    }
+    if (!Object.keys(patch).length) return;
+    const btn = elId('btnSimpanRpl'); btn.disabled = true; elId('infoSimpanRpl').textContent = 'Menyimpan...';
+    const res = await callApi('updateRPLBK', { id: rplId, patch });
+    if (res.status !== 'success') { perbaruiBarEdit(); return showCustomAlert('Gagal menyimpan', res.message, 'error'); }
+    rplData = draf; kotor.clear(); nilaiKotor = false;
+    const item = historyCache.find(x => x.id === rplId); if (item) item.json = res.json;
+    perbaruiBarEdit(); showToast('Perubahan tersimpan');
+}
+
+// Hubungkan ke alur yang sudah ada tanpa mengubah kodenya
+const asliCallApiEv = callApi;
+callApi = async function (action, p = {}) {
+    const res = await asliCallApiEv(action, p);
+    if (res && res.status === 'success') {
+        if (action === 'generateRPLBK') rplId = res.id || null;
+        if (action === 'updateRPLBK') { const c = bacaCache(); if (c) simpanCache(c.data.map(x => x.id === p.id ? { ...x, json: res.json } : x), c.waktu); }
+    }
+    return res;
+};
+const asliSubmitReuse = submitReuse;
+submitReuse = function (e) {
+    const it = historyCache[document.getElementById('reuseIndex').value];
+    rplId = it && currentUser && it.guru === currentUser.nama ? it.id : null; // hanya dokumen milik sendiri yang bisa disimpan
+    return asliSubmitReuse(e);
+};
+const asliRenderRPLEv = renderRPL;
+renderRPL = function (req, data) { asliRenderRPLEv(req, data); try { pasangEvaluasi(req, data); } catch (err) { console.error('pasangEvaluasi', err); } };
+const asliSwitchViewEv = switchView;
+switchView = function (id) { asliSwitchViewEv(id); const b = elId('barEditRpl'); if (b) b.classList.toggle('hidden', id !== 'view-result' || !rplId); };

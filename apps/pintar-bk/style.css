@@ -84,7 +84,18 @@
     .col-value { width: 75%; padding: 4px 8px; border-bottom: 1px solid black; }
     .dotted-line { border-bottom: 1px dotted #000; display: block; width: 100%; height: 1.5em; margin-bottom: 0.5em; }
 
+    .tbl-cetak { width: 100%; border-collapse: collapse; }
+    .tbl-cetak th, .tbl-cetak td { border: 1px solid #000; }
+    .tbl-cetak td.tf { padding: 0; height: 0; line-height: 0; font-size: 0; border-bottom: 0; }
+
     @media print {
+      .hal-baru { break-before: page; page-break-before: always; }
+      .tbl-cetak thead { display: table-header-group; break-inside: avoid; }
+      .tbl-cetak tfoot { display: table-footer-group; break-inside: avoid; }
+      .baris-utuh tr { break-inside: avoid; page-break-inside: avoid; }
+      .utuh { break-inside: avoid; page-break-inside: avoid; }
+      .utuh > h4 { break-after: avoid; }
+      .utuh .border { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
       @page { size: 215mm 330mm; margin: 15mm 20mm 15mm 20mm; } 
       html, body { background: white !important; color: black !important; margin: 0 !important; padding: 0 !important; width: 100%; height: 100%; overflow: visible !important; }
       #page-login, #bottom-nav, header, footer, #loadingOverlay, .no-print, #toast, #customAlert, .glass-panel, #view-dashboard, #view-generator, #view-history, #view-guru, #reuseModal, #topicModal, #helpModal, #view-rekap-filter { display: none !important; }
