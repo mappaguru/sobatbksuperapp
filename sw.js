@@ -1,6 +1,6 @@
 // Service Worker SOBAT BK Super App.
 // Naikkan VERSION setiap kali ada pembaruan besar agar cache lama dibersihkan otomatis.
-const VERSION = 'superapp-v42';
+const VERSION = 'superapp-v43';
 const SHELL = ['./', './index.html', './guru.html', './shell.css', './shell.js', './shared/config.js', './manifest.json',
                './assets/logo-sobatbk.png', './icons/icon-192.png', './icons/icon-512.png'];
 

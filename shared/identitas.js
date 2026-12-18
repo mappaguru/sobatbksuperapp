@@ -103,7 +103,8 @@ window.SUPERAPP_KOP = function (doc, s, cx) {
     teks = String(teks || "").trim(); if (!teks) return;
     if (!awal) y += jarak; awal = false;
     doc.setFont(SUPERAPP_FONT, gaya); doc.setFontSize(ukuran);
-    var w = doc.getTextWidth(teks); if (w > maks) doc.setFontSize(Math.max(7, ukuran * maks / w));
+    var w = doc.getTextWidth(teks);
+    if (w > maks && !window.SUPERAPP_KOP_OTOMATIS()) doc.setFontSize(Math.max(7, ukuran * maks / w));
     doc.text(teks, cx, y, { align: "center" });
   }
   [s.pemerintah, s.instansi, s.header3].forEach(function (t) { baris(String(t || "").toUpperCase(), 12, "normal", 5); });
@@ -120,10 +121,24 @@ window.SUPERAPP_KOP = function (doc, s, cx) {
   return adaLogo ? Math.max(y, 37) : y;
 };
 
-// KOP SURAT OTOMATIS: baris kop (PDF) yang terlalu panjang diperkecil agar muat di antara logo.
+// KOP SURAT OTOMATIS: baris kop yang terlalu panjang tidak boleh menyentuh logo kiri/kanan.
+//  - Baris besar (>= 11pt: header, nama sekolah): bila hanya perlu dikecilkan sedikit -> dikecilkan;
+//    bila harus dikecilkan banyak -> dipecah 2 baris kecil DI TEMPAT baris aslinya (tinggi blok sama,
+//    jadi posisi isi dokumen di bawahnya tidak bergeser).
+//  - Baris kecil (alamat dsb.): dikecilkan hingga muat (batas bawah 5pt).
+// Tidak ada kode cetak lain yang perlu diubah: semua lewat doc.text(..., {align:"center"}) di area kop.
 (function () {
-  var RUANG_LOGO = 37;  // mm di tiap sisi
-  var UKURAN_MIN = 7;   // pt
+  var RUANG_LOGO = 41;   // mm di tiap sisi (logo 22-24mm + margin 15mm + celah)
+  var BESAR = 11;        // pt: mulai ukuran ini boleh dipecah 2 baris
+  var MIN_SATU = 5;      // pt: batas bawah bila satu baris
+  var MIN_DUA = 6.5;     // pt: batas bawah bila dua baris
+  var BATAS_Y = 55;      // mm: hanya area kop di bagian atas halaman
+
+  window.SUPERAPP_KOP_OTOMATIS = function () {
+    var J = window.jspdf && window.jspdf.jsPDF;
+    return !!(J && J.API && J.API.__kopOtomatis);
+  };
+
   function pasang() {
     var J = window.jspdf && window.jspdf.jsPDF;
     if (!J || !J.API || J.API.__kopOtomatis) return;
@@ -131,33 +146,64 @@ window.SUPERAPP_KOP = function (doc, s, cx) {
     J.API.events.push(["initialized", function () {
       var doc = this, asli = doc.text;
       doc.text = function (teks, x, y, opsi) {
-        var lama = null;
         try {
-          if (opsi && opsi.align === "center" && !opsi.angle && typeof x === "number") {
-            var mm = doc.internal.scaleFactor * 25.4 / 72;            // 1 satuan dokumen = ? mm
+          if (opsi && opsi.align === "center" && !opsi.angle && typeof x === "number" && typeof y === "number") {
+            var sf = doc.internal.scaleFactor, mm = sf * 25.4 / 72;     // mm per satuan dokumen
             var lebarHal = doc.internal.pageSize.getWidth();
-            if (y * mm < 55 && Math.abs(x - lebarHal / 2) < lebarHal * 0.1) {
+            if (y * mm < BATAS_Y && Math.abs(x - lebarHal / 2) < lebarHal * 0.1) {
               var maks = lebarHal - 2 * RUANG_LOGO / mm;
-              var lebar = Math.max.apply(null, [].concat(teks).map(function (t) { return doc.getTextWidth(String(t)); }));
+              var daftar = [].concat(teks).map(String);
+              var lebar = Math.max.apply(null, daftar.map(function (t) { return doc.getTextWidth(t); }));
               if (lebar > maks) {
-                lama = doc.getFontSize();
-                doc.setFontSize(Math.max(UKURAN_MIN, lama * maks / lebar));
+                var lama = doc.getFontSize(), pt = 1 / sf;              // 1 pt dalam satuan dokumen
+                var hasil = null;
+                if (daftar.length === 1 && lama >= BESAR) {
+                  var satu = lama * maks / lebar;
+                  if (satu < lama * 0.75) {                              // terlalu kecil bila satu baris -> dua baris
+                    for (var u = Math.min(lama * 0.8, 8.5); u >= MIN_DUA; u -= 0.5) {
+                      doc.setFontSize(u);
+                      var bar = doc.splitTextToSize(daftar[0], maks);
+                      if (bar.length <= 2) { hasil = { ukuran: u, baris: bar }; break; }
+                    }
+                    doc.setFontSize(lama);
+                  }
+                }
+                var op = {}; for (var k in opsi) op[k] = opsi[k];
+                if (hasil && hasil.baris.length === 2) {
+                  var u2 = hasil.ukuran, tengah = y - 0.33 * lama * pt;  // blok berada di ruang baris asli, celah atas & bawah seimbang
+                  doc.setFontSize(u2);
+                  for (var i = 0; i < 2; i++) {
+                    var dasar = tengah + (i - 0.5) * u2 * pt + 0.36 * u2 * pt;
+                    asli.call(doc, hasil.baris[i], x, dasar, op);
+                  }
+                  doc.setFontSize(lama);
+                  return doc;
+                }
+                doc.setFontSize(Math.max(MIN_SATU, lama * maks / lebar));
+                var r = asli.call(doc, teks, x, y, op);
+                doc.setFontSize(lama);
+                return r;
               }
             }
           }
-        } catch (e) {}
-        var hasil = asli.apply(this, arguments);
-        if (lama !== null) doc.setFontSize(lama);
-        return hasil;
+        } catch (e) { try { doc.setFontSize(doc.getFontSize()); } catch (e2) {} }
+        return asli.apply(this, arguments);
       };
     }]);
   }
   pasang();
   document.addEventListener("DOMContentLoaded", pasang);
   window.addEventListener("load", pasang);
-  // kop berbasis HTML: baris panjang turun dengan rapi
+
+  // KOP HTML (cetak browser): teks panjang / tautan tanpa spasi turun baris, tidak mendorong atau menimpa logo.
   var gaya = document.createElement("style");
-  gaya.textContent = ".kop-tengah>div,.kop-surat h2{text-wrap:balance;overflow-wrap:anywhere}";
+  gaya.textContent =
+    ".kop-tengah>div,.kop-surat h2{text-wrap:balance}" +
+    ".kop-tengah,.kop-tengah>div,.kop>div,.kop-surat>div,.kop-surat h2,.kop p," +
+    ".border-double.flex>.text-center,.border-double.flex>.text-center>*," +
+    "[style*='4px double']>div[style*='flex-grow'],[style*='4px double']>div[style*='flex-grow']>div" +
+    "{min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:normal}" +
+    ".kop>img,.kop-surat>img,.border-double.flex>[class*='w-['],[style*='4px double']>div[style*='flex:0 0']{flex-shrink:0}";
   (document.head || document.documentElement).appendChild(gaya);
 })();
 

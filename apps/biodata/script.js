@@ -1076,7 +1076,7 @@ function kopBiodata(doc, conf) {
         teks = String(teks || '').trim(); if (!teks) return;
         if (!awal) y += jarak; awal = false;
         doc.setFont(SUPERAPP_FONT, "bold"); doc.setFontSize(ukuran);
-        const w = doc.getTextWidth(teks); if (w > 141) doc.setFontSize(Math.max(7, ukuran * 141 / w));
+        const w = doc.getTextWidth(teks); if (w > 141 && !(window.SUPERAPP_KOP_OTOMATIS && window.SUPERAPP_KOP_OTOMATIS())) doc.setFontSize(Math.max(7, ukuran * 141 / w));
         doc.text(teks, 107.5, y, { align: "center" });
     };
     [conf.HEADER_1, conf.HEADER_2, conf.HEADER_3].forEach(t => tulis(t, 14, 6));
