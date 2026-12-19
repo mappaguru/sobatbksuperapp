@@ -498,7 +498,26 @@
     var hit = { hadir: 0, sakit: 0, izin: 0, alpa: 0 };
     absen.forEach(function (a) { var k = String(a.status || "").toLowerCase(); if (k in hit) hit[k]++; });
     var totAbsen = hit.hadir + hit.sakit + hit.izin + hit.alpa;
-    var per = persona.length ? persona[persona.length - 1] : null;
+    // Rekap Persona disimpan 1 baris per tes (kolom tes lain kosong) -> gabungkan; baris lebih baru menimpa
+    var per = null;
+    persona.forEach(function (x) {
+      per = per || {};
+      Object.keys(x).forEach(function (k) { if (x[k] !== null && x[k] !== undefined && x[k] !== "") per[k] = x[k]; });
+    });
+    var tesBlok = function (judul, dominan, dimensi, persenTotal, tambahan) {
+      var skor = dimensi.map(function (m) { return per && per[m[1]] !== undefined && per[m[1]] !== null ? Number(per[m[1]]) : null; });
+      var ada = !!dominan || skor.some(function (v) { return v !== null; });
+      if (!ada) return '<div class="p-aum"><h4>' + esc(judul) + '</h4><p class="p-kosong">Belum mengisi tes ini.</p></div>';
+      var total = skor.reduce(function (a, v) { return a + (v || 0); }, 0), maks = Math.max.apply(null, skor.map(function (v) { return v || 0; }));
+      var bars = dimensi.map(function (m, i) {
+        var v = skor[i]; if (v === null) return "";
+        var lebar = persenTotal ? (total ? Math.round(v * 100 / total) : 0) : (maks ? Math.round(v * 100 / maks) : 0);
+        var label = m[0] + (persenTotal && total ? " · " + Math.round(v * 100 / total) + "%" : "");
+        var tebal = (v === maks && maks > 0) ? "font-weight:700;" : "";
+        return '<div class="p-bar"><span style="' + tebal + '">' + esc(label) + '</span><i><u style="width:' + lebar + '%"></u></i><b>' + esc(v) + "</b></div>";
+      }).join("");
+      return '<div class="p-aum"><h4>' + esc(judul) + ': <b>' + esc(dominan || "-") + "</b></h4>" + bars + (tambahan || "") + "</div>";
+    };
     var kartu = function (angka, label, kelas) { return '<div class="p-angka ' + (kelas || "") + '"><b>' + esc(angka) + "</b><span>" + esc(label) + "</span></div>"; };
     var baris = function (a, b) { return "<div><dt>" + esc(a) + "</dt><dd>" + esc(b || "-") + "</dd></div>"; };
 
@@ -569,8 +588,13 @@
         '<p class="p-aturan">Layanan konseling yang tampil hanya yang Anda catat sendiri. Pelanggaran, prestasi, dan persuratan siswa bersifat umum untuk semua guru BK. Data dimuat pukul ' + jam(profilMuat) + ' (tombol ⟳ di atas untuk memuat ulang).</p></div>' +
       '<div class="p-pane" data-pane="riwayat">' + ringkasKonsul + '<ul class="p-tl">' + tl + "</ul></div>" +
       '<div class="p-pane" data-pane="tes"><h3 class="p-sub">Hasil AUM (persentase per topik masalah)</h3>' + aumHtml +
-        '<h3 class="p-sub">Hasil PERSONA</h3><dl>' + baris("Minat (RIASEC)", per && per.dominan_riasec) + baris("Bakat", per && per.dominan_bakat) +
-        baris("Gaya belajar", per && per.dominan_gayabelajar) + baris("Kepribadian", per && per.dominan_kepribadian) + baris("Kebiasaan", per && per.kategori_kebiasaan) + "</dl></div>" +
+        '<h3 class="p-sub">Hasil PERSONA</h3>' +
+        tesBlok("Minat Karir (RIASEC)", per && per.dominan_riasec, [["Realistis", "skor_r"], ["Investigatif", "skor_i"], ["Artistik", "skor_a"], ["Sosial", "skor_s"], ["Wirausaha", "skor_e"], ["Konvensional", "skor_c"]]) +
+        tesBlok("Bakat / Kecerdasan Majemuk", per && per.dominan_bakat, [["Linguistik", "skor_ling"], ["Logika-Matematika", "skor_log"], ["Spasial", "skor_spas"], ["Kinestetik-Jasmani", "skor_kin"], ["Musikal", "skor_mus"], ["Interpersonal", "skor_inter"], ["Intrapersonal", "skor_intra"], ["Naturalis", "skor_nat"], ["Eksistensial", "skor_eks"]]) +
+        tesBlok("Gaya Belajar", per && per.dominan_gayabelajar, [["Visual", "skor_visual"], ["Auditori", "skor_auditori"], ["Kinestetik", "skor_kinestetik"]], true) +
+        tesBlok("Kepribadian", per && per.dominan_kepribadian, [["Keterbukaan", "skor_o_kep"], ["Kehati-hatian", "skor_c_kep"], ["Ekstraversi", "skor_e_kep"], ["Mudah Bersepakat", "skor_a_kep"], ["Ketidakstabilan Emosi", "skor_n_kep"]], false, '<p class="p-kosong">Pada Ketidakstabilan Emosi, skor tinggi berarti lebih mudah cemas, bukan nilai yang lebih baik.</p>') +
+        tesBlok("Kebiasaan Belajar" + (per && per.total_skor_kebiasaan != null && per.total_skor_kebiasaan !== "" ? " (total " + per.total_skor_kebiasaan + ")" : ""), per && per.kategori_kebiasaan, [["Manajemen Waktu", "keb_manajemen_waktu"], ["Motivasi & Presensi", "keb_motivasi_presensi"], ["Konsentrasi & Strategi", "keb_konsentrasi_strategi"], ["Regulasi Gawai", "keb_regulasi_digital"], ["Kecemasan & Integritas", "keb_kecemasan_integritas"]]) +
+        '<p class="p-aturan">Batang menunjukkan perbandingan antar dimensi pada tes yang sama (Gaya Belajar: proporsi dari seluruh soal). Dimensi dengan skor tertinggi dicetak tebal.</p></div>' +
       '<div class="p-pane" data-pane="identitas"><dl>' + baris("Jenis kelamin", p.jenis_kelamin) + baris("Tempat, tgl lahir", [p.tempat_lahir, p.tanggal_lahir].filter(Boolean).join(", ")) +
         baris("Agama", p.agama) + baris("Alamat", p.alamat_siswa) + baris("No. HP", p.no_hp_siswa) + baris("Tinggal bersama", p.tinggal_bersama) +
         baris("Cita-cita", p.cita_cita) + baris("Ayah", p.nama_ayah) + baris("Ibu", p.nama_ibu) + baris("Wali", p.nama_wali) + "</dl>" +
