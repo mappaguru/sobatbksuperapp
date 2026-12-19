@@ -675,60 +675,104 @@
     }
 
     // ==========================================
-    // DASHBOARD CHART (SMART INSIGHTS)
+    // DASHBOARD (SISWA & GURU) - selaras dengan tampilan cetak
     // ==========================================
-    function renderDashboardKeren() {
-      const dataSiswa = cacheHasil.filter(r => r[0] == sessionData.nisn_nip);
-      const chartContainer = document.getElementById("chart-wrapper");
-      chartContainer.innerHTML = ""; 
-      chartContainer.style.maxWidth = "100%"; chartContainer.style.display = "flex"; chartContainer.style.flexWrap = "wrap"; chartContainer.style.gap = "25px"; chartContainer.style.justifyContent = "center";
+    const PE_META = {
+      T01: { nama: 'Minat Karir (RIASEC)', pendek: 'Minat Karir', ikon: 'fa-briefcase', warna: '#2563eb', a: 7, n: 6, dom: 13 },
+      T02: { nama: 'Kecerdasan Majemuk', pendek: 'Kecerdasan', ikon: 'fa-brain', warna: '#7c3aed', a: 14, n: 9, dom: 23 },
+      T03: { nama: 'Gaya Belajar', pendek: 'Gaya Belajar', ikon: 'fa-eye', warna: '#0891b2', a: 24, n: 3, dom: 27 },
+      T04: { nama: 'Kepribadian (Big Five)', pendek: 'Kepribadian', ikon: 'fa-users', warna: '#db2777', a: 28, n: 5, dom: 33 },
+      T05: { nama: 'Sikap & Kebiasaan Belajar', pendek: 'Kebiasaan', ikon: 'fa-clock', warna: '#059669', a: 34, n: 5, dom: 40 }
+    };
+    const PE_LABEL = {
+      T01: ['Realistik', 'Investigatif', 'Artistik', 'Sosial', 'Enterprising', 'Konvensional'],
+      T02: ['Linguistik', 'Logika-Matematika', 'Spasial', 'Kinestetik-Jasmani', 'Musikal', 'Interpersonal', 'Intrapersonal', 'Naturalis', 'Eksistensial'],
+      T03: ['Visual', 'Auditori', 'Kinestetik'],
+      T04: ['Keterbukaan', 'Kehati-hatian', 'Ekstraversi', 'Mudah Bersepakat', 'Ketidakstabilan Emosi'],
+      T05: ['Manajemen Waktu', 'Motivasi & Presensi', 'Konsentrasi & Strategi', 'Regulasi Diri (Gawai)', 'Kecemasan & Integritas']
+    };
+    const peIstilah = s => String(s == null ? '' : s).replace(/Realistis|Realistic/g, 'Realistik').replace(/Wirausaha/g, 'Enterprising');
+    const peAda = (m, id) => m[PE_META[id].dom] !== '' && m[PE_META[id].dom] != null;
+    const peSkor = (m, id) => m.slice(PE_META[id].a, PE_META[id].a + PE_META[id].n).map(Number);
+    const peGabung = rows => { const m = new Array(41).fill(''); rows.forEach(r => { for (let i = 0; i <= 40; i++) if (r[i] !== '' && r[i] != null && (i >= 7 || m[i] === '')) m[i] = r[i]; }); return m; };
+    const peModus = arr => { const c = {}; arr.forEach(x => { if (x !== '' && x != null) c[x] = (c[x] || 0) + 1; }); const e = Object.entries(c).sort((a, b) => b[1] - a[1]); return e.length ? e[0][0] : ''; };
 
-      if (dataSiswa.length === 0) {
-        chartContainer.innerHTML = "<p style='color:#666; font-style:italic;'>Selesaikan minimal 1 tes untuk memunculkan grafik.</p>"; return; 
+    // Baris dimensi: skor, rentang, tingkat (Rendah/Sedang/Tinggi) dan posisi 0-100 pada skala tes
+    function peTingkatDim(id, skor) {
+      if (id === 'T03') {
+        const tot = skor.reduce((a, b) => a + b, 0);
+        return PE_LABEL.T03.map((l, i) => ({ label: l, skor: skor[i], hi: tot, pct: tot ? Math.round(skor[i] * 100 / tot) : 0, persenSaja: true }));
       }
-
-      let mergedData = new Array(41).fill("");
-      dataSiswa.forEach(row => { for(let i=7; i<=40; i++) { if(row[i] !== "") mergedData[i] = row[i]; } });
-
-      const chartsConfig = [];
-      if (mergedData[13] !== "") chartsConfig.push({ id: 'chartT01', title: 'T01: Minat Karir (RIASEC)', type: 'radar', labels: ['Realistis', 'Investigatif', 'Artistik', 'Sosial', 'Wirausaha', 'Konvensional'], data: [mergedData[7], mergedData[8], mergedData[9], mergedData[10], mergedData[11], mergedData[12]] });
-      if (mergedData[23] !== "") chartsConfig.push({ id: 'chartT02', title: 'T02: Kecerdasan Majemuk', type: 'radar', labels: ['Linguistik', 'Logika-Matematika', 'Spasial', 'Kinestetik-Jasmani', 'Musikal', 'Interpersonal', 'Intrapersonal', 'Naturalis', 'Eksistensial'], data: [mergedData[14], mergedData[15], mergedData[16], mergedData[17], mergedData[18], mergedData[19], mergedData[20], mergedData[21], mergedData[22]] });
-      if (mergedData[27] !== "") chartsConfig.push({ id: 'chartT03', title: 'T03: Gaya Belajar', type: 'bar', labels: ['Visual', 'Auditori', 'Kinestetik'], data: [mergedData[24], mergedData[25], mergedData[26]] });
-      if (mergedData[33] !== "") chartsConfig.push({ id: 'chartT04', title: 'T04: Kepribadian (Big 5)', type: 'radar', labels: ['Keterbukaan', 'Kehati-hatian', 'Ekstraversi', 'Mudah Bersepakat', 'Ketidakstabilan Emosi'], data: [mergedData[28], mergedData[29], mergedData[30], mergedData[31], mergedData[32]] });
-      if (mergedData[40] !== "") chartsConfig.push({ id: 'chartT05', title: 'T05: Sikap & Kebiasaan', type: 'radar', labels: ['Manajemen Waktu', 'Motivasi & Presensi', 'Konsentrasi & Strategi', 'Regulasi Diri (Penggunaan Gawai)', 'Kecemasan & Integritas'], data: [mergedData[34], mergedData[35], mergedData[36], mergedData[37], mergedData[38]] });
-
-      chartsConfig.forEach(config => {
-        let dataNum = config.data.map(Number);
-        let maxVal = Math.max(...dataNum), minVal = Math.min(...dataNum);
-        let maxLabels = config.labels.filter((_, i) => dataNum[i] === maxVal).join(', ');
-        let minLabels = config.labels.filter((_, i) => dataNum[i] === minVal).join(', ');
-
-        const wrapper = document.createElement("div");
-        wrapper.style.width = "100%"; wrapper.style.maxWidth = "380px"; wrapper.style.background = "#ffffff"; wrapper.style.padding = "25px 20px"; wrapper.style.borderRadius = "15px"; wrapper.style.border = "1px solid #e2e8f0"; wrapper.style.boxShadow = "0 8px 20px rgba(0,0,0,0.06)"; wrapper.style.display = "flex"; wrapper.style.flexDirection = "column"; wrapper.style.alignItems = "center";
-
-        const canvas = document.createElement("canvas"); canvas.id = config.id; wrapper.appendChild(canvas);
-
-        const insightPanel = document.createElement("div");
-        insightPanel.style.width = "100%"; insightPanel.style.marginTop = "25px"; insightPanel.style.paddingTop = "15px"; insightPanel.style.borderTop = "2px dashed #cbd5e1"; insightPanel.style.textAlign = "left"; insightPanel.style.fontSize = "0.85rem";
-        
-        insightPanel.innerHTML = `
-          <div style="background: #ecfdf5; border-left: 4px solid #10b981; padding: 12px; border-radius: 6px; margin-bottom: 12px;">
-            <p style="color: #047857; font-weight: bold; margin-bottom: 5px;"><i class="fa-solid fa-crown"></i> Kekuatan Dominan</p>
-            <p style="color: #065f46;">${maxLabels} <span style="float: right; font-weight: bold; background: #10b981; color: white; padding: 2px 8px; border-radius: 12px;">Skor: ${maxVal}</span></p>
-          </div>
-          <div style="background: #fef2f2; border-left: 4px solid #ef4444; padding: 12px; border-radius: 6px;">
-            <p style="color: #b91c1c; font-weight: bold; margin-bottom: 5px;"><i class="fa-solid fa-arrow-trend-up"></i> Area Pengembangan</p>
-            <p style="color: #991b1b;">${minLabels} <span style="float: right; font-weight: bold; background: #ef4444; color: white; padding: 2px 8px; border-radius: 12px;">Skor: ${minVal}</span></p>
-          </div>
-        `;
-        wrapper.appendChild(insightPanel); chartContainer.appendChild(wrapper);
-
-        new Chart(canvas.getContext('2d'), {
-          type: config.type,
-          data: { labels: config.labels, datasets: [{ label: config.title, data: config.data, backgroundColor: config.type === 'radar' ? 'rgba(30, 58, 138, 0.15)' : 'rgba(245, 158, 11, 0.7)', borderColor: config.type === 'radar' ? '#1E3A8A' : '#F59E0B', borderWidth: 2, pointBackgroundColor: '#F59E0B', pointRadius: 4 }] },
-          options: { responsive: true, plugins: { legend: { position: 'top', labels: { font: { family: 'Poppins', size: 12, weight: 'bold' } } } }, scales: config.type === 'radar' ? { r: { angleLines: { display: true }, ticks: { display: false } } } : { y: { beginAtZero: true } } }
-        });
+      const r = peRentangDimensi(id, PE_KUNCI[id]);
+      return PE_LABEL[id].map((l, i) => {
+        const p = Math.max(0, Math.min(1, (skor[i] - r[i][0]) / (r[i][1] - r[i][0])));
+        return { label: l, skor: skor[i], lo: r[i][0], hi: r[i][1], tingkat: peTingkat(skor[i], r[i][0], r[i][1]), pct: Math.round(p * 100) };
       });
+    }
+
+    // Pecah label sumbu radar jadi beberapa baris pendek supaya tidak terpotong di tepi grafik
+    function peBungkus(teks, maks = 13) {
+      const kata = String(teks).split(/\s+|(?<=-)/).filter(Boolean), baris = [];
+      let b = '';
+      kata.forEach(k => {
+        const gab = b ? (b.endsWith('-') ? b + k : b + ' ' + k) : k;
+        if (b && gab.length > maks) { baris.push(b); b = k; } else b = gab;
+      });
+      if (b) baris.push(b);
+      return baris;
+    }
+
+    function peBuatChart(cv, id, rows, warna, pemb) {
+      const fnt = { family: 'Poppins', size: 11 };
+      if (id === 'T03') return new Chart(cv, { type: 'doughnut', data: { labels: rows.map(r => r.label), datasets: [{ data: rows.map(r => r.skor), backgroundColor: [warna, warna + '99', warna + '44'], borderWidth: 3, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'bottom', labels: { font: fnt, boxWidth: 12 } } } } });
+      const ds = [{ label: 'Skor', data: rows.map(r => r.pct), backgroundColor: warna + '33', borderColor: warna, borderWidth: 2.5, pointBackgroundColor: '#fff', pointBorderColor: warna, pointRadius: 4, fill: true }];
+      if (pemb) ds.push({ label: 'Rata-rata kelas', data: pemb.map(r => r.pct), backgroundColor: 'rgba(245,158,11,.12)', borderColor: '#F59E0B', borderDash: [5, 4], borderWidth: 2, pointRadius: 2, fill: true });
+      return new Chart(cv, { type: 'radar', data: { labels: rows.map(r => peBungkus(r.label)), datasets: ds }, options: { layout: { padding: { top: 8, bottom: 8, left: 14, right: 14 } }, scales: { r: { min: 0, max: 100, ticks: { display: false, stepSize: 100 / 3 }, pointLabels: { font: { family: 'Poppins', size: 10.5 } }, grid: { color: '#e2e8f0' }, angleLines: { color: '#e2e8f0' } } }, plugins: { legend: { display: !!pemb, position: 'bottom', labels: { font: fnt, boxWidth: 12 } }, tooltip: { callbacks: { title: it => rows[it[0].dataIndex].label, label: c => { const o = (c.datasetIndex ? pemb : rows)[c.dataIndex]; return ` ${c.dataset.label}: ${o.skor}/${o.hi}`; } } } } } });
+    }
+
+    // Satu kartu hasil per tes (radar/donat + batang tingkat + insight + saran)
+    function peKartu(wadah, prefix, id, m, pemb, charts, labelDom) {
+      const meta = PE_META[id], skor = peSkor(m, id), rows = peTingkatDim(id, skor);
+      const kand = rows.map((_, i) => i).filter(i => !(id === 'T04' && i === 4));
+      const mx = Math.max(...kand.map(i => skor[i])), mn = Math.min(...kand.map(i => skor[i]));
+      const top = kand.filter(i => skor[i] === mx), low = kand.filter(i => skor[i] === mn);
+      const nm = a => a.map(i => rows[i].label).join(', ');
+      const key = id === 'T05' ? m[meta.dom] : PE_KUNCI[id][top[0]];
+      const inter = cacheInterpretasi.find(r => r[0] == id && (r[1] == key || r[1] == m[meta.dom]));
+      const saran = inter && inter[3] ? inter[3] : '';
+      const bars = rows.map((o, i) => `<div class="pd-bar${top.includes(i) ? ' top' : ''}"><div class="pd-bar-l">${peEsc(o.label)}</div><div class="pd-track"><i style="width:${o.pct}%"></i></div><div class="pd-bar-v">${o.persenSaja ? o.pct + '%' : o.skor + '<small>/' + o.hi + '</small>'}</div>${o.tingkat ? `<span class="pd-chip ${o.tingkat.toLowerCase()}">${o.tingkat}</span>` : ''}</div>`).join('');
+      const html = `<div class="pd-card" style="--w:${meta.warna}">
+        <div class="pd-card-h"><span class="pd-ico"><i class="fa-solid ${meta.ikon}"></i></span><div><small>${id}</small><b>${meta.nama}</b></div></div>
+        <div class="pd-dom">${labelDom || 'Hasil dominan'}<b>${peEsc(peIstilah(m[meta.dom]))}</b></div>
+        <div class="pd-cv"><canvas id="${prefix}"></canvas></div>
+        <div class="pd-bars">${bars}</div>
+        ${id === 'T05' ? `<div class="pd-tot">Total skor <b>${m[39]}</b></div>` : ''}
+        <div class="pd-ins kuat"><i class="fa-solid fa-star"></i><div><small>Kekuatan</small><b>${peEsc(nm(top))}</b></div></div>
+        ${mx === mn ? '' : `<div class="pd-ins kembang"><i class="fa-solid fa-seedling"></i><div><small>Area pengembangan</small><b>${peEsc(nm(low))}</b></div></div>`}
+        ${saran ? `<details class="pd-saran"><summary><i class="fa-regular fa-lightbulb"></i> Saran pengembangan</summary><p>${peEsc(saran)}</p></details>` : ''}
+        ${id === 'T04' ? '<p class="pd-cat">Ketidakstabilan Emosi yang tinggi berarti lebih mudah cemas, bukan nilai yang lebih baik.</p>' : ''}
+      </div>`;
+      wadah.insertAdjacentHTML('beforeend', html);
+      charts.push(peBuatChart(document.getElementById(prefix), id, rows, meta.warna, pemb));
+    }
+
+    // Header profil: cincin progres + lima hasil dominan
+    function peHeroHTML(judul, sub, m) {
+      const ids = Object.keys(PE_META), n = ids.filter(id => peAda(m, id)).length;
+      const chips = ids.map(id => { const t = PE_META[id], ada = peAda(m, id); return `<div class="pd-profil${ada ? '' : ' kosong'}" style="--w:${t.warna}"><i class="fa-solid ${t.ikon}"></i><div><small>${t.pendek}</small><b>${ada ? peEsc(peIstilah(m[t.dom])) : 'Belum dikerjakan'}</b></div></div>`; }).join('');
+      return `<div class="pd-hero"><div class="pd-ring" style="--p:${n * 20}"><span>${n}<small>/5 tes</small></span></div><div class="pd-hero-t"><h2>${peEsc(judul)}</h2><p>${peEsc(sub)}</p></div><div class="pd-profils">${chips}</div></div>`;
+    }
+
+    // DASHBOARD SISWA
+    let siswaCharts = [];
+    function renderDashboardKeren() {
+      siswaCharts.forEach(c => c.destroy()); siswaCharts = [];
+      const m = peGabung(cacheHasil.filter(r => r[0] == sessionData.nisn_nip));
+      document.getElementById('siswa-hero').innerHTML = peHeroHTML('Halo, ' + sessionData.nama + '!', `Kelas ${sessionData.kelas} · profil dari tes yang sudah kamu selesaikan`, m);
+      const w = document.getElementById('chart-wrapper'); w.innerHTML = '';
+      const ids = Object.keys(PE_META).filter(id => peAda(m, id));
+      if (!ids.length) { w.innerHTML = '<div class="pd-kosong"><i class="fa-solid fa-hourglass-start"></i><p>Selesaikan minimal 1 tes untuk memunculkan grafik.</p></div>'; return; }
+      ids.forEach(id => peKartu(w, 's' + id, id, m, null, siswaCharts));
     }
 
     // ==========================================
@@ -1065,6 +1109,7 @@
 
         const printContainer = document.getElementById("print-container"); printContainer.innerHTML = "";
 
+        let tercetak = 0;
         dataSip.forEach(row => {
           let nisn = row[0];
           
@@ -1125,7 +1170,7 @@
 
           // Pembangunan kotak hasil dengan nama tes bersih
           if((printType === 'all' || printType === 'T01') && row[13]) {
-            kontenTesHTML += buildTesBox('T01', getNamaTes('T01'), ['Realistis','Investigatif','Artistik','Sosial','Wirausaha','Konvensional'], [row[7],row[8],row[9],row[10],row[11],row[12]], row[13], printType === 'all' ? getDurasiPerTes('T01') : null, printType === 'all' ? getTanggalPerTes('T01') : null);
+            kontenTesHTML += buildTesBox('T01', getNamaTes('T01'), ['Realistik','Investigatif','Artistik','Sosial','Enterprising','Konvensional'], [row[7],row[8],row[9],row[10],row[11],row[12]], row[13], printType === 'all' ? getDurasiPerTes('T01') : null, printType === 'all' ? getTanggalPerTes('T01') : null);
           }
           if((printType === 'all' || printType === 'T02') && row[23]) {
             kontenTesHTML += buildTesBox('T02', getNamaTes('T02'), ['Linguistik','Logika-Matematika','Spasial','Kinestetik-Jasmani','Musikal','Interpersonal','Intrapersonal','Naturalis','Eksistensial'], [row[14],row[15],row[16],row[17],row[18],row[19],row[20],row[21],row[22]], row[23], printType === 'all' ? getDurasiPerTes('T02') : null, printType === 'all' ? getTanggalPerTes('T02') : null);
@@ -1140,7 +1185,8 @@
             kontenTesHTML += buildTesBox('T05', getNamaTes('T05'), ['Manajemen Waktu','Motivasi & Presensi','Konsentrasi & Strategi','Regulasi Diri (Penggunaan Gawai)','Kecemasan & Integritas'], [row[34],row[35],row[36],row[37],row[38]], row[40], printType === 'all' ? getDurasiPerTes('T05') : null, printType === 'all' ? getTanggalPerTes('T05') : null, row[39]);
           }
 
-          if(kontenTesHTML === "") kontenTesHTML = "<p style='text-align:center; padding:20px; font-style:italic;'>Belum ada data tes terselesaikan.</p>";
+          if(kontenTesHTML === "") return; // belum ada tes terselesaikan: lewati, tidak dicetak (hemat kertas)
+          tercetak++;
 
          // Menentukan judul rapor secara dinamis tanpa kode Txx
           const namaTesMap = { 
@@ -1238,6 +1284,7 @@
           `);
         });
 
+        if (tercetak === 0) { printContainer.innerHTML = ""; return proAlert.fire('Belum Ada Data', 'Belum ada data tes terselesaikan, jadi tidak ada lembar yang dicetak.', 'info'); }
         proAlert.close(); setTimeout(() => { window.print(); }, 800);
       } catch (error) { 
         console.error(error);
@@ -1262,32 +1309,15 @@
 	// TAMBAHAN: FITUR PENCARIAN NAMA SISWA
 	// ==========================================
 
-	function siapkanDataSiswa() {
+	async function siapkanDataSiswa() {
 	  const datalist = document.getElementById('list-siswa');
-	  
-	  // Jika daftar sudah terisi, abaikan agar tidak loading berulang
-	  if (datalist.options.length > 0) return; 
-	  
-	  // Mengambil data dari cacheHasil
-	  // (Asumsi standar: index 0 = NISN, index 1 = Nama, index 2 = Kelas)
-	  if (typeof cacheHasil !== 'undefined' && cacheHasil.length > 0) {
-		const siswaUnik = new Set();
-		
-		cacheHasil.forEach(row => {
-		  const nisn = row[0]; 
-		  const nama = row[1];
-		  const kelas = row[2] || '-'; // Jika kelas kosong, beri tanda strip
-		  
-		  // Jika NISN ada dan belum masuk ke dalam list
-		  if (nisn && nama && !siswaUnik.has(nisn)) {
-			siswaUnik.add(nisn);
-			const option = document.createElement('option');
-			// Format yang akan muncul: "123456789 - Budi Santoso - IX A"
-			option.value = `${nisn} - ${nama} - ${kelas}`;
-			datalist.appendChild(option);
-		  }
-		});
-	  }
+	  if (datalist.options.length > 0) return;
+	  await peMuatRoster();
+	  if (datalist.options.length > 0) return;
+	  const unik = new Map();
+	  (window.cacheMasterSiswa || []).forEach(s => { if (s[3] && s[2]) unik.set(String(s[3]), `${s[3]} - ${s[2]} - ${s[5] || '-'}`); });
+	  cacheHasil.forEach(r => { if (r[0] && r[1] && !unik.has(String(r[0]))) unik.set(String(r[0]), `${r[0]} - ${r[1]} - ${r[3] || '-'}`); });
+	  unik.forEach(v => { const o = document.createElement('option'); o.value = v; datalist.appendChild(o); });
 	}
 
 	function prosesCetakIndividu() {
@@ -1342,7 +1372,7 @@
       proAlert.fire({ title: 'Menyinkronkan...', text:'Menarik data real-time dari server.', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       try {
         const [h, m, mt] = await Promise.all([fetchData('Rekap_Hasil_Akhir'), fetchData('Jawaban_Mentah'), fetchData('Master_Tes')]);
-        cacheHasil = h; cacheMentah = m; window.cacheMasterTes = mt;
+        cacheHasil = h; cacheMentah = m; window.cacheMasterTes = mt; window.cacheMasterSiswa = null;
         if(document.getElementById('guru-dash').style.display === 'block') updateDashDropdownSiswa();
         if(document.getElementById('guru-data').style.display === 'block') filterDataTabel();
         proAlert.fire({ title: 'Sinkronisasi Sukses!', icon: 'success', timer: 1500, showConfirmButton: false });
@@ -1487,111 +1517,82 @@
       }
     }
 
-    // --- FITUR 3: DASHBOARD PRO (CHART KELAS & INDIVIDU) ---
-    function updateDashDropdownSiswa() {
-      const kls = document.getElementById("dash-select-kelas").value;
-      const selectSiswa = document.getElementById("dash-select-siswa");
-      selectSiswa.innerHTML = `<option value="ALL">🌟 Tampilkan Rata-Rata Kelas</option>`;
-      
-      const rawData = cacheHasil.filter(r => r[3] == kls);
-      let unikSiswa = new Set(); // Mencegah nama ganda
-      
-      rawData.forEach(row => {
-        let nisn = row[0];
-        if(!unikSiswa.has(nisn)) {
-          unikSiswa.add(nisn);
-          selectSiswa.insertAdjacentHTML('beforeend', `<option value="${nisn}">${nisn} - ${row[1]}</option>`);
-        }
+    // --- FITUR 3: DASHBOARD PRO GURU (RINGKASAN KELAS & INDIVIDU) ---
+    async function peMuatRoster() {
+      if (window.cacheMasterSiswa) return;
+      try { window.cacheMasterSiswa = await fetchData('Master_Siswa'); } catch (e) { window.cacheMasterSiswa = []; }
+    }
+
+    // Roster kelas (Master_Siswa) + siapa pun yang sudah punya hasil; tiap siswa membawa gabungan hasilnya
+    function peDaftarKelas(kls) {
+      const peta = new Map();
+      (window.cacheMasterSiswa || []).filter(s => s[5] == kls).forEach(s => peta.set(String(s[3]), { nisn: String(s[3]), nama: s[2], rows: [] }));
+      cacheHasil.filter(r => r[3] == kls).forEach(r => {
+        const k = String(r[0]); if (!peta.has(k)) peta.set(k, { nisn: k, nama: r[1], rows: [] });
+        peta.get(k).rows.push(r);
       });
+      return [...peta.values()].map(s => { s.m = peGabung(s.rows); s.n = Object.keys(PE_META).filter(id => peAda(s.m, id)).length; return s; })
+        .sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+    }
+
+    // Baris rata-rata kelas (angka rata-rata per dimensi, dominan = yang terbanyak)
+    function peRataKelas(daftar) {
+      const avg = new Array(41).fill('');
+      Object.keys(PE_META).forEach(id => {
+        const t = PE_META[id], sel = daftar.filter(s => peAda(s.m, id)); if (!sel.length) return;
+        for (let i = t.a; i < t.a + t.n; i++) avg[i] = +(sel.reduce((a, s) => a + Number(s.m[i]), 0) / sel.length).toFixed(1);
+        if (id === 'T05') avg[39] = +(sel.reduce((a, s) => a + Number(s.m[39] || 0), 0) / sel.length).toFixed(1);
+        avg[t.dom] = peModus(sel.map(s => s.m[t.dom]));
+      });
+      return avg;
+    }
+
+    async function updateDashDropdownSiswa() {
+      const kls = document.getElementById('dash-select-kelas').value;
+      const sel = document.getElementById('dash-select-siswa');
+      sel.innerHTML = `<option value="ALL">🌟 Ringkasan & Rata-Rata Kelas</option>`;
+      await peMuatRoster();
+      peDaftarKelas(kls).forEach(s => sel.insertAdjacentHTML('beforeend', `<option value="${peEsc(s.nisn)}">${peEsc(s.nama)} (${s.n}/5 tes)</option>`));
       renderDashChartGuru();
     }
 
-    function renderDashChartGuru() {
-      const container = document.getElementById("guru-chart-wrapper");
-      const kls = document.getElementById("dash-select-kelas").value;
-      const nisn = document.getElementById("dash-select-siswa").value;
-      
-      // Hancurkan chart lama agar tidak tumpang tindih
-      guruChartsList.forEach(c => c.destroy());
-      guruChartsList = [];
-      container.innerHTML = "";
+    function peLompatSiswa(nisn) { document.getElementById('dash-select-siswa').value = nisn; renderDashChartGuru(); }
 
-      let sourceData = [];
-      let isAveraging = false;
+    async function renderDashChartGuru() {
+      const wadah = document.getElementById('guru-chart-wrapper'), ring = document.getElementById('guru-ringkasan');
+      guruChartsList.forEach(c => c.destroy()); guruChartsList = []; wadah.innerHTML = ''; ring.innerHTML = '';
+      await peMuatRoster();
+      const kls = document.getElementById('dash-select-kelas').value, nisn = document.getElementById('dash-select-siswa').value;
+      const daftar = peDaftarKelas(kls), ids = Object.keys(PE_META);
+      if (!daftar.length) { wadah.innerHTML = '<div class="pd-kosong"><i class="fa-solid fa-folder-open"></i><p>Belum ada data siswa di kelas ini.</p></div>'; return; }
+      const avg = peRataKelas(daftar);
 
-      if (nisn === "ALL") {
-        const dataKelas = cacheHasil.filter(r => r[3] == kls);
-        if(dataKelas.length === 0) { container.innerHTML = "<p>Data kelas kosong.</p>"; return; }
-        
-        // Logika Hitung Rata-rata Cerdas
-        sourceData = new Array(41).fill(0);
-        let countTes = new Array(41).fill(0);
-        
-        dataKelas.forEach(row => {
-          for(let i=7; i<=39; i++) {
-            if(row[i] !== "" && !isNaN(row[i])) { sourceData[i] += parseFloat(row[i]); countTes[i]++; }
-          }
-        });
-        
-        for(let i=7; i<=39; i++) {
-          sourceData[i] = countTes[i] > 0 ? (sourceData[i] / countTes[i]).toFixed(1) : "";
-        }
-        isAveraging = true;
-      } else {
-        // LOGIKA MERGE INDIVIDU: Gabungkan semua tes siswa ini ke dalam 1 array
-        const dataSiswa = cacheHasil.filter(r => r[0] == nisn);
-        if(dataSiswa.length === 0) return;
-        
-        sourceData = [...dataSiswa[0]];
-        dataSiswa.forEach(row => {
-          for(let i=7; i<=40; i++) { 
-            if(row[i] !== "") sourceData[i] = row[i]; 
-          }
-        });
+      if (nisn !== 'ALL') {
+        const s = daftar.find(x => x.nisn === nisn); if (!s) return;
+        ring.innerHTML = peHeroHTML(s.nama, `Kelas ${kls} · NISN ${s.nisn} · garis putus-putus oranye = rata-rata kelas`, s.m);
+        const ada = ids.filter(id => peAda(s.m, id));
+        if (!ada.length) { wadah.innerHTML = '<div class="pd-kosong"><i class="fa-solid fa-hourglass-start"></i><p>Siswa ini belum menyelesaikan tes apa pun.</p></div>'; return; }
+        ada.forEach(id => peKartu(wadah, 'g' + id, id, s.m, peAda(avg, id) ? peTingkatDim(id, peSkor(avg, id)) : null, guruChartsList));
+        return;
       }
 
-      // Konfigurasi Chart Dinamis
-      const chartsConfig = [];
-      if (sourceData[7] !== "") chartsConfig.push({ id: 'gChartT01', title: 'T01: RIASEC', type: 'radar', labels: ['Realistis', 'Investigatif', 'Artistik', 'Sosial', 'Wirausaha', 'Konvensional'], data: [sourceData[7], sourceData[8], sourceData[9], sourceData[10], sourceData[11], sourceData[12]] });
-      if (sourceData[14] !== "") chartsConfig.push({ id: 'gChartT02', title: 'T02: Kecerdasan Majemuk', type: 'radar', labels: ['Linguistik', 'Logika-Matematika', 'Spasial', 'Kinestetik-Jasmani', 'Musikal', 'Interpersonal', 'Intrapersonal', 'Naturalis', 'Eksistensial'], data: [sourceData[14], sourceData[15], sourceData[16], sourceData[17], sourceData[18], sourceData[19], sourceData[20], sourceData[21], sourceData[22]] });
-      if (sourceData[24] !== "") chartsConfig.push({ id: 'gChartT03', title: 'T03: Gaya Belajar', type: 'bar', labels: ['Visual', 'Auditori', 'Kinestetik'], data: [sourceData[24], sourceData[25], sourceData[26]] });
-      if (sourceData[28] !== "") chartsConfig.push({ id: 'gChartT04', title: 'T04: Kepribadian', type: 'radar', labels: ['Keterbukaan', 'Kehati-hatian', 'Ekstraversi', 'Mudah Bersepakat', 'Ketidakstabilan Emosi'], data: [sourceData[28], sourceData[29], sourceData[30], sourceData[31], sourceData[32]] });
-      if (sourceData[34] !== "") chartsConfig.push({ id: 'gChartT05', title: 'T05: Kebiasaan', type: 'bar', labels: ['Manajemen Waktu', 'Motivasi & Presensi', 'Konsentrasi & Strategi', 'Regulasi Diri (Penggunaan Gawai)', 'Kecemasan & Integritas'], data: [sourceData[34], sourceData[35], sourceData[36], sourceData[37], sourceData[38]] });
-
-      if (chartsConfig.length === 0) { container.innerHTML = "<p>Siswa ini belum menyelesaikan tes apapun.</p>"; return; }
-
-      chartsConfig.forEach(config => {
-        const wrapper = document.createElement("div");
-        wrapper.style.width = "100%"; wrapper.style.maxWidth = "350px"; wrapper.style.background = "#ffffff"; wrapper.style.padding = "20px"; wrapper.style.borderRadius = "15px"; wrapper.style.border = "1px solid #e2e8f0"; wrapper.style.boxShadow = "0 8px 20px rgba(0,0,0,0.06)";
-        
-        let subTitle = isAveraging ? `<span style="font-size:0.8rem; color:#ef4444; background:#fee2e2; padding:2px 8px; border-radius:10px;">📊 Rata-rata Kelas</span>` : `<span style="font-size:0.8rem; color:#10b981; background:#d1fae5; padding:2px 8px; border-radius:10px;">👤 Profil Individu</span>`;
-        
-        // --- TAMBAHAN LOGIKA INSIGHT ---
-        const dataNum = config.data.map(Number);
-        const maxV = Math.max(...dataNum), minV = Math.min(...dataNum);
-        const maxL = config.labels.filter((_, i) => dataNum[i] == maxV).join(', ');
-        const minL = config.labels.filter((_, i) => dataNum[i] == minV).join(', ');
-        const insightHTML = `
-          <div style="margin-top:15px; font-size:0.75rem; border-top:1px solid #eee; padding-top:10px;">
-            <div style="color:#059669;"><b>Dominan:</b> ${maxL} (${maxV})</div>
-            <div style="color:#d97706; margin-top:3px;"><b>Terendah:</b> ${minL} (${minV})</div>
-          </div>`;
-        // --- AKHIR TAMBAHAN ---
-
-        wrapper.innerHTML = `<div style="text-align:center; font-weight:bold; color:var(--primary); margin-bottom:10px;">${config.title}<br>${subTitle}</div><canvas id="${config.id}"></canvas>${insightHTML}`;
-        container.appendChild(wrapper);
-
-        const ctx = document.getElementById(config.id).getContext('2d');
-        const bgColor = isAveraging ? 'rgba(16, 185, 129, 0.2)' : 'rgba(30, 58, 138, 0.15)';
-        const borderColor = isAveraging ? '#10b981' : '#1E3A8A';
-
-        const newChart = new Chart(ctx, {
-          type: config.type,
-          data: { labels: config.labels, datasets: [{ label: 'Skor', data: config.data, backgroundColor: bgColor, borderColor: borderColor, borderWidth: 2, pointBackgroundColor: '#F59E0B', pointRadius: 4 }] },
-          options: { responsive: true, plugins: { legend: { display: false } }, scales: config.type === 'radar' ? { r: { ticks: { display: false } } } : { y: { beginAtZero: true } } }
-        });
-        guruChartsList.push(newChart);
-      });
+      const tot = daftar.length, p5 = daftar.filter(s => s.n === 5).length, nol = daftar.filter(s => s.n === 0).length, sebagian = tot - p5 - nol;
+      const kpi = [['fa-users', '#1E3A8A', tot, 'Total siswa'], ['fa-circle-check', '#059669', p5, 'Selesai 5 tes'], ['fa-spinner', '#d97706', sebagian, 'Baru sebagian'], ['fa-circle-xmark', '#dc2626', nol, 'Belum mulai']]
+        .map(k => `<div class="pd-kpi" style="--w:${k[1]}"><i class="fa-solid ${k[0]}"></i><b>${k[2]}</b><small>${k[3]}</small></div>`).join('');
+      const prog = ids.map(id => { const t = PE_META[id], c = daftar.filter(s => peAda(s.m, id)).length; return `<div class="pd-prog" style="--w:${t.warna}"><span><i class="fa-solid ${t.ikon}"></i> ${t.pendek}</span><div class="pd-track"><i style="width:${Math.round(c * 100 / tot)}%"></i></div><b>${c}/${tot}</b></div>`; }).join('');
+      const sebar = ids.map(id => {
+        const t = PE_META[id], c = {}; daftar.filter(s => peAda(s.m, id)).forEach(s => { const k = peIstilah(s.m[t.dom]); c[k] = (c[k] || 0) + 1; });
+        const e = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3); if (!e.length) return '';
+        return `<div class="pd-sebar" style="--w:${t.warna}"><small>${t.pendek}</small>${e.map(x => `<span>${peEsc(x[0])} <b>${x[1]}</b></span>`).join('')}</div>`;
+      }).join('');
+      const belum = daftar.filter(s => s.n < 5).map(s => `<div class="pd-belum" onclick="peLompatSiswa('${peEsc(s.nisn)}')"><span>${peEsc(s.nama)}</span><span>${ids.filter(id => !peAda(s.m, id)).map(id => `<em>${id}</em>`).join('')}</span></div>`).join('');
+      ring.innerHTML = `<div class="pd-kpis">${kpi}</div>
+        <div class="pd-dua"><div class="pd-panel"><h4><i class="fa-solid fa-bars-progress"></i> Progres per tes</h4>${prog}</div><div class="pd-panel"><h4><i class="fa-solid fa-chart-simple"></i> Hasil dominan terbanyak di kelas</h4>${sebar || '<p class="pd-cat">Belum ada hasil.</p>'}</div></div>
+        ${belum ? `<details class="pd-panel pd-det"><summary><i class="fa-solid fa-user-clock"></i> Belum menyelesaikan 5 tes (${tot - p5} siswa) - klik nama untuk melihat profilnya</summary>${belum}</details>` : ''}
+        <h4 class="pd-sub"><i class="fa-solid fa-people-group"></i> Profil rata-rata Kelas ${peEsc(kls)}</h4>`;
+      const ada = ids.filter(id => peAda(avg, id));
+      if (!ada.length) { wadah.innerHTML = '<div class="pd-kosong"><i class="fa-solid fa-hourglass-start"></i><p>Belum ada siswa yang menyelesaikan tes.</p></div>'; return; }
+      ada.forEach(id => peKartu(wadah, 'g' + id, id, avg, null, guruChartsList, 'Dominan di kelas'));
     }
 
     // --- FITUR 4: RENDER INFO GURU (DIPERBAIKI) ---

@@ -129,7 +129,16 @@
 
       if (pilih('persona')) {
         judul('HASIL PERSONA EDU');
-        const h = d.persona.filter(x => (!x.tahun_ajaran || cocok(x.tahun_ajaran)) && (!x.semester || semester(x.semester)));
+        const saring = d.persona.filter(x => (!x.tahun_ajaran || cocok(x.tahun_ajaran)) && (!x.semester || semester(x.semester)));
+        // Satu baris database = satu tes (kolom tes lain kosong). Gabungkan per Tahun Ajaran + Semester jadi 1 baris.
+        const gabung = new Map();
+        for (const x of saring) {
+          const kunci = (x.tahun_ajaran || '') + '|' + (x.semester || '');
+          const g = gabung.get(kunci) || { tahun_ajaran: x.tahun_ajaran, semester: x.semester };
+          for (const k of ['dominan_riasec', 'dominan_bakat', 'dominan_gayabelajar', 'dominan_kepribadian', 'kategori_kebiasaan']) if (x[k]) g[k] = x[k];
+          gabung.set(kunci, g);
+        }
+        const h = [...gabung.values()];
         tabel(['Tahun / Semester', 'Minat (RIASEC)', 'Bakat', 'Gaya Belajar', 'Kepribadian', 'Kebiasaan'], h.map(x => [[x.tahun_ajaran, x.semester].filter(Boolean).join(' '), x.dominan_riasec || '-', x.dominan_bakat || '-', x.dominan_gayabelajar || '-', x.dominan_kepribadian || '-', x.kategori_kebiasaan || '-']));
       }
 
