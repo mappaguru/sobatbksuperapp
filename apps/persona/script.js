@@ -689,13 +689,24 @@
       T02: ['Linguistik', 'Logika-Matematika', 'Spasial', 'Kinestetik-Jasmani', 'Musikal', 'Interpersonal', 'Intrapersonal', 'Naturalis', 'Eksistensial'],
       T03: ['Visual', 'Auditori', 'Kinestetik'],
       T04: ['Keterbukaan', 'Kehati-hatian', 'Ekstraversi', 'Mudah Bersepakat', 'Ketidakstabilan Emosi'],
-      T05: ['Manajemen Waktu', 'Motivasi & Presensi', 'Konsentrasi & Strategi', 'Regulasi Diri (Gawai)', 'Kecemasan & Integritas']
+      T05: ['Manajemen Waktu', 'Motivasi & Presensi', 'Konsentrasi & Strategi', 'Regulasi Diri (Penggunaan Gawai)', 'Kecemasan & Integritas']
     };
     const peIstilah = s => String(s == null ? '' : s).replace(/Realistis|Realistic/g, 'Realistik').replace(/Wirausaha/g, 'Enterprising');
     const peAda = (m, id) => m[PE_META[id].dom] !== '' && m[PE_META[id].dom] != null;
     const peSkor = (m, id) => m.slice(PE_META[id].a, PE_META[id].a + PE_META[id].n).map(Number);
     const peGabung = rows => { const m = new Array(41).fill(''); rows.forEach(r => { for (let i = 0; i <= 40; i++) if (r[i] !== '' && r[i] != null && (i >= 7 || m[i] === '')) m[i] = r[i]; }); return m; };
     const peModus = arr => { const c = {}; arr.forEach(x => { if (x !== '' && x != null) c[x] = (c[x] || 0) + 1; }); const e = Object.entries(c).sort((a, b) => b[1] - a[1]); return e.length ? e[0][0] : ''; };
+    // Hasil dominan dihitung dari skor: kalau ada skor seri di puncak, semua yang seri ikut tampil.
+    // Dominan yang tersimpan di database selalu di urutan pertama; T05 berupa kategori (bukan dimensi).
+    function peDominanList(id, m) {
+      const dom = m[PE_META[id].dom];
+      if (dom === '' || dom == null) return [];
+      if (id === 'T05') return [dom];
+      const sk = peSkor(m, id), mx = Math.max(...sk), out = [dom];
+      PE_KUNCI[id].forEach((k, i) => { if (sk[i] === mx && !out.includes(k)) out.push(k); });
+      return out;
+    }
+    const peDominanTeks = (id, m) => peDominanList(id, m).map(peIstilah).join(' / ');
 
     // Baris dimensi: skor, rentang, tingkat (Rendah/Sedang/Tinggi) dan posisi 0-100 pada skala tes
     function peTingkatDim(id, skor) {
@@ -722,9 +733,23 @@
       return baris;
     }
 
-    function peBuatChart(cv, id, rows, warna, pemb) {
+    function peBuatChart(cv, id, rows, warna, pemb, rata) {
       const fnt = { family: 'Poppins', size: 11 };
-      if (id === 'T03') return new Chart(cv, { type: 'doughnut', data: { labels: rows.map(r => r.label), datasets: [{ data: rows.map(r => r.skor), backgroundColor: [warna, warna + '99', warna + '44'], borderWidth: 3, borderColor: '#fff' }] }, options: { cutout: '60%', plugins: { legend: { position: 'bottom', labels: { font: fnt, boxWidth: 12 } } } } });
+      if (id === 'T03') { // Gaya Belajar: batang (gaya dominan berwarna penuh, lainnya lebih pudar)
+        const mx = Math.max(...rows.map(r => r.skor));
+        // Plugin kecil: gambar angka jumlah tepat di atas tiap batang
+        const angkaDiAtas = { id: 'angkaDiAtas', afterDatasetsDraw(chart) {
+          const c = chart.ctx, meta = chart.getDatasetMeta(0), data = chart.data.datasets[0].data;
+          c.save(); c.textAlign = 'center'; c.textBaseline = 'bottom';
+          meta.data.forEach((bar, i) => {
+            c.font = (data[i] === mx ? '700 ' : '600 ') + '13px Poppins';
+            c.fillStyle = data[i] === mx ? warna : '#475569';
+            c.fillText(new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 }).format(data[i]) + (rata ? '' : ' soal'), bar.x, bar.y - 4);
+          });
+          c.restore();
+        } };
+        return new Chart(cv, { type: 'bar', plugins: [angkaDiAtas], data: { labels: rows.map(r => r.label), datasets: [{ label: 'Jumlah', data: rows.map(r => r.skor), backgroundColor: rows.map(r => r.skor === mx ? warna : warna + '66'), borderRadius: 8, maxBarThickness: 60 }] }, options: { layout: { padding: { top: 22 } }, scales: { y: { beginAtZero: true, ticks: { precision: 0, font: fnt }, grid: { color: '#e2e8f0' }, title: { display: true, text: rata ? 'Rata-rata jumlah soal per siswa' : 'Jumlah soal', font: fnt } }, x: { ticks: { font: fnt }, grid: { display: false } } }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => rata ? ` rata-rata ${c.parsed.y} soal per siswa` : ` ${c.parsed.y} soal` } } } } });
+      }
       const ds = [{ label: 'Skor', data: rows.map(r => r.pct), backgroundColor: warna + '33', borderColor: warna, borderWidth: 2.5, pointBackgroundColor: '#fff', pointBorderColor: warna, pointRadius: 4, fill: true }];
       if (pemb) ds.push({ label: 'Rata-rata kelas', data: pemb.map(r => r.pct), backgroundColor: 'rgba(245,158,11,.12)', borderColor: '#F59E0B', borderDash: [5, 4], borderWidth: 2, pointRadius: 2, fill: true });
       return new Chart(cv, { type: 'radar', data: { labels: rows.map(r => peBungkus(r.label)), datasets: ds }, options: { layout: { padding: { top: 8, bottom: 8, left: 14, right: 14 } }, scales: { r: { min: 0, max: 100, ticks: { display: false, stepSize: 100 / 3 }, pointLabels: { font: { family: 'Poppins', size: 10.5 } }, grid: { color: '#e2e8f0' }, angleLines: { color: '#e2e8f0' } } }, plugins: { legend: { display: !!pemb, position: 'bottom', labels: { font: fnt, boxWidth: 12 } }, tooltip: { callbacks: { title: it => rows[it[0].dataIndex].label, label: c => { const o = (c.datasetIndex ? pemb : rows)[c.dataIndex]; return ` ${c.dataset.label}: ${o.skor}/${o.hi}`; } } } } } });
@@ -741,11 +766,14 @@
       const inter = cacheInterpretasi.find(r => r[0] == id && (r[1] == key || r[1] == m[meta.dom]));
       const saran = inter && inter[3] ? inter[3] : '';
       const bars = rows.map((o, i) => `<div class="pd-bar${top.includes(i) ? ' top' : ''}"><div class="pd-bar-l">${peEsc(o.label)}</div><div class="pd-track"><i style="width:${o.pct}%"></i></div><div class="pd-bar-v">${o.persenSaja ? o.pct + '%' : o.skor + '<small>/' + o.hi + '</small>'}</div>${o.tingkat ? `<span class="pd-chip ${o.tingkat.toLowerCase()}">${o.tingkat}</span>` : ''}</div>`).join('');
+      const catBar = id === 'T03'
+        ? `<p class="pd-cat"><b>Cara membaca:</b> angka di atas batang = ${labelDom ? 'rata-rata jumlah soal per siswa (bisa berupa desimal, karena dirata-ratakan dari seluruh siswa di kelas)' : 'jumlah soal yang dipilih'} untuk tiap gaya belajar. Tes ini punya ${Math.round(rows[0].hi)} soal, dan tiap soal menawarkan ketiga gaya sebagai pilihan, jadi total ketiga batang selalu ${Math.round(rows[0].hi)}. Persentase di samping = bagian gaya tersebut dari total soal. Gaya dengan jumlah tertinggi adalah gaya belajar dominan.</p>`
+        : `<p class="pd-cat"><b>Cara membaca:</b> angka seperti ${rows[0].skor}<small>/${rows[0].hi}</small> = skor pada dimensi itu dari skor maksimum yang mungkin. Rendah / Sedang / Tinggi = posisi skor pada sepertiga bawah / tengah / atas rentang skor tes, bukan perbandingan dengan siswa lain.</p>`;
       const html = `<div class="pd-card" style="--w:${meta.warna}">
         <div class="pd-card-h"><span class="pd-ico"><i class="fa-solid ${meta.ikon}"></i></span><div><small>${id}</small><b>${meta.nama}</b></div></div>
-        <div class="pd-dom">${labelDom || 'Hasil dominan'}<b>${peEsc(peIstilah(m[meta.dom]))}</b></div>
+        <div class="pd-dom">${labelDom || (peDominanList(id, m).length > 1 ? 'Hasil dominan (skor seri)' : 'Hasil dominan')}<b>${peEsc(labelDom ? peIstilah(m[meta.dom]) : peDominanTeks(id, m))}</b></div>
         <div class="pd-cv"><canvas id="${prefix}"></canvas></div>
-        <div class="pd-bars">${bars}</div>
+        <div class="pd-bars">${bars}${catBar}</div>
         ${id === 'T05' ? `<div class="pd-tot">Total skor <b>${m[39]}</b></div>` : ''}
         <div class="pd-ins kuat"><i class="fa-solid fa-star"></i><div><small>Kekuatan</small><b>${peEsc(nm(top))}</b></div></div>
         ${mx === mn ? '' : `<div class="pd-ins kembang"><i class="fa-solid fa-seedling"></i><div><small>Area pengembangan</small><b>${peEsc(nm(low))}</b></div></div>`}
@@ -753,13 +781,13 @@
         ${id === 'T04' ? '<p class="pd-cat">Ketidakstabilan Emosi yang tinggi berarti lebih mudah cemas, bukan nilai yang lebih baik.</p>' : ''}
       </div>`;
       wadah.insertAdjacentHTML('beforeend', html);
-      charts.push(peBuatChart(document.getElementById(prefix), id, rows, meta.warna, pemb));
+      charts.push(peBuatChart(document.getElementById(prefix), id, rows, meta.warna, pemb, !!labelDom));
     }
 
     // Header profil: cincin progres + lima hasil dominan
     function peHeroHTML(judul, sub, m) {
       const ids = Object.keys(PE_META), n = ids.filter(id => peAda(m, id)).length;
-      const chips = ids.map(id => { const t = PE_META[id], ada = peAda(m, id); return `<div class="pd-profil${ada ? '' : ' kosong'}" style="--w:${t.warna}"><i class="fa-solid ${t.ikon}"></i><div><small>${t.pendek}</small><b>${ada ? peEsc(peIstilah(m[t.dom])) : 'Belum dikerjakan'}</b></div></div>`; }).join('');
+      const chips = ids.map(id => { const t = PE_META[id], ada = peAda(m, id); return `<div class="pd-profil${ada ? '' : ' kosong'}" style="--w:${t.warna}"><i class="fa-solid ${t.ikon}"></i><div><small>${t.pendek}</small><b>${ada ? peEsc(peDominanTeks(id, m)) : 'Belum dikerjakan'}</b></div></div>`; }).join('');
       return `<div class="pd-hero"><div class="pd-ring" style="--p:${n * 20}"><span>${n}<small>/5 tes</small></span></div><div class="pd-hero-t"><h2>${peEsc(judul)}</h2><p>${peEsc(sub)}</p></div><div class="pd-profils">${chips}</div></div>`;
     }
 
@@ -1431,11 +1459,11 @@
 
       paginatedData.forEach((row, index) => {
         // Trik visual: Buat badge hijau jika sudah isi, abu-abu strip jika kosong
-        const t01 = row[13] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${row[13]}</span>` : `<span style="color:#ccc;">-</span>`;
-        const t02 = row[23] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${row[23]}</span>` : `<span style="color:#ccc;">-</span>`;
-        const t03 = row[27] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${row[27]}</span>` : `<span style="color:#ccc;">-</span>`;
-        const t04 = row[33] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${row[33]}</span>` : `<span style="color:#ccc;">-</span>`;
-        const t05 = row[40] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${row[40]}</span>` : `<span style="color:#ccc;">-</span>`;
+        const t01 = row[13] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${peDominanTeks('T01', row)}</span>` : `<span style="color:#ccc;">-</span>`;
+        const t02 = row[23] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${peDominanTeks('T02', row)}</span>` : `<span style="color:#ccc;">-</span>`;
+        const t03 = row[27] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${peDominanTeks('T03', row)}</span>` : `<span style="color:#ccc;">-</span>`;
+        const t04 = row[33] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${peDominanTeks('T04', row)}</span>` : `<span style="color:#ccc;">-</span>`;
+        const t05 = row[40] ? `<span style="background:#dcfce7; color:#166534; padding:4px 8px; border-radius:12px; font-size:0.75rem; font-weight:bold;">${peDominanTeks('T05', row)}</span>` : `<span style="color:#ccc;">-</span>`;
 
         tbody.insertAdjacentHTML('beforeend', `
           <tr style="border-bottom: 1px solid #e2e8f0; transition: 0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
@@ -1581,7 +1609,7 @@
         .map(k => `<div class="pd-kpi" style="--w:${k[1]}"><i class="fa-solid ${k[0]}"></i><b>${k[2]}</b><small>${k[3]}</small></div>`).join('');
       const prog = ids.map(id => { const t = PE_META[id], c = daftar.filter(s => peAda(s.m, id)).length; return `<div class="pd-prog" style="--w:${t.warna}"><span><i class="fa-solid ${t.ikon}"></i> ${t.pendek}</span><div class="pd-track"><i style="width:${Math.round(c * 100 / tot)}%"></i></div><b>${c}/${tot}</b></div>`; }).join('');
       const sebar = ids.map(id => {
-        const t = PE_META[id], c = {}; daftar.filter(s => peAda(s.m, id)).forEach(s => { const k = peIstilah(s.m[t.dom]); c[k] = (c[k] || 0) + 1; });
+        const t = PE_META[id], c = {}; daftar.filter(s => peAda(s.m, id)).forEach(s => peDominanList(id, s.m).map(peIstilah).forEach(k => { c[k] = (c[k] || 0) + 1; }));
         const e = Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 3); if (!e.length) return '';
         return `<div class="pd-sebar" style="--w:${t.warna}"><small>${t.pendek}</small>${e.map(x => `<span>${peEsc(x[0])} <b>${x[1]}</b></span>`).join('')}</div>`;
       }).join('');
@@ -1795,21 +1823,21 @@
           let tdData = '';
           if (tesType === 'all') {
             tdData = `
-              <td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[13])}</td>
-              <td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[23])}</td>
-              <td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[27])}</td>
-              <td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[33])}</td>
-              <td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[40])}</td>`;
+              <td style="padding:6px; border:1px solid black; text-align:center;">${c(peDominanTeks('T01', hasil))}</td>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${c(peDominanTeks('T02', hasil))}</td>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${c(peDominanTeks('T03', hasil))}</td>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${c(peDominanTeks('T04', hasil))}</td>
+              <td style="padding:6px; border:1px solid black; text-align:center;">${c(peDominanTeks('T05', hasil))}</td>`;
           } else if (tesType === 'T01') {
-            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[7])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[8])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[9])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[10])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[11])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[12])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(hasil[13])}</td>`;
+            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[7])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[8])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[9])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[10])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[11])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[12])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(peDominanTeks('T01', hasil))}</td>`;
           } else if (tesType === 'T02') {
-            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[14])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[15])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[16])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[17])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[18])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[19])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[20])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[21])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[22])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(hasil[23])}</td>`;
+            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[14])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[15])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[16])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[17])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[18])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[19])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[20])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[21])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[22])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(peDominanTeks('T02', hasil))}</td>`;
           } else if (tesType === 'T03') {
-            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[24])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[25])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[26])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(hasil[27])}</td>`;
+            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[24])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[25])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[26])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(peDominanTeks('T03', hasil))}</td>`;
           } else if (tesType === 'T04') {
-            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[28])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[29])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[30])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[31])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[32])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(hasil[33])}</td>`;
+            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[28])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[29])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[30])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[31])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[32])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(peDominanTeks('T04', hasil))}</td>`;
           } else if (tesType === 'T05') {
-            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[34])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[35])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[36])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[37])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[38])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(hasil[40])}</td>`;
+            tdData = `<td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[34])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[35])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[36])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[37])}</td><td style="padding:6px; border:1px solid black; text-align:center;">${c(hasil[38])}</td><td style="padding:6px; border:1px solid black; text-align:center; font-weight:bold; background:#f8fafc;">${c(peDominanTeks('T05', hasil))}</td>`;
           }
 
           trHtml += `
