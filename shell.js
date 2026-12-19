@@ -520,11 +520,31 @@
         kO = riwayat.filter(function (r) { return r.konsul === "Orangtua"; }).length;
     var ringkasKonsul = kS + kO ? "<p><b>Konsultasi " + (kS + kO) + " kali</b> (Siswa " + kS + ", Orang Tua/Wali " + kO + ")</p>" : "";
 
-    var tl = riwayat.length ? riwayat.map(function (r) {
-      return '<li class="' + (r.umum ? "umum" : "") + '"><time>' + esc(tglId(r.tanggal)) + "</time><div><b" + (r.konsul ? ' style="display:inline-block;padding:2px 8px;border-radius:8px;' + (r.konsul === "Orangtua" ? "background:#ffedd5;color:#9a3412" : "background:#dbeafe;color:#1e40af") + '"' : "") + ">" + (r.konsul ? (r.konsul === "Orangtua" ? "👪 " : "👤 ") : "") + esc(r.jenis) + "</b>" +
-        (r.surat ? "<em>Persuratan</em>" : r.umum ? "<em>" + (r.milikSaya ? "Catatan Anda" : "Umum, semua guru BK") + "</em>" : "") +
-        "<small>" + esc([r.bidang, [r.tahun, r.semester].filter(Boolean).join(" ")].filter(Boolean).join(" · ")) + "</small>" +
-        (r.uraian ? "<p>" + esc(r.uraian) + "</p>" : "") + "</div></li>";
+    // Timeline riwayat: kategori -> [kelas warna, ikon]
+    var KAT = {
+      "19_Catatan_Pelanggaran": ["pel", "⚠️"], "20_Catatan_Prestasi": ["pre", "🏆"],
+      "7_Layanan_Individu": ["kon", "💬"], "8_Layanan_Kelompok": ["kon", "👥"], "9_Bimbingan_Kelompok": ["kon", "👥"],
+      "10_Konsultasi": ["tin", "🗣️"], "12_Konferensi_Kasus": ["tin", "📋"], "13_Alih_Tangan_Kasus": ["tin", "🔁"],
+      "14_Mediasi": ["tin", "⚖️"], "15_Advokasi": ["tin", "🛡️"], "21_Layanan_Kolaborasi": ["tin", "🤝"],
+      "17_Catatan_Anekdot": ["cat", "📝"], "18_Kunjungan_Rumah": ["cat", "🏠"]
+    };
+    var tl = riwayat.length ? riwayat.map(function (r, n) {
+      var k = r.surat ? ["sur", "✉️"] : (KAT[r.sheet] || ["kon", "💬"]),
+          besar = k[0] === "pel" || k[0] === "pre",
+          panjang = String(r.uraian || "").length > 110,
+          tgl = esc(tglId(r.tanggal)),
+          meta = [r.bidang, [r.tahun, r.semester].filter(Boolean).join(" ")].filter(Boolean).join(" · "),
+          tag = r.surat ? "Persuratan" : r.umum ? (r.milikSaya ? "Catatan Anda" : "Umum, semua guru BK") : "";
+      return '<li class="tl-' + k[0] + (besar ? " tl-besar" : "") + '" style="--i:' + Math.min(n, 10) + '">' +
+        '<span class="tl-dot" aria-hidden="true"><i>' + k[1] + "</i></span>" +
+        '<article class="tl-kartu"><time class="tl-tgl tl-dalam">' + tgl + "</time>" +
+        '<div class="tl-judul"><b>' + esc(r.jenis) + "</b>" +
+        (r.konsul ? '<span class="tl-chip ' + (r.konsul === "Orangtua" ? "ortu" : "siswa") + '">' + (r.konsul === "Orangtua" ? "👪 Orang tua" : "👤 Siswa") + "</span>" : "") +
+        (tag ? '<span class="tl-tag">' + esc(tag) + "</span>" : "") + "</div>" +
+        (meta ? '<small class="tl-meta">' + esc(meta) + "</small>" : "") +
+        (r.uraian ? '<p class="tl-uraian' + (panjang ? " potong" : "") + '">' + esc(r.uraian) + "</p>" +
+          (panjang ? '<button type="button" class="tl-lagi" aria-expanded="false">Selengkapnya</button>' : "") : "") +
+        '</article><time class="tl-tgl tl-luar" aria-hidden="true">' + tgl + "</time></li>";
     }).join("") : '<li class="kosong">Tidak ada riwayat layanan pada pilihan ini.</li>';
 
     // AUM: skor_akhir berupa teks JSON {"seluruh":[{bidang,pct,skor,...}]}
@@ -580,6 +600,11 @@
         Array.prototype.forEach.call(document.querySelectorAll(".p-tab"), function (x) { x.setAttribute("aria-selected", x === b ? "true" : "false"); });
         $("profil").scrollTop = 0;
       });
+    });
+    $("p-badan").addEventListener("click", function (e) {
+      var t = e.target.closest && e.target.closest(".tl-lagi"); if (!t) return;
+      var p = t.previousElementSibling, terpotong = p.classList.toggle("potong");
+      t.textContent = terpotong ? "Selengkapnya" : "Sembunyikan"; t.setAttribute("aria-expanded", terpotong ? "false" : "true");
     });
     var form = $("p-saring");
     function baca() { var fd = new FormData(form); saringan = { tahun: fd.get("tahun") || "", semester: fd.get("semester") || "", dari: fd.get("dari") || "", sampai: fd.get("sampai") || "" }; gambarProfil(false); }

@@ -28,6 +28,8 @@
             "Agama": ["Islam", "Kristen", "Katolik", "Hindu", "Buddha", "Khonghucu"],
             "Status_Sekolah": ["Aktif", "Lulus", "Keluar", "Pindah"],
             "Status_Anak": ["Kandung", "Tiri", "Angkat", "Yatim", "Piatu", "Yatim Piatu"],
+            "Status_Ayah": ["Hidup", "Hidup - Cerai", "Hidup - Pisah", "Meninggal", "Tidak Diketahui", "Tiri/Sambung", "Angkat"],
+            "Status_Ibu": ["Hidup", "Hidup - Cerai", "Hidup - Pisah", "Meninggal", "Tidak Diketahui", "Tiri/Sambung", "Angkat"],
             "Gol_Darah": ["A", "B", "AB", "O", "-"],
             "Kelas": [] 
         };
@@ -35,12 +37,12 @@
         // FIELD MAP
         const fieldMap = {
             "DATA UTAMA": { "NISN": "NISN", "Nama Lengkap": "Nama_Lengkap", "Kelas": "Kelas", "Status Sekolah": "Status_Sekolah" },
-            "IDENTITAS PRIBADI": { "Nama Panggilan": "Nama_Panggilan", "Tempat Lahir": "Tempat_Lahir", "Tanggal Lahir": "Tanggal_Lahir", "Jenis Kelamin": "Jenis_Kelamin", "Agama": "Agama", "Anak Ke-": "Anak_Ke", "Dari Bersaudara": "Dari_Bersaudara", "Status Anak": "Status_Anak", "Alamat Lengkap": "Alamat_Siswa", "Tinggal Bersama": "Tinggal_Bersama", "No HP Siswa": "No_HP_Siswa" },
+            "IDENTITAS PRIBADI": { "Nama Panggilan": "Nama_Panggilan", "Tempat Lahir": "Tempat_Lahir", "Tanggal Lahir": "Tanggal_Lahir", "Jenis Kelamin": "Jenis_Kelamin", "Agama": "Agama", "Anak Ke-": "Anak_Ke", "Dari Bersaudara": "Dari_Bersaudara", "Status Anak": "Status_Anak", "Alamat Lengkap": "Alamat_Siswa", "Tinggal Bersama": "Tinggal_Bersama", "Jarak Rumah (km)": "Jarak_Rumah", "No HP Siswa": "No_HP_Siswa" },
             "FISIK & KESEHATAN": { "Gol. Darah": "Gol_Darah", "Tinggi (cm)": "Tinggi_Badan", "Berat (kg)": "Berat_Badan", "Riwayat Penyakit": "Riwayat_Penyakit", "Riwayat Pengobatan": "Riwayat_Pengobatan" },
-            "MINAT & BAKAT": { "Hobi": "Hobi", "Minat": "Minat", "Hal Disukai": "Hal_Disukai", "Hal Tidak Disukai": "Hal_Tidak_Disukai", "Cita-cita": "Cita_Cita" },
-            "AKADEMIK": { "Riwayat Tinggal Kelas": "Riwayat_Tinggal_Kelas" },
-            "DATA AYAH": { "Nama Ayah": "Nama_Ayah", "Pekerjaan": "Pek_Ayah", "Penghasilan": "Penghasilan_Ayah", "Alamat": "Alamat_Ayah", "No HP": "No_HP_Ayah" },
-            "DATA IBU": { "Nama Ibu": "Nama_Ibu", "Pekerjaan": "Pek_Ibu", "Penghasilan": "Penghasilan_Ibu", "Alamat": "Alamat_Ibu", "No HP": "No_HP_Ibu" },
+            "MINAT & BAKAT": { "Hobi": "Hobi", "Minat": "Minat", "Minat Mata Pelajaran": "Minat_Mapel", "Hal Disukai": "Hal_Disukai", "Hal Tidak Disukai": "Hal_Tidak_Disukai", "Cita-cita": "Cita_Cita" },
+            "AKADEMIK": { "Asal Sekolah Sebelumnya": "Asal_Sekolah", "Riwayat Tinggal Kelas": "Riwayat_Tinggal_Kelas" },
+            "DATA AYAH": { "Nama Ayah": "Nama_Ayah", "Status Ayah": "Status_Ayah", "Pekerjaan": "Pek_Ayah", "Penghasilan": "Penghasilan_Ayah", "Alamat": "Alamat_Ayah", "No HP": "No_HP_Ayah" },
+            "DATA IBU": { "Nama Ibu": "Nama_Ibu", "Status Ibu": "Status_Ibu", "Pekerjaan": "Pek_Ibu", "Penghasilan": "Penghasilan_Ibu", "Alamat": "Alamat_Ibu", "No HP": "No_HP_Ibu" },
             "WALI SISWA": { "Nama Wali": "Nama_Wali", "Hubungan": "Hubungan_Wali", "Alamat Wali": "Alamat_Wali", "No HP Wali": "No_HP_Wali" }
         };
 
@@ -65,11 +67,11 @@
         // key PascalCase yang sama dipakai form Tambah/Edit Siswa & backend (SISWA_COLUMN_MAP).
         const TEMPLATE_HEADERS = [
             "NISN", "Nama_Lengkap", "Kelas", "Jenis_Kelamin", "Nama_Panggilan", "Tempat_Lahir", "Tanggal_Lahir",
-            "Agama", "Anak_Ke", "Dari_Bersaudara", "Alamat_Siswa", "Tinggal_Bersama", "No_HP_Siswa",
+            "Agama", "Anak_Ke", "Dari_Bersaudara", "Alamat_Siswa", "Tinggal_Bersama", "Jarak_Rumah", "No_HP_Siswa",
             "Gol_Darah", "Riwayat_Penyakit", "Riwayat_Pengobatan", "Tinggi_Badan", "Berat_Badan",
-            "Hobi", "Minat", "Hal_Disukai", "Hal_Tidak_Disukai", "Cita_Cita", "Riwayat_Tinggal_Kelas",
-            "Status_Sekolah", "Nama_Ayah", "Pek_Ayah", "Penghasilan_Ayah", "Alamat_Ayah", "No_HP_Ayah",
-            "Nama_Ibu", "Pek_Ibu", "Penghasilan_Ibu", "Alamat_Ibu", "No_HP_Ibu", "Status_Anak",
+            "Hobi", "Minat", "Minat_Mapel", "Hal_Disukai", "Hal_Tidak_Disukai", "Cita_Cita", "Asal_Sekolah", "Riwayat_Tinggal_Kelas",
+            "Status_Sekolah", "Nama_Ayah", "Status_Ayah", "Pek_Ayah", "Penghasilan_Ayah", "Alamat_Ayah", "No_HP_Ayah",
+            "Nama_Ibu", "Status_Ibu", "Pek_Ibu", "Penghasilan_Ibu", "Alamat_Ibu", "No_HP_Ibu", "Status_Anak",
             "Nama_Wali", "Alamat_Wali", "No_HP_Wali", "Hubungan_Wali"
         ];
         let importPreviewRows = [];
@@ -750,40 +752,129 @@
             document.getElementById('siswaDetailContainer').innerHTML = generateDetailHTML(data);
         }
 
-        function generateDetailHTML(data) {
-            let html = '<div class="accordion accordion-flush w-100 shadow-sm rounded border" id="accordionBiodata">';
-            let index = 0;
-            
-            for (const [group, fields] of Object.entries(fieldMap)) {
-                // Atur agar tab pertama selalu terbuka, sisanya tertutup
-                let isFirst = index === 0 ? 'show' : '';
-                let isCollapsed = index === 0 ? '' : 'collapsed';
-                
-                let groupContent = '<div class="row g-3 p-3">';
-                for (const [label, key] of Object.entries(fields)) {
-                    let val = data[key] || '-';
-                    if (key.includes('Tanggal')) val = formatTanggal(val); 
-                    if (key.includes('Penghasilan')) val = formatRupiah(val);
-                    groupContent += `<div class="col-md-6"><small class="text-muted d-block mb-1" style="font-size:0.75rem;">${label}</small><span class="fw-bold text-dark">${val}</span></div>`;
-                }
-                groupContent += '</div>';
+        // ===== TAMPILAN ARSIP DATA SISWA: kartu ringkasan + tab berwarna =====
+        // Grup baru di fieldMap yang belum terdaftar di sini otomatis masuk tab "Lainnya".
+        const BD_GRUP = {
+            "IDENTITAS PRIBADI": { tab: "identitas", ikon: "fa-id-card", warna: "#2563eb" },
+            "FISIK & KESEHATAN": { tab: "kesehatan", ikon: "fa-heartbeat", warna: "#e11d48" },
+            "MINAT & BAKAT": { tab: "minat", ikon: "fa-star", warna: "#d97706" },
+            "AKADEMIK": { tab: "minat", ikon: "fa-graduation-cap", warna: "#7c3aed" },
+            "DATA AYAH": { tab: "keluarga", ikon: "fa-male", warna: "#1d4ed8" },
+            "DATA IBU": { tab: "keluarga", ikon: "fa-female", warna: "#db2777" },
+            "WALI SISWA": { tab: "keluarga", ikon: "fa-user-shield", warna: "#0d9488", opsional: true }
+        };
+        const BD_TAB = [["identitas", "Identitas", "fa-id-card"], ["kesehatan", "Kesehatan", "fa-heartbeat"],
+                        ["minat", "Minat & Akademik", "fa-star"], ["keluarga", "Keluarga", "fa-users"]];
+        // Orang tua berstatus ini: pekerjaan, penghasilan, alamat, HP tidak berlaku (tidak dihitung kurang)
+        const BD_STATUS_KEY = { "DATA AYAH": "Status_Ayah", "DATA IBU": "Status_Ibu" };
+        const BD_STATUS_TUTUP = ["Meninggal", "Tidak Diketahui"];
+        const bdTetap = key => /^Nama_|^Status_/.test(key);
+        const bdTutup = (group, data) => !!BD_STATUS_KEY[group] && BD_STATUS_TUTUP.includes(String(data[BD_STATUS_KEY[group]] || '').trim());
+        function bdPill(v) {
+            const t = v.toLowerCase();
+            const k = t.startsWith('hidup') && !/cerai|pisah/.test(t) ? 'hijau' : /cerai|pisah/.test(t) ? 'kuning' : t === 'meninggal' ? 'abu' : /tiri|sambung|angkat/.test(t) ? 'biru' : 'abu';
+            return `<span class="bd-pill ${k}">${bdEsc(v)}</span>`;
+        }
+        // Boleh kosong: tidak dihitung sebagai "belum diisi"
+        const BD_OPSIONAL = ["Riwayat_Tinggal_Kelas", "Riwayat_Penyakit", "Riwayat_Pengobatan", "Hal_Tidak_Disukai"];
 
-                html += `
-                <div class="accordion-item border-bottom">
-                    <h2 class="accordion-header" id="heading${index}">
-                        <button class="accordion-button ${isCollapsed} fw-bold text-dark" style="background-color: #f8fafc;" type="button" data-bs-toggle="collapse" data-bs-target="#collapse${index}">
-                            <i class="fas fa-folder-open me-2 text-warning"></i> ${group}
-                        </button>
-                    </h2>
-                    <div id="collapse${index}" class="accordion-collapse collapse ${isFirst}" data-bs-parent="#accordionBiodata">
-                        <div class="accordion-body p-0 bg-white">
-                            ${groupContent}
-                        </div>
-                    </div>
-                </div>`;
-                index++;
+        function bdEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'); }
+        function bdKosong(v) { const s = String(v == null ? '' : v).trim(); return s === '' || s === '-'; }
+        function bdJudul(g) { return g.toLowerCase().replace(/(^|[\s&])([a-z])/g, (m, a, b) => a + b.toUpperCase()); }
+        function bdUmur(t) {
+            const d = new Date(t); if (isNaN(d)) return '';
+            const n = new Date(); let u = n.getFullYear() - d.getFullYear(); const m = n.getMonth() - d.getMonth();
+            if (m < 0 || (m === 0 && n.getDate() < d.getDate())) u--;
+            return (u > 0 && u < 100) ? u + ' tahun' : '';
+        }
+        function bdNilai(key, data) {
+            const mentah = data[key];
+            if (bdKosong(mentah)) return '';
+            if (key.includes('Tanggal')) return formatTanggal(mentah);
+            if (key.includes('Penghasilan')) return formatRupiah(mentah);
+            return String(mentah);
+        }
+        function bdItem(label, key, data, tutup) {
+            const v = bdNilai(key, data), kosong = v === '';
+            let isi;
+            if (kosong) isi = '<span class="bd-kosong">' + (tutup && !bdTetap(key) ? 'Tidak berlaku' : 'Belum diisi') + '</span>';
+            else if (/^Status_(Ayah|Ibu)$/.test(key)) isi = bdPill(v);
+            else if (/No_HP/.test(key)) { const t = v.replace(/[^0-9+]/g, ''); isi = t ? `<a href="tel:${bdEsc(t)}">${bdEsc(v)}</a>` : bdEsc(v); }
+            else isi = bdEsc(v);
+            const lebar = /Alamat|Riwayat|Hal_/.test(key) || v.length > 42;
+            return `<div class="bd-item${lebar ? ' lebar' : ''}"><span class="bd-label">${bdEsc(label)}</span><span class="bd-nilai">${isi}</span></div>`;
+        }
+        function bdTab(btn) {
+            const w = btn.closest('.bd'); if (!w) return;
+            const k = btn.dataset.tab;
+            w.querySelectorAll('.bd-tab').forEach(b => { const on = b === btn; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+            w.querySelectorAll('.bd-panel').forEach(p => { p.hidden = p.dataset.panel !== k; });
+        }
+
+        function generateDetailHTML(data) {
+            const grupList = Object.keys(fieldMap).filter(g => g !== 'DATA UTAMA');
+
+            // kelengkapan data (field opsional tidak dihitung)
+            const per = {}; let total = 0, terisi = 0;
+            for (const [group, fields] of Object.entries(fieldMap)) {
+                const opsionalGrup = !!(BD_GRUP[group] && BD_GRUP[group].opsional);
+                let t = 0, i = 0;
+                const tutup = bdTutup(group, data);
+                for (const key of Object.values(fields)) {
+                    if (opsionalGrup || BD_OPSIONAL.includes(key) || (tutup && !bdTetap(key))) continue;
+                    t++; if (!bdKosong(data[key])) i++;
+                }
+                per[group] = { t, belum: t - i }; total += t; terisi += i;
             }
-            html += '</div>';
+            const persen = total ? Math.round(terisi * 100 / total) : 0;
+            const tingkat = persen >= 80 ? '' : persen >= 50 ? 'sedang' : 'rendah';
+
+            // kartu ringkasan
+            const lahir = [data.Tempat_Lahir, bdKosong(data.Tanggal_Lahir) ? '' : formatTanggal(data.Tanggal_Lahir)].filter(v => !bdKosong(v)).join(', ');
+            const umur = bdUmur(data.Tanggal_Lahir);
+            const fakta = (ikon, label, nilai, tambah) => `<div class="bd-fakta-item"><span><i class="fas ${ikon}"></i>${label}</span>` +
+                (nilai ? `<b>${bdEsc(nilai)}${tambah ? ` <small>· ${bdEsc(tambah)}</small>` : ''}</b>` : '<b class="bd-kosong">Belum diisi</b>') + '</div>';
+            const aktif = String(data.Status_Sekolah || '').toLowerCase() === 'aktif';
+            let html = '<div class="col-12 bd">' +
+                '<section class="bd-ringkas"><div class="bd-ringkas-atas"><div class="bd-chips">' +
+                `<span class="bd-chip"><i class="fas fa-hashtag"></i>NISN ${bdEsc(bdKosong(data.NISN) ? '-' : data.NISN)}</span>` +
+                `<span class="bd-chip"><i class="fas fa-chalkboard"></i>Kelas ${bdEsc(bdKosong(data.Kelas) ? '-' : data.Kelas)}</span>` +
+                (bdKosong(data.Status_Sekolah) ? '' : `<span class="bd-chip ${aktif ? 'ok' : 'warn'}"><i class="fas fa-circle"></i>${bdEsc(data.Status_Sekolah)}</span>`) +
+                '</div><div class="bd-lengkap"><div class="bd-lengkap-teks"><b>' + persen + '%</b><span>data terisi</span></div>' +
+                `<div class="bd-bar ${tingkat}"><i style="width:${persen}%"></i></div></div></div>` +
+                '<div class="bd-fakta">' +
+                fakta('fa-birthday-cake', 'Tempat, tanggal lahir', lahir, umur) +
+                fakta('fa-venus-mars', 'Jenis kelamin', bdKosong(data.Jenis_Kelamin) ? '' : data.Jenis_Kelamin) +
+                fakta('fa-praying-hands', 'Agama', bdKosong(data.Agama) ? '' : data.Agama) +
+                fakta('fa-bullseye', 'Cita-cita', bdKosong(data.Cita_Cita) ? '' : data.Cita_Cita) +
+                '</div></section>';
+
+            // tab + panel
+            const daftarTab = BD_TAB.slice();
+            if (grupList.some(g => !BD_GRUP[g])) daftarTab.push(['lainnya', 'Lainnya', 'fa-folder-open']);
+            let tabs = '', panels = '', pertama = true;
+            for (const [k, nama, ikonTab] of daftarTab) {
+                const grups = grupList.filter(g => (BD_GRUP[g] ? BD_GRUP[g].tab : 'lainnya') === k);
+                if (!grups.length) continue;
+                const belumTab = grups.reduce((s, g) => s + per[g].belum, 0);
+                tabs += `<button type="button" role="tab" class="bd-tab${pertama ? ' on' : ''}" data-tab="${k}" aria-selected="${pertama}" onclick="bdTab(this)">` +
+                    `<i class="fas ${ikonTab}"></i>${bdEsc(nama)}` +
+                    (belumTab ? `<span class="bd-n" title="${belumTab} data belum diisi">${belumTab}</span>` : '') + '</button>';
+                const kartu = grups.map(g => {
+                    const m = BD_GRUP[g] || { ikon: 'fa-info-circle', warna: '#64748b' }, p = per[g];
+                    const tutup = bdTutup(g, data);
+                    const lencana = (tutup && !p.belum) ? `<span class="bd-lencana opsional">${bdEsc(data[BD_STATUS_KEY[g]])}</span>`
+                        : p.t === 0 ? '<span class="bd-lencana opsional">Opsional</span>'
+                        : p.belum ? `<span class="bd-lencana belum">${p.belum} belum diisi</span>`
+                        : '<span class="bd-lencana ok"><i class="fas fa-check"></i> Lengkap</span>';
+                    const isi = Object.entries(fieldMap[g]).map(([label, key]) => bdItem(label, key, data, tutup)).join('');
+                    return `<article class="bd-kartu" style="--c:${m.warna}"><header class="bd-kartu-kepala"><span class="bd-ikon"><i class="fas ${m.ikon}"></i></span>` +
+                        `<h6>${bdEsc(bdJudul(g))}</h6>${lencana}</header><div class="bd-isi">${isi}</div></article>`;
+                }).join('');
+                panels += `<div class="bd-panel ${k}" role="tabpanel" data-panel="${k}"${pertama ? '' : ' hidden'}>${kartu}</div>`;
+                pertama = false;
+            }
+            html += `<nav class="bd-tabs" role="tablist">${tabs}</nav>${panels}</div>`;
             return html;
         }
 
@@ -814,8 +905,9 @@
                         DROPDOWN_OPTIONS[key].forEach(opt => opts += `<option value="${opt}" ${rawVal == opt ? 'selected' : ''}>${opt}</option>`);
                         inputHtml = `<select class="form-select form-select-sm" name="${key}" ${lockedAttr}>${opts}</select>`;
                     } else {
-                        let type = label.toLowerCase().includes('tanggal') ? 'date' : 'text';
-                        inputHtml = `<input type="${type}" class="form-control form-control-sm" name="${key}" value="${rawVal}" ${lockedAttr}>`;
+                        let type = label.toLowerCase().includes('tanggal') ? 'date' : (key === 'Jarak_Rumah' ? 'number' : 'text');
+                        const atrAngka = type === 'number' ? ' step="0.1" min="0" inputmode="decimal" placeholder="mis. 3.5"' : '';
+                        inputHtml = `<input type="${type}"${atrAngka} class="form-control form-control-sm" name="${key}" value="${rawVal}" ${lockedAttr}>`;
                     }
                     const lockIcon = locked ? ' <i class="fas fa-lock text-muted" style="font-size:0.7rem;"></i>' : '';
                     container.innerHTML += `<div class="col-md-6 mb-2"><label class="form-label small mb-1 text-muted fw-medium">${label}${lockIcon}</label>${inputHtml}</div>`;

@@ -76,12 +76,12 @@
       // LEMBAR 1: isi identitas sama dengan cetak Biodata (Ruang Data), DATA UTAMA s.d. WALI SISWA, letak dua kolom.
       const FIELD_MAP = {
         'DATA UTAMA': { 'NISN': 'NISN', 'Nama Lengkap': 'Nama_Lengkap', 'Kelas': 'Kelas', 'Status Sekolah': 'Status_Sekolah' },
-        'IDENTITAS PRIBADI': { 'Nama Panggilan': 'Nama_Panggilan', 'Tempat Lahir': 'Tempat_Lahir', 'Tanggal Lahir': 'Tanggal_Lahir', 'Jenis Kelamin': 'Jenis_Kelamin', 'Agama': 'Agama', 'Anak Ke-': 'Anak_Ke', 'Dari Bersaudara': 'Dari_Bersaudara', 'Status Anak': 'Status_Anak', 'Alamat Lengkap': 'Alamat_Siswa', 'Tinggal Bersama': 'Tinggal_Bersama', 'No HP Siswa': 'No_HP_Siswa' },
+        'IDENTITAS PRIBADI': { 'Nama Panggilan': 'Nama_Panggilan', 'Tempat Lahir': 'Tempat_Lahir', 'Tanggal Lahir': 'Tanggal_Lahir', 'Jenis Kelamin': 'Jenis_Kelamin', 'Agama': 'Agama', 'Anak Ke-': 'Anak_Ke', 'Dari Bersaudara': 'Dari_Bersaudara', 'Status Anak': 'Status_Anak', 'Alamat Lengkap': 'Alamat_Siswa', 'Tinggal Bersama': 'Tinggal_Bersama', 'Jarak Rumah (km)': 'Jarak_Rumah', 'No HP Siswa': 'No_HP_Siswa' },
         'FISIK & KESEHATAN': { 'Gol. Darah': 'Gol_Darah', 'Tinggi (cm)': 'Tinggi_Badan', 'Berat (kg)': 'Berat_Badan', 'Riwayat Penyakit': 'Riwayat_Penyakit', 'Riwayat Pengobatan': 'Riwayat_Pengobatan' },
-        'MINAT & BAKAT': { 'Hobi': 'Hobi', 'Minat': 'Minat', 'Hal Disukai': 'Hal_Disukai', 'Hal Tidak Disukai': 'Hal_Tidak_Disukai', 'Cita-cita': 'Cita_Cita' },
-        'AKADEMIK': { 'Riwayat Tinggal Kelas': 'Riwayat_Tinggal_Kelas' },
-        'DATA AYAH': { 'Nama Ayah': 'Nama_Ayah', 'Pekerjaan': 'Pek_Ayah', 'Penghasilan': 'Penghasilan_Ayah', 'Alamat': 'Alamat_Ayah', 'No HP': 'No_HP_Ayah' },
-        'DATA IBU': { 'Nama Ibu': 'Nama_Ibu', 'Pekerjaan': 'Pek_Ibu', 'Penghasilan': 'Penghasilan_Ibu', 'Alamat': 'Alamat_Ibu', 'No HP': 'No_HP_Ibu' },
+        'MINAT & BAKAT': { 'Hobi': 'Hobi', 'Minat': 'Minat', 'Minat Mata Pelajaran': 'Minat_Mapel', 'Hal Disukai': 'Hal_Disukai', 'Hal Tidak Disukai': 'Hal_Tidak_Disukai', 'Cita-cita': 'Cita_Cita' },
+        'AKADEMIK': { 'Asal Sekolah Sebelumnya': 'Asal_Sekolah', 'Riwayat Tinggal Kelas': 'Riwayat_Tinggal_Kelas' },
+        'DATA AYAH': { 'Nama Ayah': 'Nama_Ayah', 'Status Ayah': 'Status_Ayah', 'Pekerjaan': 'Pek_Ayah', 'Penghasilan': 'Penghasilan_Ayah', 'Alamat': 'Alamat_Ayah', 'No HP': 'No_HP_Ayah' },
+        'DATA IBU': { 'Nama Ibu': 'Nama_Ibu', 'Status Ibu': 'Status_Ibu', 'Pekerjaan': 'Pek_Ibu', 'Penghasilan': 'Penghasilan_Ibu', 'Alamat': 'Alamat_Ibu', 'No HP': 'No_HP_Ibu' },
         'WALI SISWA': { 'Nama Wali': 'Nama_Wali', 'Hubungan': 'Hubungan_Wali', 'Alamat Wali': 'Alamat_Wali', 'No HP Wali': 'No_HP_Wali' }
       };
       const KIRI = ['DATA UTAMA', 'IDENTITAS PRIBADI', 'FISIK & KESEHATAN', 'MINAT & BAKAT', 'AKADEMIK'], KANAN = ['DATA AYAH', 'DATA IBU', 'WALI SISWA'];
