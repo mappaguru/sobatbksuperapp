@@ -695,7 +695,7 @@
       if (mergedData[23] !== "") chartsConfig.push({ id: 'chartT02', title: 'T02: Kecerdasan Majemuk', type: 'radar', labels: ['Linguistik', 'Logika-Matematika', 'Spasial', 'Kinestetik-Jasmani', 'Musikal', 'Interpersonal', 'Intrapersonal', 'Naturalis', 'Eksistensial'], data: [mergedData[14], mergedData[15], mergedData[16], mergedData[17], mergedData[18], mergedData[19], mergedData[20], mergedData[21], mergedData[22]] });
       if (mergedData[27] !== "") chartsConfig.push({ id: 'chartT03', title: 'T03: Gaya Belajar', type: 'bar', labels: ['Visual', 'Auditori', 'Kinestetik'], data: [mergedData[24], mergedData[25], mergedData[26]] });
       if (mergedData[33] !== "") chartsConfig.push({ id: 'chartT04', title: 'T04: Kepribadian (Big 5)', type: 'radar', labels: ['Keterbukaan', 'Kehati-hatian', 'Ekstraversi', 'Mudah Bersepakat', 'Ketidakstabilan Emosi'], data: [mergedData[28], mergedData[29], mergedData[30], mergedData[31], mergedData[32]] });
-      if (mergedData[40] !== "") chartsConfig.push({ id: 'chartT05', title: 'T05: Sikap & Kebiasaan', type: 'radar', labels: ['Manajemen Waktu', 'Motivasi Belajar', 'Fokus Belajar', 'Regulasi Diri', 'Kontrol Kecemasan'], data: [mergedData[34], mergedData[35], mergedData[36], mergedData[37], mergedData[38]] });
+      if (mergedData[40] !== "") chartsConfig.push({ id: 'chartT05', title: 'T05: Sikap & Kebiasaan', type: 'radar', labels: ['Manajemen Waktu', 'Motivasi & Presensi', 'Konsentrasi & Strategi', 'Regulasi Diri (Penggunaan Gawai)', 'Kecemasan & Integritas'], data: [mergedData[34], mergedData[35], mergedData[36], mergedData[37], mergedData[38]] });
 
       chartsConfig.forEach(config => {
         let dataNum = config.data.map(Number);
@@ -748,6 +748,199 @@
       if (!v) return '';
       const [y, b, h] = v.split('-').map(Number);
       return new Date(y, b - 1, h).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+    }
+
+    // ==========================================
+    // GRAFIK UNTUK CETAK HASIL (SVG + div, tanpa Chart.js supaya tajam & stabil saat print)
+    // Rentang skor (minimum-maksimum) dihitung dari Bank_Soal: jumlah soal & jumlah opsi per
+    // dimensi, jadi ikut berubah otomatis kalau soal ditambah/dikurangi.
+    // Tingkat Rendah/Sedang/Tinggi = sepertiga bawah/tengah/atas rentang skor tes
+    // (posisi pada skala tes, BUKAN perbandingan dengan siswa lain).
+    // ==========================================
+    const PE_KUNCI = {
+      T01: ['Realistic','Investigative','Artistic','Social','Enterprising','Conventional'],
+      T02: ['Linguistik','Logika','Spasial','Kinestetik','Musikal','Interpersonal','Intrapersonal','Naturalis','Eksistensial'],
+      T03: ['Visual','Auditori','Kinestetik'],
+      T04: ['Openness','Conscientiousness','Extraversion','Agreeableness','Neuroticism'],
+      T05: ['Manajemen Waktu','Motivasi & Presensi','Konsentrasi & Strategi','Regulasi Digital','Kecemasan & Integritas']
+    };
+    // Cadangan bila Bank_Soal belum termuat (sesuai komposisi soal saat ini)
+    const PE_RENTANG_CADANGAN = { T01: [7, 28], T02: [6, 24], T04: [10, 50], T05: [8, 32] };
+    const PE_CSS_WARNA = '-webkit-print-color-adjust:exact;print-color-adjust:exact;';
+
+    const peEsc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+    // [minimum, maksimum] satu soal, mengikuti rumus penilaian di simpan hasil tes
+    function peRentangSoal(idTes, soal) {
+      const nopt = Math.max(1, [4, 5, 6, 7, 8].filter(i => soal[i] && soal[i] !== '-').length);
+      const kat = String(soal[9] || '');
+      if (idTes === 'T05') return kat.includes('(F)') ? [5 - nopt, 4] : [1, nopt];
+      const kurang = (idTes === 'T01' || idTes === 'T02') ? 1 : 0; // T01/T02: poin dikurangi 1
+      return [5 - (nopt - 1) - kurang, 5 - kurang];
+    }
+
+    // [[min,maks], ...] satu pasang per dimensi sesuai urutan kunci
+    function peRentangDimensi(idTes, kunciList) {
+      const cadangan = PE_RENTANG_CADANGAN[idTes];
+      const bank = (typeof cacheBankSoal !== 'undefined' && Array.isArray(cacheBankSoal)) ? cacheBankSoal : [];
+      const hasil = kunciList.map(() => [0, 0]);
+      let ada = false;
+      bank.filter(s => s[1] === idTes).forEach(s => {
+        const k = String(s[9] || '').replace(' (F)', '').replace(' (U)', '');
+        const i = kunciList.indexOf(k);
+        if (i < 0) return;
+        const [lo, hi] = peRentangSoal(idTes, s);
+        hasil[i][0] += lo; hasil[i][1] += hi; ada = true;
+      });
+      return hasil.map(r => (ada && r[1] > r[0]) ? r : cadangan);
+    }
+
+    function peTingkat(skor, lo, hi) {
+      const p = (skor - lo) / (hi - lo);
+      if (p >= 2 / 3 - 1e-9) return 'Tinggi';
+      if (p >= 1 / 3 - 1e-9) return 'Sedang';
+      return 'Rendah';
+    }
+
+    function peChip(tingkat) {
+      const gaya = {
+        Tinggi: 'background:#1E3A8A;color:#ffffff;border:1px solid #1E3A8A;',
+        Sedang: 'background:#ffffff;color:#1E3A8A;border:1px solid #1E3A8A;',
+        Rendah: 'background:#E5E7EB;color:#374151;border:1px solid #6B7280;'
+      }[tingkat];
+      return `<span style="display:inline-block;width:50px;text-align:center;font-size:11px;line-height:15px;border-radius:8px;flex:none;${gaya}">${tingkat}</span>`;
+    }
+
+    // Persentase bulat yang jumlahnya tepat 100 (metode sisa terbesar)
+    function pePersen(nilai) {
+      const total = nilai.reduce((a, b) => a + b, 0);
+      if (!total) return nilai.map(() => 0);
+      const mentah = nilai.map(v => v * 100 / total);
+      const hasil = mentah.map(Math.floor);
+      const sisa = 100 - hasil.reduce((a, b) => a + b, 0);
+      mentah.map((m, i) => ({ i, s: m - hasil[i] })).sort((a, b) => b.s - a.s || a.i - b.i).slice(0, sisa).forEach(o => { hasil[o.i]++; });
+      return hasil;
+    }
+
+    // Batang horizontal: panjang = posisi skor pada rentang min-maks, garis tegak = batas tingkat
+    function peBatang(items, lebar, tinggiBaris) {
+      return items.map(o => {
+        const p = Math.max(0, Math.min(1, (o.skor - o.lo) / (o.hi - o.lo)));
+        const teb = o.tebal ? 'font-weight:bold;' : '';
+        return `<div style="display:flex;align-items:center;gap:6px;min-height:${tinggiBaris}px;font-size:11px;">
+          <div style="width:130px;flex:none;text-align:right;${teb}">${peEsc(o.label)}</div>
+          <div style="position:relative;width:${lebar}px;height:11px;background:#E5E7EB;flex:none;">
+            <div style="position:absolute;left:0;top:0;bottom:0;width:${Math.round(p * lebar)}px;background:${o.tebal ? '#1E3A8A' : '#8C9BC0'};"></div>
+            <div style="position:absolute;left:${Math.round(lebar / 3)}px;top:-3px;bottom:-3px;width:1px;background:#374151;"></div>
+            <div style="position:absolute;left:${Math.round(2 * lebar / 3)}px;top:-3px;bottom:-3px;width:1px;background:#374151;"></div>
+          </div>
+          <div style="width:44px;flex:none;${teb}">${o.skor}<span style="font-weight:normal;color:#555;">/${o.hi}</span></div>
+          ${peChip(peTingkat(o.skor, o.lo, o.hi))}
+        </div>`;
+      }).join('');
+    }
+
+    // Radar n sumbu (dipakai T01). Pusat = skor minimum, tepi = skor maksimum; cincin putus-putus = batas tingkat.
+    function peRadar(info, tebal) {
+      const W = 340, H = 250, cx = 170, cy = 125, R = 82, n = info.length;
+      const sudut = i => (-90 + 360 * i / n) * Math.PI / 180;
+      const t = (i, r) => [cx + r * Math.cos(sudut(i)), cy + r * Math.sin(sudut(i))];
+      const f = v => v.toFixed(1);
+      const poli = r => Array.from({ length: n }, (_, i) => t(i, r).map(f).join(',')).join(' ');
+      const sumbu = Array.from({ length: n }, (_, i) => { const [x, y] = t(i, R); return `<line x1="${cx}" y1="${cy}" x2="${f(x)}" y2="${f(y)}" stroke="#9CA3AF" stroke-width="1"/>`; }).join('');
+      const data = info.map((o, i) => t(i, R * Math.max(0, Math.min(1, (o.skor - o.lo) / (o.hi - o.lo)))));
+      const titik = data.map((p, i) => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${tebal(i) ? 5 : 3.5}" fill="#1E3A8A"/>`).join('');
+      const teks = info.map((o, i) => {
+        const [lx, ly] = t(i, R + 14);
+        const c = Math.cos(sudut(i)), s = Math.sin(sudut(i));
+        const anchor = c > 0.3 ? 'start' : (c < -0.3 ? 'end' : 'middle');
+        let y1, y2;
+        if (s < -0.5) { y1 = ly - 12; y2 = ly; } else if (s > 0.5) { y1 = ly + 8; y2 = ly + 21; } else { y1 = ly - 2; y2 = ly + 11; }
+        const gaya = tebal(i) ? 'font-weight="bold" fill="#1E3A8A"' : 'fill="#111111"';
+        return `<text x="${f(lx)}" y="${f(y1)}" text-anchor="${anchor}" font-size="11" ${gaya}>${peEsc(o.label)}</text><text x="${f(lx)}" y="${f(y2)}" text-anchor="${anchor}" font-size="11" font-weight="bold" ${gaya}>${o.skor}</text>`;
+      }).join('');
+      const ringkas = info.map(o => `${o.label} ${o.skor}`).join(', ');
+      return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Grafik radar: ${peEsc(ringkas)}" style="flex:none;max-width:100%;height:auto;${PE_CSS_WARNA}">
+        <polygon points="${poli(R)}" fill="#F3F4F6" stroke="#6B7280" stroke-width="1"/>
+        <polygon points="${poli(R * 2 / 3)}" fill="none" stroke="#6B7280" stroke-width="1" stroke-dasharray="4 3"/>
+        <polygon points="${poli(R / 3)}" fill="none" stroke="#6B7280" stroke-width="1" stroke-dasharray="4 3"/>
+        ${sumbu}
+        <polygon points="${data.map(p => p.map(f).join(',')).join(' ')}" fill="#1E3A8A" fill-opacity="0.25" stroke="#1E3A8A" stroke-width="2.5" stroke-linejoin="round"/>
+        ${titik}${teks}</svg>`;
+    }
+
+    // Grafik per tes. skor = array angka sesuai urutan label.
+    function peGrafikHTML(idTes, labels, skor, totalSkor) {
+      const maks = Math.max(...skor);
+      const kunci = PE_KUNCI[idTes];
+      const catatan = (teks) => `<div style="font-size:10.5px;color:#444;margin-top:4px;line-height:1.35;">${teks}</div>`;
+      const CAT_SKALA = 'Panjang batang/jarak dari pusat = posisi skor pada rentang minimum-maksimum tes. Garis tegak (atau cincin putus-putus) = batas Rendah / Sedang / Tinggi, yaitu sepertiga rentang. Ini posisi pada skala tes, bukan perbandingan dengan siswa lain.';
+
+      if (idTes === 'T03') {
+        const total = skor.reduce((a, b) => a + b, 0);
+        const persen = pePersen(skor);
+        const LB = 230;
+        const baris = skor.map((v, i) => {
+          const dom = v === maks;
+          const teb = dom ? 'font-weight:bold;' : '';
+          const lebarIsi = total ? Math.round(v / total * LB) : 0;
+          return `<div style="display:flex;align-items:center;gap:6px;min-height:26px;font-size:11px;">
+            <div style="width:130px;flex:none;text-align:right;${teb}">${peEsc(labels[i])}</div>
+            <div style="position:relative;width:${LB}px;height:11px;background:#E5E7EB;flex:none;">
+              <div style="position:absolute;left:0;top:0;bottom:0;width:${lebarIsi}px;background:${dom ? '#1E3A8A' : '#8C9BC0'};"></div>
+            </div>
+            <div style="flex:none;white-space:nowrap;${teb}">${persen[i]}% <span style="font-weight:normal;color:#555;">(${v} dari ${total} soal)</span></div>
+          </div>`;
+        }).join('');
+        return `<div style="${PE_CSS_WARNA}margin-bottom:8px;">${baris}</div>`;
+      }
+
+      const rentang = peRentangDimensi(idTes, kunci);
+      const info = labels.map((l, i) => ({ label: l, skor: skor[i], lo: rentang[i][0], hi: rentang[i][1], i }));
+
+      if (idTes === 'T01') {
+        const huruf = ['R', 'I', 'A', 'S', 'E', 'C'];
+        const tebal = i => skor[i] === maks;
+        const kode = info.slice().sort((a, b) => b.skor - a.skor || a.i - b.i).slice(0, 3).map(o => huruf[o.i]).join(' · ');
+        const baris = info.map(o => `<div style="display:flex;align-items:center;gap:6px;border-bottom:1px solid #e5e7eb;min-height:21px;${tebal(o.i) ? 'font-weight:bold;' : ''}"><div style="flex:1;">${peEsc(o.label)}</div><div style="width:48px;text-align:right;">${o.skor}<span style="font-weight:normal;color:#555;">/${o.hi}</span></div>${peChip(peTingkat(o.skor, o.lo, o.hi))}</div>`).join('');
+        return `<div style="${PE_CSS_WARNA}margin-bottom:8px;"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">${peRadar(info, tebal)}<div style="flex:1;min-width:220px;font-size:11px;"><div style="color:#444;">Kode minat (3 skor tertinggi; seri mengikuti urutan R-I-A-S-E-C)</div><div style="font-size:24px;font-weight:bold;color:#1E3A8A;letter-spacing:2px;line-height:1.2;">${kode}</div><div style="margin-top:6px;">${baris}</div></div></div></div>`;
+      }
+
+      if (idTes === 'T02') {
+        const urut = skor.slice().sort((a, b) => b - a);
+        const ambang = urut[Math.min(2, urut.length - 1)];
+        const items = info.slice().sort((a, b) => b.skor - a.skor || a.i - b.i).map(o => ({ ...o, tebal: o.skor >= ambang }));
+        return `<div style="${PE_CSS_WARNA}margin-bottom:8px;">${peBatang(items, 230, 21)}</div>`;
+      }
+
+      if (idTes === 'T04') {
+        const items = info.map(o => ({ ...o, tebal: o.skor === maks }));
+        return `<div style="${PE_CSS_WARNA}margin-bottom:8px;">${peBatang(items, 230, 26)}${catatan('Pada Ketidakstabilan Emosi, skor tinggi berarti lebih mudah cemas, bukan nilai yang lebih baik.')}</div>`;
+      }
+
+      if (idTes === 'T05') {
+        const items = info.map(o => ({ ...o, tebal: o.skor === maks }));
+        const lo = info.reduce((a, o) => a + o.lo, 0), hi = info.reduce((a, o) => a + o.hi, 0);
+        const tot = Number(totalSkor) || skor.reduce((a, b) => a + b, 0);
+        const frak = v => Math.max(0, Math.min(1, (v - lo) / (hi - lo)));
+        const LB = 220; // lebar batang kategori
+        const batas = [0, frak(60), frak(90), frak(120), 1];
+        const nama = ['Kurang', 'Cukup', 'Baik', 'Sangat Baik'];
+        const aktif = tot > 120 ? 3 : tot > 90 ? 2 : tot > 60 ? 1 : 0; // sama dengan penentuan kategori saat simpan
+        const segmen = nama.map((n, i) => `<div style="width:${Math.round((batas[i + 1] - batas[i]) * LB)}px;background:${i === aktif ? '#1E3A8A' : '#E5E7EB'};${i > 0 ? 'border-left:1px solid #1E3A8A;' : ''}"></div>`).join('');
+        const panel = `<div style="flex:1;min-width:210px;font-size:11px;">
+          <div style="font-weight:bold;color:#1E3A8A;">Total skor</div>
+          <div><span style="font-size:30px;font-weight:bold;color:#1E3A8A;line-height:1.1;">${tot}</span> <span style="color:#444;">dari ${hi} (rentang ${lo}-${hi})</span></div>
+          <div style="margin:4px 0 16px 0;">Kategori: <b>${nama[aktif]}</b></div>
+          <div style="position:relative;width:${LB}px;">
+            <div style="position:absolute;left:${Math.round(frak(tot) * LB) - 6}px;top:-11px;width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #111111;"></div>
+            <div style="display:flex;height:14px;border:1px solid #1E3A8A;box-sizing:content-box;width:${LB}px;">${segmen}</div>
+          </div>
+          <div style="margin-top:4px;color:#444;font-size:10.5px;">Kurang ≤ 60 · Cukup 61-90 · Baik 91-120 · Sangat Baik &gt; 120</div>
+        </div>`;
+        return `<div style="${PE_CSS_WARNA}margin-bottom:8px;"><div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start;"><div style="flex:none;">${peBatang(items, 150, 28)}</div>${panel}</div>${catatan('Skor lebih tinggi = kebiasaan lebih baik (soal negatif sudah dibalik).')}</div>`;
+      }
+      return '';
     }
 
     async function triggerPrint(role, targetMode) {
@@ -822,16 +1015,35 @@
         };
 
         // Fungsi Cerdas Pembuat Kotak Tes
-        const buildTesBox = (idTes, judul, labels, scores, dominanVal, durasiTesIni, tanggalTesIni) => {
+        const buildTesBox = (idTes, judul, labels, scores, dominanVal, durasiTesIni, tanggalTesIni, totalSkor) => {
+          scores = scores.map(v => Number(v) || 0);
           let maxVal = Math.max(...scores), minVal = Math.min(...scores);
           let domLabels = labels.filter((_, i) => scores[i] == maxVal).join(', ');
           let lowLabels = labels.filter((_, i) => scores[i] == minVal).join(', ');
-          let detailScores = labels.map((lbl, i) => `${lbl}: <b>${scores[i]}</b>`).join(' | ');
 
-          // Ambil Interpretasi (Deskripsi & Saran)
-          let inter = cacheInterpretasi.find(r => r[0] == idTes && r[1] == dominanVal) || ["","","Deskripsi belum tersedia.","Saran belum tersedia."];
-          let deskripsi = inter[2] ? inter[2] : "Deskripsi belum tersedia.";
-          let saran = inter[3] ? inter[3] : "Saran belum tersedia.";
+          // Skor seri di puncak (T01-T04): semua kategori yang seri ikut ditampilkan uraiannya,
+          // kategori yang tersimpan sebagai "dominan" selalu di urutan pertama.
+          let kunciTop = [dominanVal];
+          if (idTes !== 'T05' && PE_KUNCI[idTes]) {
+            PE_KUNCI[idTes].forEach((k, i) => { if (scores[i] === maxVal && !kunciTop.includes(k)) kunciTop.push(k); });
+          }
+          const banyak = kunciTop.length > 1;
+
+          // Ambil Interpretasi (Deskripsi & Saran) untuk tiap kategori yang tampil
+          const uraianHTML = kunciTop.map(k => {
+            const inter = cacheInterpretasi.find(r => r[0] == idTes && r[1] == k) || ["","","Deskripsi belum tersedia.","Saran belum tersedia."];
+            const deskripsi = inter[2] ? inter[2] : "Deskripsi belum tersedia.";
+            const saran = inter[3] ? inter[3] : "Saran belum tersedia.";
+            const tag = banyak ? ` (${k})` : '';
+            return `
+            <div style="background: #f8fafc; padding: 6px 8px; border-left: 3px solid #1E3A8A; margin-bottom: 5px; text-align: justify; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+              <b>Deskripsi${tag}:</b> ${deskripsi}
+            </div>
+            <div style="background: #fffbeb; padding: 6px 8px; border-left: 3px solid #F59E0B; margin-bottom: 5px; text-align: justify; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+              <b>Saran${tag}:</b> ${saran}
+            </div>`;
+          }).join('');
+          const statusTeks = kunciTop.join(' · ');
 
           // Durasi ditampilkan di header kotak hanya saat mode cetak semua tes
           let tanggalHTML = tanggalTesIni ? ` <span style="font-weight: normal;">| Tanggal: ${tanggalTesIni.split(', ')[1] || tanggalTesIni}</span>` : '';
@@ -840,21 +1052,14 @@
           return `
           <div style="border: 1px solid black; padding: 10px; margin-bottom: 12px; page-break-inside: avoid; font-size: 12px; border-radius: 5px;">
             <div style="background: #f0f0f0; padding: 5px 10px; font-weight: bold; border-bottom: 1px solid black; margin: -10px -10px 10px -10px; font-size: 13px;">
-              ${judul} - Status: ${dominanVal}${tanggalHTML}${durasiHTML}
+              ${judul} - Status: ${statusTeks}${tanggalHTML}${durasiHTML}
             </div>
-            <div style="margin-bottom: 8px; font-size: 11px; line-height: 1.5;">
-              <b>Semua Data:</b> ${detailScores}
+            ${peGrafikHTML(idTes, labels, scores, totalSkor)}
+            <div style="display: flex; justify-content: space-between; gap: 10px; border-top: 1px dashed #aaa; padding-top: 8px; margin-bottom: 8px;">
+              <span style="color: #047857;"><b>Skor tertinggi:</b> ${domLabels} (${maxVal})</span>
+              <span style="color: #b91c1c;"><b>Skor terendah:</b> ${lowLabels} (${minVal})</span>
             </div>
-            <div style="display: flex; justify-content: space-between; border-top: 1px dashed #aaa; padding-top: 8px; margin-bottom: 8px;">
-              <span style="color: #047857;"><b>Dominan/Kekuatan:</b> ${domLabels} (Skor: ${maxVal})</span>
-              <span style="color: #b91c1c;"><b>Terendah/Kelemahan:</b> ${lowLabels} (Skor: ${minVal})</span>
-            </div>
-            <div style="background: #f8fafc; padding: 6px 8px; border-left: 3px solid #1E3A8A; margin-bottom: 5px; text-align: justify;">
-              <b>Deskripsi:</b> ${deskripsi}
-            </div>
-            <div style="background: #fffbeb; padding: 6px 8px; border-left: 3px solid #F59E0B; text-align: justify;">
-              <b>Saran:</b> ${saran}
-            </div>
+            ${uraianHTML}
           </div>`;
         };
 
@@ -932,7 +1137,7 @@
             kontenTesHTML += buildTesBox('T04', getNamaTes('T04'), ['Keterbukaan','Kehati-hatian','Ekstraversi','Mudah Bersepakat','Ketidakstabilan Emosi'], [row[28],row[29],row[30],row[31],row[32]], row[33], printType === 'all' ? getDurasiPerTes('T04') : null, printType === 'all' ? getTanggalPerTes('T04') : null);
           }
           if((printType === 'all' || printType === 'T05') && row[40]) {
-            kontenTesHTML += buildTesBox('T05', getNamaTes('T05'), ['Manajemen Waktu','Motivasi Belajar','Fokus Belajar','Regulasi Diri','Kontrol Kecemasan'], [row[34],row[35],row[36],row[37],row[38]], row[40], printType === 'all' ? getDurasiPerTes('T05') : null, printType === 'all' ? getTanggalPerTes('T05') : null);
+            kontenTesHTML += buildTesBox('T05', getNamaTes('T05'), ['Manajemen Waktu','Motivasi & Presensi','Konsentrasi & Strategi','Regulasi Diri (Penggunaan Gawai)','Kecemasan & Integritas'], [row[34],row[35],row[36],row[37],row[38]], row[40], printType === 'all' ? getDurasiPerTes('T05') : null, printType === 'all' ? getTanggalPerTes('T05') : null, row[39]);
           }
 
           if(kontenTesHTML === "") kontenTesHTML = "<p style='text-align:center; padding:20px; font-style:italic;'>Belum ada data tes terselesaikan.</p>";
@@ -1351,7 +1556,7 @@
       if (sourceData[14] !== "") chartsConfig.push({ id: 'gChartT02', title: 'T02: Kecerdasan Majemuk', type: 'radar', labels: ['Linguistik', 'Logika-Matematika', 'Spasial', 'Kinestetik-Jasmani', 'Musikal', 'Interpersonal', 'Intrapersonal', 'Naturalis', 'Eksistensial'], data: [sourceData[14], sourceData[15], sourceData[16], sourceData[17], sourceData[18], sourceData[19], sourceData[20], sourceData[21], sourceData[22]] });
       if (sourceData[24] !== "") chartsConfig.push({ id: 'gChartT03', title: 'T03: Gaya Belajar', type: 'bar', labels: ['Visual', 'Auditori', 'Kinestetik'], data: [sourceData[24], sourceData[25], sourceData[26]] });
       if (sourceData[28] !== "") chartsConfig.push({ id: 'gChartT04', title: 'T04: Kepribadian', type: 'radar', labels: ['Keterbukaan', 'Kehati-hatian', 'Ekstraversi', 'Mudah Bersepakat', 'Ketidakstabilan Emosi'], data: [sourceData[28], sourceData[29], sourceData[30], sourceData[31], sourceData[32]] });
-      if (sourceData[34] !== "") chartsConfig.push({ id: 'gChartT05', title: 'T05: Kebiasaan', type: 'bar', labels: ['Manajemen Waktu', 'Motivasi Belajar', 'Fokus Belajar', 'Regulasi Diri', 'Kontrol Kecemasan'], data: [sourceData[34], sourceData[35], sourceData[36], sourceData[37], sourceData[38]] });
+      if (sourceData[34] !== "") chartsConfig.push({ id: 'gChartT05', title: 'T05: Kebiasaan', type: 'bar', labels: ['Manajemen Waktu', 'Motivasi & Presensi', 'Konsentrasi & Strategi', 'Regulasi Diri (Penggunaan Gawai)', 'Kecemasan & Integritas'], data: [sourceData[34], sourceData[35], sourceData[36], sourceData[37], sourceData[38]] });
 
       if (chartsConfig.length === 0) { container.innerHTML = "<p>Siswa ini belum menyelesaikan tes apapun.</p>"; return; }
 
@@ -1570,7 +1775,7 @@
         } else if (tesType === 'T04') {
           thHtml = `<th style="padding:8px; border:1px solid black;">Keterbukaan</th><th style="padding:8px; border:1px solid black;">Kehati-hatian</th><th style="padding:8px; border:1px solid black;">Ekstraversi</th><th style="padding:8px; border:1px solid black;">Mudah Bersepakat</th><th style="padding:8px; border:1px solid black;">Ketidakstabilan Emosi</th><th style="padding:8px; border:1px solid black; background:#f0f0f0;">Dominan</th>`;
         } else if (tesType === 'T05') {
-          thHtml = `<th style="padding:8px; border:1px solid black;">Manajemen Waktu</th><th style="padding:8px; border:1px solid black;">Motivasi Belajar</th><th style="padding:8px; border:1px solid black;">Fokus Belajar</th><th style="padding:8px; border:1px solid black;">Regulasi Diri</th><th style="padding:8px; border:1px solid black;">Kontrol Kecemasan</th><th style="padding:8px; border:1px solid black; background:#f0f0f0;">Kategori</th>`;
+          thHtml = `<th style="padding:8px; border:1px solid black;">Manajemen Waktu</th><th style="padding:8px; border:1px solid black;">Motivasi &amp; Presensi</th><th style="padding:8px; border:1px solid black;">Konsentrasi &amp; Strategi</th><th style="padding:8px; border:1px solid black;">Regulasi Diri (Penggunaan Gawai)</th><th style="padding:8px; border:1px solid black;">Kecemasan &amp; Integritas</th><th style="padding:8px; border:1px solid black; background:#f0f0f0;">Kategori</th>`;
         }
 
         // Loop Data Siswa
