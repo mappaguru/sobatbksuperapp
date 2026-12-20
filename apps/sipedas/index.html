@@ -338,6 +338,8 @@
                     </div>
                 </div>
 
+                <div style="font-size:11px; color:#888; margin:-6px 0 12px;">Data absen diambil sekali saat aplikasi dibuka dan dipakai terus sampai Anda menyegarkannya. <a href="#" onclick="segarkanAbsen(); return false;">Segarkan sekarang</a></div>
+
                 <div class="summary-container" id="summary-absen" style="display: none;">
                     <div class="summary-box box-total">Total Siswa <span id="count-total">0</span></div>
                     <div class="summary-box box-hadir">Hadir <span id="count-hadir">0</span></div>
@@ -385,6 +387,7 @@
                 </div>
 
                 <div style="text-align: right; margin-top: 15px;">
+                    <button id="btn-hapus-absen" class="btn" style="display:none; width:auto; padding: 12px 24px; background:#e74c3c; color:white; margin-right:10px;" onclick="hapusAbsen()"><i class="fas fa-trash"></i> Hapus Absen Ini</button>
                     <button id="btn-simpan-absen" class="btn btn-primary" style="display:none; width:auto; padding: 12px 30px;" onclick="simpanAbsen()"><i class="fas fa-save"></i> Simpan Data Absen</button>
                 </div>
             </div>

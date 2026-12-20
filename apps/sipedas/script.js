@@ -387,7 +387,7 @@
         }
 
         // --- MENU ABSENSI ---
-        async function renderSiswa() {
+        async function renderSiswa(lewatiSinkron = false) {
             const idKelas = document.getElementById('sel-kelas').value;
             const tgl = document.getElementById('inp-tanggal').value;
             const tbody = document.getElementById('tbody-siswa');
@@ -401,14 +401,43 @@
 			document.getElementById('inp-cari-siswa').value = '';
 			document.getElementById('info-hasil-cari').innerText = '';
 			inputWali.value = '-';
+            const btnHapusAbsen = document.getElementById('btn-hapus-absen');
+            if (btnHapusAbsen) btnHapusAbsen.style.display = 'none';
+
+            // PERINGATAN SABTU / MINGGU (murni di browser, tidak memanggil server)
+            if (tgl) {
+                const namaHari = namaHariAkhirPekan(tgl);
+                if (namaHari && tglAkhirPekanDikonfirmasi !== tgl.split('T')[0]) {
+                    const jawab = await Swal.fire({
+                        icon: 'warning',
+                        title: 'Hari ' + namaHari,
+                        html: `Tanggal <b>${formatTanggalIndo(tgl)}</b> jatuh pada hari <b>${namaHari}</b>.<br>Yakin ingin mengisi absensi di hari ini?`,
+                        showCancelButton: true,
+                        confirmButtonText: 'Ya, Lanjutkan',
+                        cancelButtonText: 'Ganti Tanggal',
+                        confirmButtonColor: '#e67e22',
+                        allowOutsideClick: false
+                    });
+                    if (!jawab.isConfirmed) {
+                        tglAkhirPekanDikonfirmasi = null;
+                        document.getElementById('inp-tanggal').focus();
+                        return;
+                    }
+                    tglAkhirPekanDikonfirmasi = tgl.split('T')[0];
+                }
+            }
 
             if(!idKelas || !tgl) return;
 
-            // SINKRONISASI DATA TERBARU SEBELUM TAMPIL (PR No. 2)
-            showLoader("Menyinkronkan Data Absen...");
-            const resAbsen = await fetchBackend('read', { sheetName: 'Absen' });
-            hideLoader();
-            if(resAbsen.success) dataSemuaAbsen = resAbsen.data;
+            // HEMAT SERVER: data absen diunduh sekali saat aplikasi dibuka, lalu dipakai terus.
+            // Setelah simpan/hapus, data lokal diperbarui langsung (lewatiSinkron).
+            // Mau data paling baru? Klik "Segarkan sekarang" di bawah filter.
+            if (!lewatiSinkron && !cacheAbsenMasihSegar()) {
+                showLoader("Menyinkronkan Data Absen...");
+                const resAbsen = await fetchBackend('read', { sheetName: 'Absen' });
+                hideLoader();
+                if(resAbsen.success) dataSemuaAbsen = resAbsen.data;
+            }
 
             // Visual Format Tanggal di Header Tabel
             const tglIndo = formatTanggalIndo(tgl);
@@ -524,6 +553,7 @@
 			document.getElementById('tabel-siswa').style.display = 'table';
 			document.getElementById('btn-simpan-absen').style.display = 'inline-block';
 			document.getElementById('search-absen-wrap').style.display = 'block';
+			if (btnHapusAbsen) btnHapusAbsen.style.display = (absenHariIni && bolehHapusAbsen(absenHariIni)) ? 'inline-block' : 'none';
 			hitungRekap();
         }
 
@@ -693,12 +723,26 @@
                 const response = await fetchBackend(action, req);
                 if(response.success) {
                     Swal.fire('Berhasil!', 'Absensi tersimpan di database.', 'success');
-                    fetchBackend('read', { sheetName: 'Absen' }).then(res => { 
-                        if(res.success) {
-                            dataSemuaAbsen = res.data;
-                            renderSiswa(); // Render ulang agar UI kembali fresh
-                        }
-                    });
+                    if ((response.message || '').includes('otomatis diperbarui')) {
+                        // Server memakai baris milik guru lain (ID berbeda dgn yang kita kirim): sinkron sekali dari server
+                        fetchBackend('read', { sheetName: 'Absen' }).then(res => {
+                            if(res.success) { dataSemuaAbsen = res.data; renderSiswa(true); }
+                        });
+                    } else {
+                        // Cukup perbarui data lokal, tidak perlu mengunduh ulang semua absen
+                        perbaruiAbsenLokal({
+                            id_absen: payload[0],
+                            tanggal: formatTgl,
+                            id_tahun_ajar: angkaJikaBisa(id_tahun_ajar),
+                            semester: semester,
+                            id_kelas: angkaJikaBisa(idKelas),
+                            nisn: 'JSON_DATA',
+                            status: jsonString,
+                            keterangan: 'REKAP KELAS',
+                            id_petugas: userAktif.nama_petugas || 'Unknown'
+                        });
+                        renderSiswa(true); // Render ulang dari data lokal
+                    }
                 } else {
                     Swal.fire('Gagal', response.message || 'Terjadi kesalahan sistem.', 'error');
                 }
@@ -710,6 +754,102 @@
             }
         }
 
+        // -------------------------------------------------------------------
+        // CACHE ABSEN, PERINGATAN AKHIR PEKAN, DAN HAPUS ABSEN
+        // -------------------------------------------------------------------
+        let tglAkhirPekanDikonfirmasi = null;
+
+        function cacheAbsenMasihSegar() {
+            return !!waktuData; // data dari saat aplikasi dibuka dipakai terus, sampai guru menekan Segarkan
+        }
+
+        function angkaJikaBisa(v) {
+            return (v !== '' && v !== null && v !== undefined && !isNaN(Number(v))) ? Number(v) : v;
+        }
+
+        // Kembalikan 'Sabtu' / 'Minggu' bila tanggal (YYYY-MM-DD) jatuh di akhir pekan, selain itu ''
+        function namaHariAkhirPekan(tglStr) {
+            const p = String(tglStr).split('T')[0].split('-');
+            const h = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2])).getDay();
+            return h === 0 ? 'Minggu' : (h === 6 ? 'Sabtu' : '');
+        }
+
+        function perbaruiAbsenLokal(rec) {
+            const i = dataSemuaAbsen.findIndex(a => a.id_absen === rec.id_absen);
+            if (i >= 0) dataSemuaAbsen[i] = rec; else dataSemuaAbsen.unshift(rec);
+        }
+
+        // Boleh hapus: ADMIN, atau guru yang terakhir menyimpan absen tersebut
+        function bolehHapusAbsen(absen) {
+            if (!userAktif.token || (userAktif.Role || '').toLowerCase() === 'tamu') return false;
+            if ((userAktif.Role || '').toLowerCase() === 'admin') return true;
+            return !!absen && !!userAktif.nama_petugas && absen.id_petugas === userAktif.nama_petugas;
+        }
+
+        async function segarkanAbsen() {
+            showLoader("Menyegarkan Data Absen...");
+            const res = await fetchBackend('read', { sheetName: 'Absen' });
+            hideLoader();
+            if (res.success) { dataSemuaAbsen = res.data; renderSiswa(true); }
+            else Swal.fire('Gagal', res.message || 'Data gagal diperbarui. Coba lagi.', 'error');
+        }
+
+        async function hapusAbsen() {
+            if (!userAktif.token || userAktif.Role?.toLowerCase() === 'tamu') {
+                Swal.fire('Akses Ditolak', 'Anda tidak punya izin untuk aksi ini.', 'error');
+                return;
+            }
+            const btn = document.getElementById('btn-hapus-absen');
+            if (btn && btn.disabled) return;
+
+            const idKelas = document.getElementById('sel-kelas').value;
+            const tgl = document.getElementById('inp-tanggal').value;
+            if (!idKelas || !tgl) return;
+            const formatTgl = tgl.split('T')[0];
+            const absenAda = dataSemuaAbsen.find(a => normalisasiTanggal(a.tanggal) === formatTgl && a.id_kelas == idKelas && a.nisn === 'JSON_DATA');
+
+            if (!absenAda) {
+                Swal.fire('Info', 'Belum ada absensi tersimpan untuk kelas dan tanggal ini.', 'info');
+                return;
+            }
+            if (!bolehHapusAbsen(absenAda)) {
+                Swal.fire('Akses Ditolak', 'Absensi ini hanya bisa dihapus oleh admin atau guru yang menyimpannya (' + (absenAda.id_petugas || '-') + ').', 'error');
+                return;
+            }
+
+            const namaKelas = (dataKelas.find(k => k.id_kelas == idKelas) || {}).nama_kelas || '-';
+            const konfirmasi = await Swal.fire({
+                icon: 'warning',
+                title: 'Hapus Absensi Ini?',
+                html: `Absensi <b>${namaKelas}</b><br>${formatTanggalIndo(tgl)}<br>akan dihapus dan dikembalikan seperti semula (belum diisi).<br><span style="font-size:12px;color:#e74c3c;">Tindakan ini tidak bisa dibatalkan.</span>`,
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#e74c3c',
+                focusCancel: true
+            });
+            if (!konfirmasi.isConfirmed) return;
+
+            if (btn) btn.disabled = true;
+            Swal.fire({ title: 'Menghapus...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const response = await fetchBackend('delete', { sheetName: 'Absen', idColumnIndex: 0, idValue: absenAda.id_absen });
+                if (response.success) {
+                    // Cukup buang dari data lokal, tidak perlu unduh ulang semua absen
+                    dataSemuaAbsen = dataSemuaAbsen.filter(a => a.id_absen !== absenAda.id_absen);
+                    await Swal.fire('Terhapus', 'Absensi dihapus. Tampilan dikembalikan seperti semula.', 'success');
+                    renderSiswa(true);
+                } else {
+                    Swal.fire('Gagal', response.message || 'Terjadi kesalahan sistem.', 'error');
+                }
+            } catch (err) {
+                Swal.fire('Gagal', 'Koneksi terputus saat menghapus. Coba lagi.', 'error');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        
         // Helper: kembalikan tombol "Simpan Data Absen" ke kondisi semula (bisa diklik lagi)
         function bukaKunciTombolSimpanAbsen() {
             const btnSimpan = document.getElementById('btn-simpan-absen');
