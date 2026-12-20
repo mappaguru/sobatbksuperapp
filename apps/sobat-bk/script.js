@@ -2144,7 +2144,7 @@
 			}).then((result) => {
 				if (result.isConfirmed) {
 					if(isTab) {
-						window.open(url, '_blank');
+						window.open(tandaiPortal(url), '_blank');
 					} else {
 						openIframe(url, nama);
 					}
@@ -2177,7 +2177,7 @@
 			}).then((result) => {
 				if (result.isConfirmed) {
 					if(isTab) {
-						window.open(url, '_blank');
+						window.open(tandaiPortal(url), '_blank');
 					} else {
 						openIframe(url, nama);
 					}
@@ -3112,6 +3112,16 @@
         // ==========================================
         // UTILITAS IFRAME
         // ==========================================
+        // Tandai alamat aplikasi SUPERAPP yang dibuka dari Portal (agar tombol "Tanggal cetak" disembunyikan)
+        function tandaiPortal(url) {
+            try {
+                const u = new URL(url, location.href);
+                if (u.origin !== location.origin && !(u.protocol === 'file:' && location.protocol === 'file:')) return url;
+                u.searchParams.set('dari', 'portal');
+                return u.href;
+            } catch (e) { return url; }
+        }
+
         function openIframe(url, nama) {
 			const m = document.getElementById("iframe-modal");
 			document.getElementById("iframe-loader").classList.remove("hidden");
@@ -3122,7 +3132,7 @@
 				let fileId = url.match(/\/d\/(.*?)(\/|$)/);
 				if(fileId) url = `https://drive.google.com/file/d/${fileId[1]}/preview`;
 			}
-			document.getElementById("app-iframe").src = url;
+			document.getElementById("app-iframe").src = tandaiPortal(url);
 			
 			m.classList.remove('hidden'); m.classList.add('flex');
 			setTimeout(() => m.classList.remove('opacity-0'), 10);

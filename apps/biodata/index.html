@@ -11,7 +11,7 @@
     
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
 
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -27,68 +27,65 @@
     </div>
 
     <!-- 1. HALAMAN LOGIN (2 sisi di layar besar, 1 sisi saja di HP) -->
-	<div id="loginPage" class="d-flex flex-wrap" style="min-height: 100vh;">
+    <div id="loginPage" class="lg-wrap">
 
-		<!-- SISI KIRI: Branding (disembunyikan otomatis di layar HP) -->
-		<div class="d-none d-lg-flex flex-column justify-content-center align-items-center text-white p-5 position-relative overflow-hidden"
-			 style="width: 50%; background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);">
-			<div class="position-absolute" style="width:420px; height:420px; border-radius:50%; background:rgba(255,255,255,0.04); top:-140px; left:-140px;"></div>
-			<div class="position-absolute" style="width:320px; height:320px; border-radius:50%; background:rgba(249,115,22,0.08); bottom:-100px; right:-80px;"></div>
+        <!-- SISI KIRI: Branding (disembunyikan otomatis di layar HP) -->
+        <aside class="lg-brand d-none d-lg-flex">
+            <span class="lg-orb lg-orb1"></span><span class="lg-orb lg-orb2"></span>
+            <div class="lg-brand-isi">
+                <div class="lg-logo"><img data-identitas-src="logo" src="" alt="Logo Sekolah"></div>
+                <span class="lg-eyebrow">Sistem Informasi Kesiswaan</span>
+                <h1>RUANG DATA<br><span>SOBAT BK</span></h1>
+                <p class="lg-sekolah" data-identitas="nama"></p>
+                <ul class="lg-fitur">
+                    <li><i class="fas fa-database"></i><div><b>Data terpusat</b><small>Biodata peserta didik dalam satu ruang yang rapi</small></div></li>
+                    <li><i class="fas fa-chart-pie"></i><div><b>Biodata mudah dilengkapi</b><small>Lihat dan perbarui data diri dengan cepat</small></div></li>
+                    <li><i class="fas fa-user-check"></i><div><b>Data diperiksa</b><small>Perubahan data ditinjau Guru BK sebelum disimpan</small></div></li>
+                </ul>
+            </div>
+            <div class="lg-brand-kaki">Layanan Bimbingan &amp; Konseling</div>
+        </aside>
 
-			<div class="text-center position-relative" style="z-index:1; max-width: 430px;">
-				<img data-identitas-src="logo" src=""
-					 alt="Logo Sekolah"
-					 style="width: 110px; height: 110px; object-fit: contain; margin-bottom: 25px;">
-				<h2 class="fw-bold mb-2" style="letter-spacing: 0.5px;">RUANG DATA<br>SOBAT BK</h2>
-				<p class="opacity-75 mb-4" style="text-transform:uppercase" data-identitas="nama"></p>
-				<hr style="border-color: rgba(255,255,255,0.15); width: 60px; margin: 0 auto 25px;">
-				<p class="small opacity-50 mb-0">Satu ruang terpadu untuk data siswa, layanan, dan administrasi Bimbingan &amp; Konseling.</p>
-			</div>
-		</div>
+        <!-- SISI KANAN: Form Login -->
+        <main class="lg-form-sisi">
+            <div class="lg-kartu">
 
-		<!-- SISI KANAN: Form Login (tampil di semua ukuran layar, jadi satu-satunya sisi di HP) -->
-		<div class="d-flex flex-column justify-content-center align-items-center flex-grow-1 p-4" style="background: var(--bg-body); min-width: 300px;">
-			<div class="w-100" style="max-width: 400px;">
+                <!-- Logo ringkas, hanya muncul di HP -->
+                <div class="text-center mb-4 d-lg-none">
+                    <div class="lg-logo lg-logo-kecil"><img data-identitas-src="logo" src="" alt="Logo Sekolah"></div>
+                    <h4 class="fw-bold text-dark mb-1">RUANG DATA SOBAT BK</h4>
+                    <p class="text-muted small mb-0" style="text-transform:uppercase" data-identitas="nama"></p>
+                </div>
 
-				<!-- Logo & nama versi ringkas, cuma muncul di HP (di desktop sudah ada di sisi kiri) -->
-				<div class="text-center mb-4 d-lg-none">
-					<img data-identitas-src="logo" src=""
-						 alt="Logo Sekolah"
-						 style="width: 90px; height: 90px; object-fit: contain; margin-bottom: 15px;">
-					<h4 class="fw-bold text-dark mb-1">RUANG DATA SOBAT BK</h4>
-					<p class="text-muted small" style="text-transform:uppercase" data-identitas="nama"></p>
-				</div>
+                <div class="mb-4">
+                    <h3 class="lg-judul">Selamat Datang 👋</h3>
+                    <p class="text-muted small mb-0">Silakan masuk untuk melihat dan melengkapi biodata.</p>
+                </div>
 
-				<div class="d-none d-lg-block mb-4">
-					<h4 class="fw-bold text-dark mb-1">Selamat Datang 👋</h4>
-					<p class="text-muted small mb-0">Masuk untuk melanjutkan ke Ruang Data Sobat BK.</p>
-				</div>
+                <form id="loginForm" autocomplete="on">
+                    <label class="lg-label" for="username">NISN (Siswa) / Username (Guru)</label>
+                    <div class="lg-input mb-3">
+                        <i class="fas fa-user"></i>
+                        <input type="text" id="username" required placeholder="Siswa: NISN &middot; Guru: username" autocomplete="username" autocapitalize="none" spellcheck="false">
+                    </div>
 
-				<hr class="my-4 opacity-25 d-lg-none">
+                    <label class="lg-label" for="password">Password</label>
+                    <div class="lg-input mb-2">
+                        <i class="fas fa-lock"></i>
+                        <input type="password" id="password" required placeholder="Masukkan password" autocomplete="current-password">
+                        <button type="button" class="lg-mata" onclick="togglePassword()" tabindex="-1" aria-label="Tampilkan atau sembunyikan password"><i class="fas fa-eye" id="toggleIcon"></i></button>
+                    </div>
+                    <div class="lg-caps" id="capsPeringatan" hidden><i class="fas fa-triangle-exclamation me-1"></i>Caps Lock sedang aktif</div>
 
-				<form id="loginForm">
-					<div class="mb-3">
-						<label class="form-label small fw-bold text-secondary">USERNAME / NISN</label>
-						<input type="text" class="form-control form-control-lg bg-light border-0" id="username" required placeholder="Masukkan ID">
-					</div>
-					<div class="mb-4">
-						<label class="form-label small fw-bold text-secondary">PASSWORD</label>
-						<div class="input-group">
-							<input type="password" class="form-control form-control-lg bg-light border-0" id="password" required placeholder="••••••••">
-							<span class="input-group-text bg-light border-0 text-secondary" style="cursor: pointer;" onclick="togglePassword()">
-								<i class="fas fa-eye" id="toggleIcon"></i>
-							</span>
-						</div>
-					</div>
-					<button type="submit" class="btn btn-primary-custom w-100 py-3 fw-bold shadow-sm" style="border-radius: 10px;">MASUK SISTEM</button>
-				</form>
+                    <button type="submit" class="lg-tombol">MASUK <i class="fas fa-arrow-right ms-2"></i></button>
+                </form>
 
-				<div class="text-center mt-4">
-					<button class="btn btn-link btn-sm text-decoration-none text-muted" onclick="showAppInfo()">Informasi Sistem</button>
-				</div>
-			</div>
-		</div>
-	</div>
+                <div class="lg-bawah">
+                    <small class="text-muted d-block"><i class="fas fa-circle-question me-1"></i>Lupa akun atau password?<br>Hubungi Admin SOBAT BK.</small>
+                </div>
+            </div>
+        </main>
+    </div>
 
     <div id="guruPage" class="d-none">
         <div class="dashboard-wrapper">
@@ -98,51 +95,56 @@
                     <div class="sidebar-logo">
                         <img data-identitas-src="logo" src="" alt="Logo" style="max-width: 100%; max-height: 100%;">
                     </div>
-                    <h6 class="fw-bold mb-0">ADMINISTRATOR</h6>
-                    <small style="color: var(--color-orange); font-size: 0.75rem;">RUANG DATA SOBAT BK</small>
+                    <h6 class="sidebar-app mb-0">RUANG DATA<span> SOBAT BK</span></h6>
                 </div>
-                
-                <div class="p-3 d-flex align-items-center justify-content-between d-md-none" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
-					<span class="fw-bold text-white small text-uppercase tracking-wider">Navigasi</span>
-					<button type="button" class="btn-close btn-close-white" id="closeSidebarBtn" aria-label="Close"></button>
-				</div>
 
-				<div class="pt-3 flex-grow-1">
-					<p class="text-uppercase small fw-bold px-4 mb-2" style="color: rgba(255,255,255,0.4); font-size: 0.75rem;">Menu Utama</p>
-					<div class="nav flex-column nav-pills" id="v-pills-tab" role="tablist" aria-orientation="vertical">
-						<button class="nav-link active" id="pills-beranda-tab" data-bs-toggle="pill" data-bs-target="#pills-beranda" type="button" role="tab">
-							<i class="fas fa-home me-2"></i> Beranda
-						</button>
-						<button class="nav-link" id="pills-data-tab" data-bs-toggle="pill" data-bs-target="#pills-data" type="button" role="tab">
-							<i class="fas fa-users me-2"></i> Data Peserta Didik <span class="badge bg-danger ms-1 badge-inline" id="badgeBelumLengkap" style="display:none;">0</span>
-						</button>
-						<button class="nav-link admin-only" id="pills-req-tab" data-bs-toggle="pill" data-bs-target="#pills-req" type="button" role="tab" onclick="loadRequests()">
-							<i class="fas fa-clipboard-check me-2"></i> Validasi Data <span class="badge bg-danger ms-2" id="badgeReq" style="display:none;">0</span>
-						</button>
-						<button class="nav-link" id="pills-guru-tab" data-bs-toggle="pill" data-bs-target="#pills-guru" type="button" role="tab" onclick="loadTeachers()">
-							<i class="fas fa-chalkboard-teacher me-2"></i> Data Guru
-						</button>
-						<button class="nav-link admin-only" id="pills-kode-tab" data-bs-toggle="pill" data-bs-target="#pills-kode" type="button" role="tab" onclick="bukaKodeLogin()"><i class="fas fa-key me-2"></i> Kode Login</button>
-						<button class="nav-link" id="pills-bk-tab" data-bs-toggle="pill" data-bs-target="#pills-bk" type="button" role="tab" onclick="loadBkAccounts()">
-							<i class="fas fa-user-shield me-2"></i> Data Guru BK
-						</button>
-						<button class="nav-link" id="pills-pengaturan-tab" data-bs-toggle="pill" data-bs-target="#pills-pengaturan" type="button" role="tab" onclick="loadPengaturanForm()">
-							<i class="fas fa-gear me-2"></i> Pengaturan
-						</button>
-					</div>
-				</div>
-                
-                <div class="p-3 border-top" style="border-color: rgba(255,255,255,0.1) !important;">
-                    <div class="text-center small" style="color: rgba(255,255,255,0.5);">
-                        &copy; <span id="year-modern"></span> Mappaguru Online
+                <div class="p-3 d-flex align-items-center justify-content-between d-md-none" style="border-bottom: 1px solid rgba(255,255,255,0.1);">
+                    <span class="fw-bold text-white small text-uppercase tracking-wider">Navigasi</span>
+                    <button type="button" class="btn-close btn-close-white" id="closeSidebarBtn" aria-label="Close"></button>
+                </div>
+
+                <div class="sidebar-scroll flex-grow-1">
+                    <div class="nav flex-column nav-pills" id="v-pills-tab" role="tablist" aria-orientation="vertical">
+                        <p class="sidebar-label">Menu Utama</p>
+                        <button class="nav-link active" id="pills-beranda-tab" data-bs-toggle="pill" data-bs-target="#pills-beranda" type="button" role="tab">
+                            <span class="nav-ikon"><i class="fas fa-home"></i></span><span class="nav-teks">Beranda</span>
+                        </button>
+                        <button class="nav-link" id="pills-data-tab" data-bs-toggle="pill" data-bs-target="#pills-data" type="button" role="tab">
+                            <span class="nav-ikon"><i class="fas fa-users"></i></span><span class="nav-teks">Data Peserta Didik</span>
+                            <span class="badge bg-danger badge-inline" id="badgeBelumLengkap" style="display:none;" title="Siswa dengan data wajib belum lengkap">0</span>
+                        </button>
+                        <button class="nav-link admin-only" id="pills-req-tab" data-bs-toggle="pill" data-bs-target="#pills-req" type="button" role="tab" onclick="loadRequests()">
+                            <span class="nav-ikon"><i class="fas fa-clipboard-check"></i></span><span class="nav-teks">Validasi Data</span>
+                            <span class="badge bg-danger" id="badgeReq" style="display:none;" title="Menunggu validasi">0</span>
+                        </button>
+
+                        <p class="sidebar-label">Data Pendidik</p>
+                        <button class="nav-link" id="pills-guru-tab" data-bs-toggle="pill" data-bs-target="#pills-guru" type="button" role="tab" onclick="loadTeachers()">
+                            <span class="nav-ikon"><i class="fas fa-chalkboard-teacher"></i></span><span class="nav-teks">Data Guru</span>
+                        </button>
+                        <button class="nav-link" id="pills-bk-tab" data-bs-toggle="pill" data-bs-target="#pills-bk" type="button" role="tab" onclick="loadBkAccounts()">
+                            <span class="nav-ikon"><i class="fas fa-user-shield"></i></span><span class="nav-teks">Data Guru BK</span>
+                        </button>
+
+                        <p class="sidebar-label admin-only">Pengelolaan</p>
+                        <button class="nav-link admin-only" id="pills-kode-tab" data-bs-toggle="pill" data-bs-target="#pills-kode" type="button" role="tab" onclick="bukaKodeLogin()">
+                            <span class="nav-ikon"><i class="fas fa-key"></i></span><span class="nav-teks">Kode Login</span>
+                        </button>
+                        <button class="nav-link" id="pills-pengaturan-tab" data-bs-toggle="pill" data-bs-target="#pills-pengaturan" type="button" role="tab" onclick="loadPengaturanForm()">
+                            <span class="nav-ikon"><i class="fas fa-gear"></i></span><span class="nav-teks">Pengaturan</span>
+                        </button>
                     </div>
+                </div>
+
+                <div class="sidebar-foot">
+                    &copy; <span id="year-modern"></span> Mappaguru Online
                 </div>
             </nav>
 
             <div class="main-content">
                 <header class="topbar">
                     <div class="d-flex align-items-center">
-                        <button class="btn btn-light d-md-none me-3 border" onclick="document.getElementById('sidebarMenu').classList.toggle('show')">
+                        <button class="btn btn-light me-3 border" id="btnToggleSidebar" onclick="toggleSidebar()" title="Tampilkan / sembunyikan menu" aria-label="Tampilkan atau sembunyikan menu">
                             <i class="fas fa-bars"></i>
                         </button>
                         <div>
@@ -170,76 +172,181 @@
 
                         <div class="tab-pane fade show active" id="pills-beranda" role="tabpanel">
 
+                            <!-- HERO -->
+                            <section class="bh-hero">
+                                <div class="bh-hero-teks">
+                                    <span class="bh-eyebrow"><i class="fas fa-database me-2"></i>Ruang Data Sobat BK</span>
+                                    <h4 id="berandaHeroSekolah">Ringkasan Data Kesiswaan</h4>
+                                    <p class="mb-2">Gambaran menyeluruh data peserta didik: sebaran, kelengkapan, dan latar belakang yang relevan untuk layanan BK.</p>
+                                    <div class="bh-meta">
+                                        <span><i class="fas fa-user-tie me-1"></i><span id="berandaHeroGuru">-</span></span>
+                                        <span><i class="fas fa-clock me-1"></i>Diperbarui <span id="berandaHeroWaktu">-</span></span>
+                                    </div>
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
+                                        <div class="bh-seg" role="group" aria-label="Cakupan data">
+                                            <button type="button" id="bhScopeAktif" onclick="setBerandaScope('aktif')">Siswa Aktif</button>
+                                            <button type="button" id="bhScopeSemua" onclick="setBerandaScope('semua')">Semua Siswa</button>
+                                        </div>
+                                        <button type="button" class="bh-refresh" id="btnRefreshBeranda" onclick="refreshBeranda()" title="Ambil data terbaru dari server">
+                                            <i class="fas fa-sync-alt"></i><span>Segarkan Data</span>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="bh-ring-wrap" title="Rata-rata kelengkapan seluruh isian biodata">
+                                    <div class="bh-ring" id="bhRing" style="--p:0"><div><b id="bhRingNilai">0%</b><small>Kelengkapan<br>Biodata</small></div></div>
+                                </div>
+                            </section>
+
+                            <!-- KPI -->
                             <div class="row g-3 mb-4">
-                                <div class="col-6 col-md-2">
+                                <div class="col-6 col-lg-2">
                                     <div class="card card-custom stat-card p-3 h-100">
                                         <i class="fas fa-users stat-icon"></i>
                                         <p class="text-muted small fw-bold mb-1">Total Siswa</p>
                                         <h3 class="fw-bold mb-0 text-dark" id="statTotal">0</h3>
+                                        <small class="bh-sub" id="subTotal">&nbsp;</small>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-2">
+                                <div class="col-6 col-lg-2">
                                     <div class="card card-custom stat-card p-3 h-100">
                                         <i class="fas fa-male stat-icon"></i>
                                         <p class="text-muted small fw-bold mb-1">Laki-laki</p>
                                         <h3 class="fw-bold mb-0" style="color: var(--bg-sidebar);" id="statL">0</h3>
+                                        <small class="bh-sub" id="subL">&nbsp;</small>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-2">
+                                <div class="col-6 col-lg-2">
                                     <div class="card card-custom stat-card orange p-3 h-100">
                                         <i class="fas fa-female stat-icon" style="color: var(--color-orange);"></i>
                                         <p class="text-muted small fw-bold mb-1">Perempuan</p>
                                         <h3 class="fw-bold mb-0" style="color: var(--color-orange);" id="statP">0</h3>
+                                        <small class="bh-sub" id="subP">&nbsp;</small>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-2">
+                                <div class="col-6 col-lg-2">
                                     <div class="card card-custom stat-card green p-3 h-100">
                                         <i class="fas fa-layer-group stat-icon" style="color: var(--color-green);"></i>
-                                        <p class="text-muted small fw-bold mb-1">Kelas Aktif</p>
+                                        <p class="text-muted small fw-bold mb-1">Jumlah Kelas</p>
                                         <h3 class="fw-bold mb-0" style="color: var(--color-green);" id="statKelas">0</h3>
+                                        <small class="bh-sub" id="subKelas">&nbsp;</small>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-2">
-                                    <div class="card card-custom stat-card p-3 h-100" style="border-left-color:#dc3545;">
+                                <div class="col-6 col-lg-2">
+                                    <div class="card card-custom stat-card bh-klik p-3 h-100" style="border-left-color:#dc3545;" onclick="document.getElementById('pills-data-tab').click()" title="Buka Data Peserta Didik">
                                         <i class="fas fa-exclamation-circle stat-icon" style="color:#dc3545;"></i>
                                         <p class="text-muted small fw-bold mb-1">Belum Lengkap</p>
                                         <h3 class="fw-bold mb-0" style="color:#dc3545;" id="statBelumLengkap">0</h3>
+                                        <small class="bh-sub" id="subBelum">&nbsp;</small>
                                     </div>
                                 </div>
-                                <div class="col-6 col-md-2">
-                                    <div class="card card-custom stat-card p-3 h-100" style="border-left-color:#f97316;">
+                                <div class="col-6 col-lg-2">
+                                    <div class="card card-custom stat-card bh-klik p-3 h-100" style="border-left-color:#f97316;" onclick="var t=document.getElementById('pills-req-tab'); if(t) t.click()" title="Buka Validasi Data">
                                         <i class="fas fa-clipboard-check stat-icon" style="color:#f97316;"></i>
                                         <p class="text-muted small fw-bold mb-1">Menunggu Validasi</p>
                                         <h3 class="fw-bold mb-0" style="color:#f97316;" id="statMenunggu">0</h3>
+                                        <small class="bh-sub" id="subMenunggu">Pengajuan perubahan data</small>
                                     </div>
                                 </div>
                             </div>
 
+                            <!-- TEMUAN UTAMA -->
+                            <div class="card card-custom bh-card mb-4">
+                                <div class="bh-judul"><i class="fas fa-lightbulb"></i><div><h6>Temuan Utama</h6><small>Disimpulkan otomatis dari data yang tersimpan</small></div></div>
+                                <ul class="bh-temuan" id="berandaTemuan"><li class="text-muted">Memuat data...</li></ul>
+                            </div>
+
+                            <!-- 1. SEBARAN -->
+                            <h6 class="bh-bagian"><span>1</span>Sebaran Peserta Didik</h6>
                             <div class="row g-3 mb-4">
-                                <div class="col-md-8">
-                                    <div class="card card-custom p-3 h-100">
-                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-chart-bar me-2 text-muted"></i>Statistik Siswa per Kelas</h6>
-                                        <div style="height: 250px;"><canvas id="chartKelas"></canvas></div>
+                                <div class="col-lg-8">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-chart-bar"></i><div><h6>Jumlah Siswa per Kelas</h6><small>Batang menumpuk laki-laki dan perempuan; angka di atas batang = total kelas</small></div></div>
+                                        <div class="bh-chart" id="wrapKelas" style="height: 300px;"><canvas id="chartKelas"></canvas></div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-4">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-venus-mars"></i><div><h6>Komposisi Jenis Kelamin</h6><small>Persentase dari total siswa</small></div></div>
+                                        <div class="bh-chart bh-donut" id="wrapGender" style="height: 300px;"><canvas id="chartGender"></canvas></div>
                                     </div>
                                 </div>
                                 <div class="col-md-4">
-                                    <div class="card card-custom p-3 h-100">
-                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-chart-pie me-2 text-muted"></i>Komposisi Gender</h6>
-                                        <div style="height: 250px; display: flex; justify-content: center;"><canvas id="chartGender"></canvas></div>
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-user-check"></i><div><h6>Status Sekolah</h6><small>Seluruh siswa terdaftar</small></div></div>
+                                        <div class="bh-chart bh-donut" id="wrapStatus" style="height: 250px;"><canvas id="chartStatus"></canvas></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-pray"></i><div><h6>Agama</h6><small>Jumlah siswa per agama</small></div></div>
+                                        <div class="bh-chart" id="wrapAgama" style="height: 250px;"><canvas id="chartAgama"></canvas></div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-tint"></i><div><h6>Golongan Darah</h6><small>Berguna untuk kebutuhan UKS &amp; darurat</small></div></div>
+                                        <div class="bh-chart bh-donut" id="wrapDarah" style="height: 250px;"><canvas id="chartDarah"></canvas></div>
                                     </div>
                                 </div>
                             </div>
 
+                            <!-- 2. KUALITAS DATA -->
+                            <h6 class="bh-bagian"><span>2</span>Kelengkapan Data</h6>
                             <div class="row g-3 mb-4">
-                                <div class="col-md-4">
-                                    <div class="card card-custom p-3 h-100">
-                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-chart-pie me-2 text-muted"></i>Komposisi Status Sekolah</h6>
-                                        <div style="height: 220px; display: flex; justify-content: center;"><canvas id="chartStatus"></canvas></div>
+                                <div class="col-lg-6">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-tasks"></i><div><h6>Kelengkapan Biodata per Kelas</h6><small>Hijau ≥ 80% · Kuning 50–79% · Merah &lt; 50%</small></div></div>
+                                        <div class="bh-chart" id="wrapLengkapKelas" style="height: 320px;"><canvas id="chartLengkapKelas"></canvas></div>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
-                                    <div class="card card-custom p-3 h-100">
-                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-school me-2 text-muted"></i>Informasi Sekolah</h6>
+                                <div class="col-lg-6">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-clipboard-list"></i><div><h6>Kelengkapan per Kelompok Data</h6><small>Bagian biodata mana yang paling banyak kosong</small></div></div>
+                                        <div class="bh-chart" id="wrapLengkapGrup" style="height: 320px;"><canvas id="chartLengkapGrup"></canvas></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 3. LATAR BELAKANG -->
+                            <h6 class="bh-bagian"><span>3</span>Latar Belakang Siswa untuk Layanan BK</h6>
+                            <div class="row g-3 mb-4">
+                                <div class="col-12">
+                                    <div class="card card-custom bh-card">
+                                        <div class="bh-judul"><i class="fas fa-hand-holding-heart"></i><div><h6>Indikator Perhatian BK</h6><small>Dihitung dari biodata yang sudah terisi, bukan diagnosis. Gunakan sebagai petunjuk awal.</small></div></div>
+                                        <div class="bh-indikator" id="berandaIndikator"></div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-people-roof"></i><div><h6>Status Orang Tua</h6><small>Kondisi ayah dan ibu kandung/wali</small></div></div>
+                                        <div class="bh-chart" id="wrapOrtu" style="height: 220px;"><canvas id="chartOrtu"></canvas></div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-house-user"></i><div><h6>Tinggal Bersama</h6><small>Dengan siapa siswa tinggal sehari-hari</small></div></div>
+                                        <div class="bh-chart" id="wrapTinggal" style="height: 220px;"><canvas id="chartTinggal"></canvas></div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-wallet"></i><div><h6>Penghasilan Orang Tua</h6><small>Gabungan ayah + ibu yang sudah diisi</small></div></div>
+                                        <div class="bh-chart" id="wrapGaji" style="height: 260px;"><canvas id="chartGaji"></canvas></div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-6">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-route"></i><div><h6>Jarak Rumah ke Sekolah</h6><small>Dalam kilometer</small></div></div>
+                                        <div class="bh-chart" id="wrapJarak" style="height: 260px;"><canvas id="chartJarak"></canvas></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 4. INFO & PERHATIAN -->
+                            <div class="row g-3 mb-4">
+                                <div class="col-md-5">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-school"></i><div><h6>Informasi Sekolah</h6></div></div>
                                         <p class="fw-bold text-dark mb-1" id="berandaSekolahNama">-</p>
                                         <p class="text-muted small mb-2" id="berandaSekolahAlamat" style="white-space: pre-line;">-</p>
                                         <hr class="opacity-25">
@@ -247,10 +354,10 @@
                                         <p class="small text-muted mb-0"><i class="fas fa-clock me-2"></i>Terakhir diperbarui: <span class="fw-bold text-dark" id="berandaWaktuUpdate">-</span></p>
                                     </div>
                                 </div>
-                                <div class="col-md-4">
-                                    <div class="card card-custom p-3 h-100">
-                                        <h6 class="fw-bold text-dark mb-3 border-bottom pb-2"><i class="fas fa-bell me-2 text-muted"></i>Perlu Perhatian</h6>
-                                        <div id="berandaPerluPerhatian" style="max-height: 210px; overflow-y: auto;">
+                                <div class="col-md-7">
+                                    <div class="card card-custom bh-card h-100">
+                                        <div class="bh-judul"><i class="fas fa-bell"></i><div><h6>Perlu Perhatian</h6><small>Siswa dengan data wajib yang masih kosong</small></div></div>
+                                        <div id="berandaPerluPerhatian" style="max-height: 230px; overflow-y: auto;">
                                             <p class="text-muted small text-center py-3 mb-0">Memuat data...</p>
                                         </div>
                                     </div>
@@ -844,8 +951,8 @@
                     <div class="text-start small text-dark mt-3">
                         <p><b>Petunjuk Akses:</b></p>
                         <ul class="ps-3 mb-3 text-muted">
-                            <li>Admin/Guru login menggunakan Username.</li>
-                            <li>Siswa login menggunakan NISN.</li>
+                            <li>Siswa masuk menggunakan NISN.</li>
+                            <li>Guru/Admin masuk menggunakan Username.</li>
                         </ul>
                         <p class="mb-1"><b>Pengembang:</b></p>
                         <p class="fw-bold text-primary mb-0">Muhammad Hasratul</p>

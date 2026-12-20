@@ -2,7 +2,29 @@
 (function () {
   var KUNCI = 'superapp_tanggal_cetak';
   var nilai = '';
-  try { nilai = sessionStorage.getItem(KUNCI) || ''; } catch (e) {}
+  // Dibuka dari Portal Layanan SOBAT BK (siswa/umum): tombol disembunyikan, tanggal selalu otomatis.
+  // Dibuka lewat Super App guru (induknya index.html/guru.html) tombol tetap tampil.
+  var dariPortal = false, PENANDA = 'superapp_dari_portal';
+  function dipakaiPortal(path) { return /\/apps\/sobat-bk\//.test(path); }
+  // Setiap pemeriksaan dibungkus sendiri: di file:/// atau lintas-situs, membaca alamat induk iframe
+  // ditolak browser, dan itu tidak boleh membatalkan pemeriksaan lainnya.
+  var adaInduk = window !== window.parent;
+  // 1) Di dalam iframe Portal (termasuk iframe di dalam iframe), bila alamat induk boleh dibaca
+  try {
+    var w = window;
+    while (w !== w.parent) { w = w.parent; if (dipakaiPortal(w.location.pathname)) { dariPortal = true; break; } }
+  } catch (e) {}
+  // 2) Penanda ?dari=portal yang dipasang Portal (jalan juga di file:/// dan tab baru)
+  try { if (!dariPortal && /[?&]dari=portal(&|$)/.test(location.search)) dariPortal = true; } catch (e) {}
+  // 3) Referrer dari Portal
+  try { if (!dariPortal && document.referrer && dipakaiPortal(new URL(document.referrer).pathname)) dariPortal = true; } catch (e) {}
+  // 4) Pindah halaman di tab yang sama: tanda diingat selama tab terbuka
+  try {
+    if (dariPortal) sessionStorage.setItem(PENANDA, '1');
+    else if (adaInduk) sessionStorage.removeItem(PENANDA);   // dibuka lewat Super App guru
+    else if (sessionStorage.getItem(PENANDA) === '1') dariPortal = true;
+  } catch (e) {}
+  if (!dariPortal) { try { nilai = sessionStorage.getItem(KUNCI) || ''; } catch (e) {} }
   function format(iso) {
     var p = iso.split('-').map(Number);
     return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -19,6 +41,7 @@
     el.innerText = window.tglCetak(cadangan);
   };
   function pasang() {
+    if (dariPortal) return;
     var gaya = document.createElement('style');
     gaya.textContent = '#kotak-tgl-cetak{position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:90;font:600 12px Arial,sans-serif;color:#0f172a}' +
       '#kotak-tgl-cetak summary{list-style:none;cursor:pointer;background:#fff;border:1px solid #cbd5e1;border-radius:999px;padding:8px 12px;box-shadow:0 4px 12px rgba(0,0,0,.2)}' +

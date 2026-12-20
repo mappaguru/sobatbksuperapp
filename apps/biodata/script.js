@@ -112,6 +112,13 @@
             if(input.type === "password") { input.type = "text"; icon.classList.replace("fa-eye", "fa-eye-slash"); } 
             else { input.type = "password"; icon.classList.replace("fa-eye-slash", "fa-eye"); }
         }
+        // peringatan Caps Lock pada kolom password
+        (function () {
+            const pw = document.getElementById('password'), w = document.getElementById('capsPeringatan');
+            if (!pw || !w) return;
+            const cek = e => { if (e.getModifierState) w.hidden = !e.getModifierState('CapsLock'); };
+            pw.addEventListener('keydown', cek); pw.addEventListener('keyup', cek); pw.addEventListener('blur', () => { w.hidden = true; });
+        })();
         function showAppInfo() { new bootstrap.Modal(document.getElementById('infoModal')).show(); }
         function convertToLH3(url) {
             if (!url) return "https://via.placeholder.com/150";
@@ -122,6 +129,24 @@
             else if (url.includes('/d/')) id = url.match(/\/d\/(.+?)\//)?.[1];
             return id ? `https://lh3.googleusercontent.com/d/${id}` : url;
         }
+        // --- FOTO SISWA: bila belum ada foto, tampilkan ikon laki-laki / perempuan ---
+        function avatarGender(jk) {
+            const j = String(jk || '').toLowerCase();
+            const p = j.startsWith('p'), l = j.startsWith('l');
+            const bg = p ? '#ffedd5' : l ? '#dbeafe' : '#e2e8f0', tubuh = p ? '#f97316' : l ? '#1e3a8a' : '#64748b', kulit = p ? '#fdba74' : l ? '#93c5fd' : '#cbd5e1';
+            const rambut = p ? '<path d="M28 50c-2-22 8-32 22-32s24 10 22 32c0 8-3 14-6 16V46H34v20c-3-2-6-8-6-16z" fill="'+tubuh+'"/>'
+                             : l ? '<path d="M35 43C33 27 41 23 50 23S67 27 65 43C61 37 57 35 50 35S39 37 35 43z" fill="'+tubuh+'"/>' : '';
+            const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="'+bg+'"/>'
+                + (p ? rambut : '') + '<path d="M16 100c2-18 16-28 34-28s32 10 34 28z" fill="'+tubuh+'"/>'
+                + '<rect x="44" y="60" width="12" height="14" rx="5" fill="'+kulit+'"/><ellipse cx="50" cy="45" rx="14" ry="16" fill="'+kulit+'"/>' + (l ? rambut : '')
+                + (p ? '<path d="M36 40c6-2 12-6 14-12 4 6 9 10 14 12-1-10-7-16-14-16s-13 6-14 16z" fill="'+tubuh+'"/>' : '') + '</svg>';
+            return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        }
+        function fotoSiswaSrc(s) { return bdKosong(s && s.Foto_URL) ? avatarGender(s && s.Jenis_Kelamin) : convertToLH3(s.Foto_URL); }
+        // atribut untuk <img>: jatuh ke ikon bila tautan foto rusak
+        function fotoOnError(s) { return `onerror="this.onerror=null;this.src=avatarGender('${(s && s.Jenis_Kelamin) || ''}')"`; }
+        function setFotoEl(el, s) { if (!el) return; el.onerror = () => { el.onerror = null; el.src = avatarGender(s && s.Jenis_Kelamin); }; el.src = fotoSiswaSrc(s); }
+
         function formatRupiah(n) { return n ? new Intl.NumberFormat('id-ID', {style:'currency', currency:'IDR', minimumFractionDigits:0}).format(String(n).replace(/[^0-9]/g,'')) : "-"; }
         function formatTanggal(d) { if(!d) return "-"; const date = new Date(d); return isNaN(date) ? d : new Intl.DateTimeFormat('id-ID', {dateStyle:'long'}).format(date); }
         function showLoading(show) { document.getElementById('loading').style.display = show ? 'flex' : 'none'; }
@@ -136,6 +161,7 @@
             const btn = document.getElementById('themeToggleBtn');
             if (btn) btn.innerHTML = theme === 'dark' ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
             try { localStorage.setItem('biodata_theme', theme); } catch(e) {}
+            try { if (typeof allStudentsData !== 'undefined' && allStudentsData.length) renderCharts(bhCakupan()); } catch(e) {}
         }
 
         // --- SALIN NISN ---
@@ -313,27 +339,52 @@
         }
 
         // --- BERANDA (ringkasan menyeluruh, tidak terpengaruh filter tabel) ---
-        function updateBerandaOverview() {
-            updateDashboardUI(allStudentsData);
-            renderCharts(allStudentsData);
+        // --- SIDEBAR: laptop = sembunyikan/tampilkan (diingat), HP = buka/tutup ---
+        function toggleSidebar() {
+            if (window.matchMedia('(max-width: 768px)').matches) {
+                document.getElementById('sidebarMenu').classList.toggle('show');
+                return;
+            }
+            const tutup = document.body.classList.toggle('sidebar-tutup');
+            try { localStorage.setItem('biodata_sidebar_tutup', tutup ? '1' : '0'); } catch (e) {}
+            // grafik menyesuaikan lebar baru
+            setTimeout(() => { Object.values(bhInst).forEach(c => { try { c.resize(); } catch (e) {} }); }, 320);
+        }
+        try { if (localStorage.getItem('biodata_sidebar_tutup') === '1') document.body.classList.add('sidebar-tutup'); } catch (e) {}
 
-            const belumLengkap = allStudentsData.filter(isDataIncomplete).length;
-            const elBelum = document.getElementById('statBelumLengkap');
-            if (elBelum) elBelum.innerText = belumLengkap;
+        // --- BERANDA: ambil ulang dari server ---
+        async function refreshBeranda() {
+            const btn = document.getElementById('btnRefreshBeranda');
+            if (!btn || btn.disabled) return;
+            btn.disabled = true; btn.classList.add('memuat');
+            try {
+                await Promise.all([loadAllStudents(), loadRequests()]);
+                Toast.fire({ icon: 'success', title: 'Data berhasil disegarkan' });
+            } finally { btn.disabled = false; btn.classList.remove('memuat'); }
+        }
+
+        function updateBerandaOverview() {
+            const cakupan = bhCakupan();
+            updateDashboardUI(cakupan);
+            renderCharts(cakupan);
+
+            // lencana menu "Data Peserta Didik" menghitung seluruh siswa (sama dengan isi tabel)
+            const belumSemua = allStudentsData.filter(isDataIncomplete).length;
             const badgeBL = document.getElementById('badgeBelumLengkap');
-            if (badgeBL) { badgeBL.innerText = belumLengkap; badgeBL.style.display = belumLengkap > 0 ? 'inline-block' : 'none'; }
+            if (badgeBL) { badgeBL.innerText = belumSemua; badgeBL.style.display = belumSemua > 0 ? 'inline-block' : 'none'; }
+
+            const aktif = document.getElementById('bhScopeAktif'), semua = document.getElementById('bhScopeSemua');
+            if (aktif) aktif.classList.toggle('on', berandaScope === 'aktif');
+            if (semua) semua.classList.toggle('on', berandaScope === 'semua');
 
             const conf = appConfig.config || {};
-            const elNama = document.getElementById('berandaSekolahNama');
-            const elAlamat = document.getElementById('berandaSekolahAlamat');
-            if (elNama) elNama.innerText = conf.NAMA_SEKOLAH || '-';
-            if (elAlamat) elAlamat.innerText = conf.ALAMAT || '-';
-
-            const elGuru = document.getElementById('berandaGuruNama');
-            if (elGuru) elGuru.innerText = (currentUser && currentUser.nama) ? currentUser.nama : '-';
-
-            const elWaktu = document.getElementById('berandaWaktuUpdate');
-            if (elWaktu) elWaktu.innerText = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+            const waktu = new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date());
+            const guru = (currentUser && currentUser.nama) ? currentUser.nama : '-';
+            const isi = (id, v) => { const e = document.getElementById(id); if (e) e.innerText = v; };
+            isi('berandaSekolahNama', conf.NAMA_SEKOLAH || '-'); isi('berandaSekolahAlamat', conf.ALAMAT || '-');
+            isi('berandaHeroSekolah', conf.NAMA_SEKOLAH || 'Ringkasan Data Kesiswaan');
+            isi('berandaGuruNama', guru); isi('berandaHeroGuru', guru);
+            isi('berandaWaktuUpdate', waktu); isi('berandaHeroWaktu', waktu);
 
             renderPerluPerhatian();
         }
@@ -341,7 +392,7 @@
         function renderPerluPerhatian() {
             const container = document.getElementById('berandaPerluPerhatian');
             if (!container) return;
-            const incomplete = allStudentsData.filter(isDataIncomplete);
+            const incomplete = bhCakupan().filter(isDataIncomplete);
 
             if (incomplete.length === 0) {
                 container.innerHTML = '<p class="text-muted small text-center py-3 mb-0"><i class="fas fa-check-circle text-success me-1"></i>Semua data siswa sudah lengkap.</p>';
@@ -350,7 +401,7 @@
 
             container.innerHTML = incomplete.slice(0, 6).map(s => `
                 <div class="d-flex justify-content-between align-items-center py-2 border-bottom small">
-                    <span class="text-dark">${s.Nama_Lengkap} <span class="text-muted">(${s.Kelas || '-'})</span></span>
+                    <span class="text-dark">${bdEsc(s.Nama_Lengkap || '(tanpa nama)')} <span class="text-muted">(${bdEsc(s.Kelas || '-')})</span></span>
                     <button class="btn btn-sm btn-outline-warning" title="Lengkapi data" onclick="gotoBiodataSiswa('${(s.Nama_Lengkap || '').replace(/'/g, "\\'")}')"><i class="fas fa-arrow-right"></i></button>
                 </div>`).join('');
 
@@ -420,7 +471,7 @@
 							<input class="form-check-input student-checkbox border-secondary shadow-sm" type="checkbox" value="${s.NISN}" onchange="updateStudentBulkUI()">
 						</td>
 						<td class="text-center fw-bold text-muted">${start + idx + 1}</td>
-						<td class="text-center"><img src="${convertToLH3(s.Foto_URL)}" class="thumb-img shadow-sm"></td>
+						<td class="text-center"><img src="${fotoSiswaSrc(s)}" ${fotoOnError(s)} loading="lazy" alt="" class="thumb-img shadow-sm"></td>
 						<td><div class="fw-bold text-dark mb-1" style="font-size:0.95rem;">${namaHighlight} ${incompleteBadge}</div><small class="text-muted"><i class="fas fa-id-badge me-1"></i>${s.NISN} ${copyBtn}</small></td>
 						<td><span class="badge bg-light text-dark border border-secondary-subtle px-2 py-1">${s.Kelas}</span></td>
 						<td>${genderBadge}</td>
@@ -440,7 +491,7 @@
 						<div class="student-mobile-card">
 							<div class="sm-top">
 								<input class="form-check-input student-checkbox border-secondary shadow-sm" type="checkbox" value="${s.NISN}" onchange="updateStudentBulkUI()">
-								<img src="${convertToLH3(s.Foto_URL)}" class="thumb-img shadow-sm">
+								<img src="${fotoSiswaSrc(s)}" ${fotoOnError(s)} loading="lazy" alt="" class="thumb-img shadow-sm">
 								<div class="flex-grow-1">
 									<div class="fw-bold text-dark" style="font-size:0.9rem;">${start + idx + 1}. ${namaHighlight} ${incompleteBadge}</div>
 									<small class="text-muted"><i class="fas fa-id-badge me-1"></i>${s.NISN} ${copyBtn}</small>
@@ -501,53 +552,366 @@
             });
         }
 
-        // --- CHARTS ---
-        function renderCharts(data) {
-            const l = data.filter(s => s.Jenis_Kelamin === 'Laki-laki').length;
-            const p = data.filter(s => s.Jenis_Kelamin === 'Perempuan').length;
-            const classCounts = {};
-            data.forEach(s => { if(s.Kelas) classCounts[s.Kelas] = (classCounts[s.Kelas] || 0) + 1; });
-            const classLabels = Object.keys(classCounts).sort();
-            const classValues = classLabels.map(c => classCounts[c]);
+        // =====================================================================
+        // BERANDA PROFESIONAL: kartu ringkasan, grafik, temuan otomatis
+        // =====================================================================
+        let berandaScope = 'aktif';
+        try { berandaScope = localStorage.getItem('biodata_beranda_scope') || 'aktif'; } catch (e) {}
+        const bhInst = {};
+        const BH_TUTUP_STATUS = ['Lulus', 'Keluar', 'Pindah'];
+        const BH_GRUP_OPSIONAL = ['WALI SISWA'];
+        const BH_KATEGORI = { biru: '#1e3a8a', biruTerang: '#3b82f6', oranye: '#f97316', hijau: '#10b981', merah: '#dc3545', kuning: '#f59e0b', ungu: '#7c3aed', tosca: '#0d9488', pink: '#db2777', abu: '#94a3b8' };
+        const BH_SERI = ['#3b82f6', '#f97316', '#10b981', '#7c3aed', '#f59e0b', '#0d9488', '#db2777', '#64748b'];
 
-            const ctxGender = document.getElementById('chartGender').getContext('2d');
-            if (chartGenderInstance) chartGenderInstance.destroy(); 
-            chartGenderInstance = new Chart(ctxGender, {
+        const bhPersen = (n, total) => total ? Math.round(n * 1000 / total) / 10 : 0;
+        const bhFmt = n => new Intl.NumberFormat('id-ID').format(n);
+        const bhPct = n => String(n).replace('.', ',') + '%';
+        const BH_ROMAWI = { I: 1, II: 2, III: 3, IV: 4, V: 5, VI: 6, VII: 7, VIII: 8, IX: 9, X: 10, XI: 11, XII: 12 };
+        function bhTingkat(k) {
+            const m = String(k).trim().toUpperCase().match(/^(\d+|[IVX]+)\b/);
+            if (!m) return 999;
+            return /^\d+$/.test(m[1]) ? parseInt(m[1], 10) : (BH_ROMAWI[m[1]] || 999);
+        }
+        const bhCmpKelas = (a, b) => (bhTingkat(a) - bhTingkat(b)) || String(a).localeCompare(String(b), 'id', { numeric: true });
+        const bhIsi = v => !bdKosong(v);
+        function bhTema() {
+            const gelap = document.body.getAttribute('data-theme') === 'dark';
+            return { gelap, teks: gelap ? '#cbd5e1' : '#475569', grid: gelap ? '#334155' : '#e2e8f0', putih: gelap ? '#1e293b' : '#ffffff',
+                     laki: gelap ? '#60a5fa' : '#1e3a8a', kosong: gelap ? '#475569' : '#cbd5e1' };
+        }
+        function bhCakupan() {
+            const semua = allStudentsData || [];
+            if (berandaScope === 'semua') return semua;
+            return semua.filter(s => !BH_TUTUP_STATUS.includes(String(s.Status_Sekolah || '').trim()));
+        }
+        function setBerandaScope(s) {
+            berandaScope = s === 'semua' ? 'semua' : 'aktif';
+            try { localStorage.setItem('biodata_beranda_scope', berandaScope); } catch (e) {}
+            updateBerandaOverview();
+        }
+
+        // ---------- plugin Chart.js: angka pada batang & teks di tengah donat ----------
+        const bhPlugin = {
+            id: 'bh',
+            afterDatasetsDraw(chart, args, o) {
+                if (!o || !o.mode) return;
+                const t = bhTema(), ctx = chart.ctx;
+                ctx.save(); ctx.font = '700 11px Inter, sans-serif';
+                const horiz = chart.options.indexAxis === 'y';
+                if (o.mode === 'total') {          // batang menumpuk vertikal: total di atas
+                    const last = chart.data.datasets.length - 1, meta = chart.getDatasetMeta(last);
+                    ctx.fillStyle = t.teks; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+                    meta.data.forEach((el, j) => {
+                        const sum = chart.data.datasets.reduce((a, d, i) => a + (chart.getDatasetMeta(i).hidden ? 0 : (d.data[j] || 0)), 0);
+                        if (sum) ctx.fillText(sum, el.x, el.y - 5);
+                    });
+                } else if (o.mode === 'ujung') {    // batang tunggal: nilai di ujung
+                    ctx.fillStyle = t.teks;
+                    chart.data.datasets.forEach((d, i) => chart.getDatasetMeta(i).data.forEach((el, j) => {
+                        const v = d.data[j]; if (!v && v !== 0) return;
+                        const txt = o.format ? o.format(v, j) : v;
+                        if (horiz) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(txt, el.x + 6, el.y); }
+                        else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(txt, el.x, el.y - 4); }
+                    }));
+                } else if (o.mode === 'segmen') {   // batang menumpuk mendatar: angka di dalam segmen
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    chart.data.datasets.forEach((d, i) => { const m = chart.getDatasetMeta(i); if (m.hidden) return; ctx.fillStyle = d.label === 'Belum diisi' ? t.teks : '#fff';
+                        m.data.forEach((el, j) => { const v = d.data[j]; if (v && Math.abs(el.x - el.base) > 26) ctx.fillText(v, (el.x + el.base) / 2, el.y); }); });
+                } else if (o.mode === 'donat') {    // tulisan di tengah donat
+                    const a = chart.chartArea, cx = (a.left + a.right) / 2, cy = (a.top + a.bottom) / 2;
+                    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                    ctx.fillStyle = t.gelap ? '#f1f5f9' : '#1e293b'; ctx.font = '800 26px Inter, sans-serif'; ctx.fillText(o.angka, cx, cy - 8);
+                    ctx.fillStyle = t.teks; ctx.font = '600 11px Inter, sans-serif'; ctx.fillText(o.label, cx, cy + 14);
+                }
+                ctx.restore();
+            }
+        };
+
+        // ---------- pembuat grafik: otomatis tampilkan "belum ada data" bila kosong ----------
+        function bhGambar(id, wrapId, cfg, ada) {
+            const wrap = document.getElementById(wrapId), cv = document.getElementById(id);
+            if (!wrap || !cv || typeof Chart === 'undefined') return;
+            if (bhInst[id]) { bhInst[id].destroy(); delete bhInst[id]; }
+            let pesan = wrap.querySelector('.bh-kosong-msg');
+            if (!ada) {
+                cv.style.display = 'none';
+                if (!pesan) { pesan = document.createElement('div'); pesan.className = 'bh-kosong-msg'; wrap.appendChild(pesan); }
+                pesan.innerHTML = '<i class="fas fa-chart-simple"></i><span>Belum ada data untuk ditampilkan</span>';
+                return;
+            }
+            if (pesan) pesan.remove();
+            cv.style.display = '';
+            Chart.defaults.font.family = 'Inter, sans-serif';
+            cfg.plugins = (cfg.plugins || []).concat([bhPlugin]);
+            bhInst[id] = new Chart(cv.getContext('2d'), cfg);
+        }
+        function bhAksen(t) { return { grid: { color: t.grid, drawBorder: false }, border: { display: false }, ticks: { color: t.teks, font: { size: 11 }, precision: 0 } }; }
+        function bhDonat(id, wrapId, labels, nilai, warna, angka, labelTengah) {
+            const t = bhTema(), total = nilai.reduce((a, b) => a + b, 0);
+            bhGambar(id, wrapId, {
                 type: 'doughnut',
-                data: { labels: ['Laki-laki', 'Perempuan'], datasets: [{ data: [l, p], backgroundColor: ['#1e3a8a', '#f97316'], borderWidth: 2, borderColor: '#ffffff' }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-            });
-
-            const ctxKelas = document.getElementById('chartKelas').getContext('2d');
-            if (chartKelasInstance) chartKelasInstance.destroy();
-            chartKelasInstance = new Chart(ctxKelas, {
+                data: { labels, datasets: [{ data: nilai, backgroundColor: warna, borderWidth: 2, borderColor: t.putih, hoverOffset: 6 }] },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '64%', layout: { padding: 4 },
+                    plugins: {
+                        bh: { mode: 'donat', angka: bhFmt(angka), label: labelTengah },
+                        legend: { position: 'bottom', labels: { color: t.teks, usePointStyle: true, pointStyle: 'circle', boxWidth: 8, padding: 12, font: { size: 11 },
+                            generateLabels(ch) { return ch.data.labels.map((l, i) => ({ text: `${l}: ${bhFmt(nilai[i])} (${bhPct(bhPersen(nilai[i], total))})`, fillStyle: warna[i], strokeStyle: warna[i], fontColor: t.teks, index: i, hidden: !ch.getDataVisibility(i), pointStyle: 'circle' })); } } },
+                        tooltip: { callbacks: { label: c => ` ${c.label}: ${bhFmt(c.parsed)} siswa (${bhPct(bhPersen(c.parsed, total))})` } }
+                    } }
+            }, total > 0);
+        }
+        function bhBatang(id, wrapId, labels, nilai, warna, opsi) {
+            opsi = opsi || {}; const t = bhTema(), horiz = !!opsi.horiz, total = nilai.reduce((a, b) => a + b, 0);
+            const sk = bhAksen(t); const sumbuKat = { grid: { display: false }, border: { display: false }, ticks: { color: t.teks, font: { size: 11 }, autoSkip: false, maxRotation: horiz ? 0 : 40 } };
+            if (opsi.maks) sk.ticks = Object.assign({}, sk.ticks, { callback: v => v + '%' });
+            const skala = horiz ? { x: Object.assign({ beginAtZero: true, grace: opsi.maks ? 0 : '12%' }, sk, opsi.maks ? { max: opsi.maks } : {}), y: sumbuKat }
+                                : { y: Object.assign({ beginAtZero: true, grace: '12%' }, sk), x: sumbuKat };
+            bhGambar(id, wrapId, {
                 type: 'bar',
-                data: { labels: classLabels, datasets: [{ label: 'Total', data: classValues, backgroundColor: '#10b981', borderRadius: 4 }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, grid: { borderDash: [2, 4] } }, x: { grid: { display: false } } } }
-            });
+                data: { labels, datasets: [{ label: opsi.nama || 'Siswa', data: nilai, backgroundColor: warna, borderRadius: 6, maxBarThickness: horiz ? 22 : 46 }] },
+                options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? 'y' : 'x', layout: { padding: { top: 14, right: horiz ? 40 : 6 } },
+                    scales: skala,
+                    plugins: { legend: { display: false }, bh: { mode: 'ujung', format: opsi.format },
+                        tooltip: { callbacks: { label: c => opsi.tip ? opsi.tip(c.parsed[horiz ? 'x' : 'y'], c.dataIndex) : ` ${bhFmt(c.parsed[horiz ? 'x' : 'y'])} siswa (${bhPct(bhPersen(c.parsed[horiz ? 'x' : 'y'], total))})` } } } }
+            }, opsi.ada !== undefined ? opsi.ada : total > 0);
+        }
+        function bhHitungKategori(data, fn, urutan) {
+            const m = {}; data.forEach(s => { const k = fn(s); m[k] = (m[k] || 0) + 1; });
+            const kunci = (urutan || Object.keys(m).sort((a, b) => m[b] - m[a])).filter(k => m[k]);
+            return { kunci, nilai: kunci.map(k => m[k]) };
+        }
 
-            const statusCounts = {};
-            data.forEach(s => { const st = s.Status_Sekolah || 'Tidak Diketahui'; statusCounts[st] = (statusCounts[st] || 0) + 1; });
-            const statusLabels = Object.keys(statusCounts);
-            const statusValues = statusLabels.map(k => statusCounts[k]);
-            const statusColors = { 'Aktif': '#10b981', 'Lulus': '#1e3a8a', 'Keluar': '#dc3545', 'Pindah': '#f97316' };
+        // ---------- klasifikasi data biodata ----------
+        function bhStatusOrtu(v) {
+            const t = String(v || '').trim().toLowerCase();
+            if (!t || t === '-') return 'Belum diisi';
+            if (t.startsWith('hidup')) return /cerai|pisah/.test(t) ? 'Cerai/Pisah' : 'Hidup';
+            if (t === 'meninggal') return 'Meninggal';
+            if (/tiri|sambung|angkat/.test(t)) return 'Tiri/Angkat';
+            return 'Tidak diketahui';
+        }
+        function bhTinggal(v) {
+            const t = String(v || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            if (!t || t === '-') return 'Belum diisi';
+            if (/orang\s*tua|ortu|ayah.*ibu|ibu.*ayah/.test(t)) return 'Orang tua';
+            if (/\bibu\b/.test(t)) return 'Ibu saja';
+            if (/\bayah\b/.test(t)) return 'Ayah saja';
+            if (/kakek|nenek/.test(t)) return 'Kakek/Nenek';
+            if (/wali|paman|bibi|tante|\bom\b|saudara|kakak|abang|famili|keluarga/.test(t)) return 'Wali/Kerabat';
+            if (/\bkos|kost|asrama|pondok|panti/.test(t)) return 'Kos/Asrama/Panti';
+            return 'Lainnya';
+        }
+        const bhAngka = v => { const n = parseFloat(String(v == null ? '' : v).replace(/\./g, '').replace(',', '.').replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; };
+        function bhJarak(v) { if (bdKosong(v)) return null; const n = parseFloat(String(v).replace(',', '.').replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; }
+        function bhGaji(s) {
+            const a = bdKosong(s.Penghasilan_Ayah) ? null : bhAngka(s.Penghasilan_Ayah);
+            const b = bdKosong(s.Penghasilan_Ibu) ? null : bhAngka(s.Penghasilan_Ibu);
+            if (a === null && b === null) return null;
+            return (a || 0) + (b || 0);
+        }
+        function bhBucket(n, batas, nama) { if (n === null) return 'Belum diisi'; for (let i = 0; i < batas.length; i++) if (n < batas[i]) return nama[i]; return nama[nama.length - 1]; }
+        const BH_GAJI_BATAS = [1000000, 2500000, 5000000, 10000000], BH_GAJI_NAMA = ['< Rp1 jt', 'Rp1–2,5 jt', 'Rp2,5–5 jt', 'Rp5–10 jt', '> Rp10 jt'];
+        const BH_JARAK_BATAS = [1.0000001, 3.0000001, 5.0000001, 10.0000001], BH_JARAK_NAMA = ['≤ 1 km', '1–3 km', '3–5 km', '5–10 km', '> 10 km'];
 
-            const ctxStatus = document.getElementById('chartStatus').getContext('2d');
-            if (chartStatusInstance) chartStatusInstance.destroy();
-            chartStatusInstance = new Chart(ctxStatus, {
-                type: 'doughnut',
-                data: { labels: statusLabels, datasets: [{ data: statusValues, backgroundColor: statusLabels.map(l => statusColors[l] || '#64748b'), borderWidth: 2, borderColor: '#ffffff' }] },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        // kelengkapan biodata satu siswa per kelompok (mengikuti aturan tampilan Arsip Data Siswa)
+        function bhKelengkapan(s) {
+            const hasil = {};
+            Object.entries(fieldMap).forEach(([grup, fields]) => {
+                if (BH_GRUP_OPSIONAL.includes(grup)) return;
+                let isi = 0, total = 0; const tutup = bdTutup(grup, s);
+                Object.values(fields).forEach(key => {
+                    if (BD_OPSIONAL.includes(key)) return;
+                    if (tutup && !bdTetap(key)) return;
+                    total++; if (bhIsi(s[key])) isi++;
+                });
+                hasil[grup] = { isi, total };
             });
+            return hasil;
+        }
+
+        // ---------- GRAFIK ----------
+        function renderCharts(data) {
+            if (typeof Chart === 'undefined') return;
+            const t = bhTema(), total = data.length;
+            const semua = allStudentsData || [];
+
+            // 1. per kelas (L/P menumpuk)
+            const kelas = [...new Set(data.map(s => s.Kelas).filter(bhIsi))].sort(bhCmpKelas);
+            const hit = (k, jk) => data.filter(s => s.Kelas === k && s.Jenis_Kelamin === jk).length;
+            const tanpaKelas = data.filter(s => !bhIsi(s.Kelas)).length;
+            const lblKelas = tanpaKelas ? kelas.concat(['Tanpa kelas']) : kelas;
+            const dl = lblKelas.map(k => k === 'Tanpa kelas' ? data.filter(s => !bhIsi(s.Kelas) && s.Jenis_Kelamin === 'Laki-laki').length : hit(k, 'Laki-laki'));
+            const dp = lblKelas.map(k => k === 'Tanpa kelas' ? data.filter(s => !bhIsi(s.Kelas) && s.Jenis_Kelamin === 'Perempuan').length : hit(k, 'Perempuan'));
+            bhGambar('chartKelas', 'wrapKelas', {
+                type: 'bar',
+                data: { labels: lblKelas, datasets: [
+                    { label: 'Laki-laki', data: dl, backgroundColor: t.laki, borderRadius: 0, maxBarThickness: 46, stack: 's' },
+                    { label: 'Perempuan', data: dp, backgroundColor: BH_KATEGORI.oranye, borderRadius: { topLeft: 6, topRight: 6 }, maxBarThickness: 46, stack: 's' } ] },
+                options: { responsive: true, maintainAspectRatio: false, layout: { padding: { top: 18 } },
+                    scales: { x: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { color: t.teks, font: { size: 11 }, autoSkip: false, maxRotation: 40 } },
+                              y: Object.assign({ stacked: true, beginAtZero: true, grace: '10%' }, bhAksen(t)) },
+                    plugins: { bh: { mode: 'total' }, legend: { position: 'top', align: 'end', labels: { color: t.teks, usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 10, font: { size: 11 } } },
+                               tooltip: { mode: 'index', intersect: false, callbacks: { footer: its => 'Total: ' + its.reduce((a, i) => a + i.parsed.y, 0) + ' siswa' } } } }
+            }, total > 0 && lblKelas.length > 0);
+
+            // 2. gender
+            const l = data.filter(s => s.Jenis_Kelamin === 'Laki-laki').length, p = data.filter(s => s.Jenis_Kelamin === 'Perempuan').length;
+            const bg = total - l - p;
+            const lg = ['Laki-laki', 'Perempuan'], vg = [l, p], wg = [t.laki, BH_KATEGORI.oranye];
+            if (bg) { lg.push('Belum diisi'); vg.push(bg); wg.push(t.kosong); }
+            bhDonat('chartGender', 'wrapGender', lg, vg, wg, total, 'siswa');
+
+            // 3. status sekolah (seluruh siswa terdaftar)
+            const warnaStatus = { 'Aktif': BH_KATEGORI.hijau, 'Lulus': BH_KATEGORI.biruTerang, 'Keluar': BH_KATEGORI.merah, 'Pindah': BH_KATEGORI.oranye };
+            const st = bhHitungKategori(semua, s => bhIsi(s.Status_Sekolah) ? String(s.Status_Sekolah).trim() : 'Belum diisi', ['Aktif', 'Lulus', 'Pindah', 'Keluar', 'Belum diisi']);
+            bhDonat('chartStatus', 'wrapStatus', st.kunci, st.nilai, st.kunci.map(k => warnaStatus[k] || t.kosong), semua.length, 'terdaftar');
+
+            // 4. agama
+            const ag = bhHitungKategori(data, s => bhIsi(s.Agama) ? String(s.Agama).trim() : 'Belum diisi');
+            const agBelum = ag.kunci.indexOf('Belum diisi'); if (agBelum > -1) { ag.kunci.push(ag.kunci.splice(agBelum, 1)[0]); ag.nilai.push(ag.nilai.splice(agBelum, 1)[0]); }
+            bhBatang('chartAgama', 'wrapAgama', ag.kunci, ag.nilai, ag.kunci.map((k, i) => k === 'Belum diisi' ? t.kosong : BH_SERI[i % BH_SERI.length]));
+
+            // 5. golongan darah
+            const gd = bhHitungKategori(data.filter(s => bhIsi(s.Gol_Darah)), s => String(s.Gol_Darah).trim().toUpperCase(), ['A', 'B', 'AB', 'O']);
+            const sumGd = gd.nilai.reduce((a, b) => a + b, 0);
+            bhDonat('chartDarah', 'wrapDarah', gd.kunci.map(k => 'Gol. ' + k), gd.nilai, gd.kunci.map((k, i) => ['#ef4444', '#3b82f6', '#a855f7', '#10b981'][['A', 'B', 'AB', 'O'].indexOf(k)] || t.kosong), sumGd, 'terisi');
+
+            // 6. kelengkapan (per kelas & per kelompok)
+            const perKelas = {}, perGrup = {}; let sumIsi = 0, sumTot = 0;
+            data.forEach(s => {
+                const h = bhKelengkapan(s), k = bhIsi(s.Kelas) ? s.Kelas : 'Tanpa kelas';
+                perKelas[k] = perKelas[k] || { isi: 0, total: 0 };
+                Object.entries(h).forEach(([g, v]) => {
+                    perKelas[k].isi += v.isi; perKelas[k].total += v.total;
+                    perGrup[g] = perGrup[g] || { isi: 0, total: 0 }; perGrup[g].isi += v.isi; perGrup[g].total += v.total;
+                    sumIsi += v.isi; sumTot += v.total;
+                });
+            });
+            const warnaPct = v => v >= 80 ? BH_KATEGORI.hijau : v >= 50 ? BH_KATEGORI.kuning : BH_KATEGORI.merah;
+            const kk = Object.keys(perKelas).sort(bhCmpKelas), vk = kk.map(k => Math.round(perKelas[k].isi * 100 / (perKelas[k].total || 1)));
+            const wrapLK = document.getElementById('wrapLengkapKelas'); if (wrapLK) wrapLK.style.height = Math.max(300, kk.length * 30 + 50) + 'px';
+            bhBatang('chartLengkapKelas', 'wrapLengkapKelas', kk, vk, vk.map(warnaPct), { horiz: true, maks: 100, nama: 'Kelengkapan (%)', format: v => v + '%',
+                tip: (v, i) => ` ${v}% terisi (${bhFmt(perKelas[kk[i]].isi)} dari ${bhFmt(perKelas[kk[i]].total)} isian)`, ada: total > 0 && sumTot > 0 });
+            const gg = Object.keys(perGrup), vg2 = gg.map(g => Math.round(perGrup[g].isi * 100 / (perGrup[g].total || 1)));
+            bhBatang('chartLengkapGrup', 'wrapLengkapGrup', gg.map(bdJudul), vg2, vg2.map(warnaPct), { horiz: true, maks: 100, nama: 'Kelengkapan (%)', format: v => v + '%',
+                tip: (v, i) => ` ${v}% terisi (${bhFmt(perGrup[gg[i]].isi)} dari ${bhFmt(perGrup[gg[i]].total)} isian)`, ada: total > 0 && sumTot > 0 });
+            const rata = sumTot ? Math.round(sumIsi * 100 / sumTot) : 0;
+            const ring = document.getElementById('bhRing'); if (ring) { ring.style.setProperty('--p', rata); ring.style.setProperty('--w', warnaPct(rata)); }
+            const rn = document.getElementById('bhRingNilai'); if (rn) rn.innerText = rata + '%';
+
+            // 7. status orang tua (menumpuk mendatar)
+            const katOrtu = ['Hidup', 'Cerai/Pisah', 'Tiri/Angkat', 'Meninggal', 'Tidak diketahui', 'Belum diisi'];
+            const warnaOrtu = [BH_KATEGORI.hijau, BH_KATEGORI.kuning, BH_KATEGORI.biruTerang, '#64748b', '#94a3b8', t.kosong];
+            const cAyah = {}, cIbu = {}; data.forEach(s => { const a = bhStatusOrtu(s.Status_Ayah), b = bhStatusOrtu(s.Status_Ibu); cAyah[a] = (cAyah[a] || 0) + 1; cIbu[b] = (cIbu[b] || 0) + 1; });
+            bhGambar('chartOrtu', 'wrapOrtu', {
+                type: 'bar',
+                data: { labels: ['Ayah', 'Ibu'], datasets: katOrtu.map((k, i) => ({ label: k, data: [cAyah[k] || 0, cIbu[k] || 0], backgroundColor: warnaOrtu[i], maxBarThickness: 44, borderWidth: 1, borderColor: t.putih })) },
+                options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y',
+                    scales: { x: Object.assign({ stacked: true, beginAtZero: true }, bhAksen(t)), y: { stacked: true, grid: { display: false }, border: { display: false }, ticks: { color: t.teks, font: { size: 12, weight: '700' } } } },
+                    plugins: { bh: { mode: 'segmen' }, legend: { position: 'bottom', labels: { color: t.teks, usePointStyle: true, pointStyle: 'rectRounded', boxWidth: 10, padding: 12, font: { size: 11 } } },
+                               tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${bhFmt(c.parsed.x)} siswa (${bhPct(bhPersen(c.parsed.x, total))})` } } } }
+            }, total > 0);
+
+            // 8. tinggal bersama
+            const urutTinggal = ['Orang tua', 'Ibu saja', 'Ayah saja', 'Kakek/Nenek', 'Wali/Kerabat', 'Kos/Asrama/Panti', 'Lainnya', 'Belum diisi'];
+            const tg = bhHitungKategori(data, s => bhTinggal(s.Tinggal_Bersama), urutTinggal);
+            bhBatang('chartTinggal', 'wrapTinggal', tg.kunci, tg.nilai, tg.kunci.map(k => k === 'Belum diisi' ? t.kosong : k === 'Orang tua' ? BH_KATEGORI.hijau : BH_KATEGORI.biruTerang), { horiz: true });
+            const hTinggal = document.getElementById('wrapTinggal'); if (hTinggal) hTinggal.style.height = Math.max(220, tg.kunci.length * 34 + 40) + 'px';
+
+            // 9. penghasilan orang tua
+            const gj = bhHitungKategori(data, s => bhBucket(bhGaji(s), BH_GAJI_BATAS, BH_GAJI_NAMA), BH_GAJI_NAMA.concat(['Belum diisi']));
+            bhBatang('chartGaji', 'wrapGaji', gj.kunci, gj.nilai, gj.kunci.map(k => k === 'Belum diisi' ? t.kosong : t.gelap ? '#60a5fa' : '#1e3a8a'));
+
+            // 10. jarak rumah
+            const jr = bhHitungKategori(data, s => bhBucket(bhJarak(s.Jarak_Rumah), BH_JARAK_BATAS, BH_JARAK_NAMA), BH_JARAK_NAMA.concat(['Belum diisi']));
+            bhBatang('chartJarak', 'wrapJarak', jr.kunci, jr.nilai, jr.kunci.map(k => k === 'Belum diisi' ? t.kosong : BH_KATEGORI.tosca));
+
+            renderIndikatorBK(data);
+            renderTemuan(data, { kk, vk, gg, vg2, rata, kelas: lblKelas, dl, dp });
+        }
+
+        // ---------- indikator perhatian BK ----------
+        function hitungIndikatorBK(data) {
+            const tdkAda = /^(tidak|tdk|nihil|-|belum|none|gak|ga )/i;
+            const daftar = [
+                { id: 'yatim', ikon: 'fa-heart-crack', warna: '#64748b', nama: 'Kehilangan orang tua', ket: 'Ayah/ibu meninggal (yatim, piatu, yatim piatu)',
+                  uji: s => bhStatusOrtu(s.Status_Ayah) === 'Meninggal' || bhStatusOrtu(s.Status_Ibu) === 'Meninggal' || /yatim|piatu/i.test(String(s.Status_Anak || '')) },
+                { id: 'cerai', ikon: 'fa-people-arrows', warna: '#d97706', nama: 'Orang tua cerai / pisah', ket: 'Status ayah atau ibu: hidup-cerai / hidup-pisah',
+                  uji: s => bhStatusOrtu(s.Status_Ayah) === 'Cerai/Pisah' || bhStatusOrtu(s.Status_Ibu) === 'Cerai/Pisah' },
+                { id: 'bukanortu', ikon: 'fa-house-circle-exclamation', warna: '#7c3aed', nama: 'Tidak tinggal dengan orang tua', ket: 'Tinggal dengan kerabat, wali, kos, asrama, atau lainnya',
+                  uji: s => ['Kakek/Nenek', 'Wali/Kerabat', 'Kos/Asrama/Panti', 'Lainnya'].includes(bhTinggal(s.Tinggal_Bersama)) },
+                { id: 'ekonomi', ikon: 'fa-hand-holding-dollar', warna: '#dc3545', nama: 'Penghasilan orang tua rendah', ket: 'Gabungan ayah + ibu di bawah Rp1.000.000',
+                  uji: s => { const g = bhGaji(s); return g !== null && g < 1000000; } },
+                { id: 'jauh', ikon: 'fa-road', warna: '#0d9488', nama: 'Rumah jauh dari sekolah', ket: 'Jarak lebih dari 10 km',
+                  uji: s => { const j = bhJarak(s.Jarak_Rumah); return j !== null && j > 10; } },
+                { id: 'sakit', ikon: 'fa-notes-medical', warna: '#db2777', nama: 'Memiliki riwayat penyakit', ket: 'Riwayat penyakit terisi (selain "tidak ada")',
+                  uji: s => bhIsi(s.Riwayat_Penyakit) && !tdkAda.test(String(s.Riwayat_Penyakit).trim()) }
+            ];
+            return daftar.map(d => Object.assign(d, { jumlah: data.filter(d.uji).length }));
+        }
+        function renderIndikatorBK(data) {
+            const el = document.getElementById('berandaIndikator'); if (!el) return;
+            const total = data.length;
+            if (!total) { el.innerHTML = '<p class="text-muted small text-center py-3 mb-0">Belum ada data siswa.</p>'; return; }
+            el.innerHTML = hitungIndikatorBK(data).map(d => {
+                const pct = bhPersen(d.jumlah, total);
+                return `<div class="bh-ind" style="--c:${d.warna}">
+                    <div class="bh-ind-ikon"><i class="fas ${d.ikon}"></i></div>
+                    <div class="bh-ind-isi">
+                        <div class="bh-ind-angka"><b>${bhFmt(d.jumlah)}</b><span>siswa · ${bhPct(pct)}</span></div>
+                        <div class="bh-ind-nama">${d.nama}</div>
+                        <div class="bh-ind-ket">${d.ket}</div>
+                        <div class="bh-bar"><i style="width:${Math.min(100, pct)}%"></i></div>
+                    </div></div>`;
+            }).join('');
+        }
+
+        // ---------- temuan utama (kalimat otomatis) ----------
+        function renderTemuan(data, x) {
+            const el = document.getElementById('berandaTemuan'); if (!el) return;
+            const total = data.length;
+            if (!total) { el.innerHTML = '<li class="info"><i class="fas fa-circle-info"></i><span>Belum ada data siswa pada cakupan ini. Tambahkan siswa atau ubah cakupan ke <b>Semua Siswa</b>.</span></li>'; return; }
+            const baris = [], cakup = berandaScope === 'semua' ? 'terdaftar' : 'aktif';
+            const l = data.filter(s => s.Jenis_Kelamin === 'Laki-laki').length, p = data.filter(s => s.Jenis_Kelamin === 'Perempuan').length;
+            const nKelas = new Set(data.map(s => s.Kelas).filter(bhIsi)).size;
+            baris.push(['info', 'fa-users', `Terdapat <b>${bhFmt(total)}</b> siswa ${cakup} di <b>${nKelas}</b> kelas, terdiri dari <b>${bhPct(bhPersen(l, total))}</b> laki-laki dan <b>${bhPct(bhPersen(p, total))}</b> perempuan.`]);
+
+            const jml = {}; data.forEach(s => { if (bhIsi(s.Kelas)) jml[s.Kelas] = (jml[s.Kelas] || 0) + 1; });
+            const kls = Object.keys(jml).sort((a, b) => jml[b] - jml[a]);
+            if (kls.length > 1) baris.push(['info', 'fa-layer-group', `Kelas terbesar: <b>${bdEsc(kls[0])}</b> (${jml[kls[0]]} siswa). Kelas terkecil: <b>${bdEsc(kls[kls.length - 1])}</b> (${jml[kls[kls.length - 1]]} siswa). Rata-rata ${Math.round(total / kls.length)} siswa per kelas.`]);
+
+            const tingkat = x.rata >= 80 ? 'ok' : x.rata >= 50 ? 'warn' : 'bad';
+            baris.push([tingkat, 'fa-clipboard-check', `Rata-rata kelengkapan biodata <b>${x.rata}%</b>. ` + (x.rata >= 80 ? 'Data sudah cukup baik untuk dipakai layanan BK.' : 'Masih perlu dilengkapi agar analisis kebutuhan siswa lebih akurat.')]);
+            if (x.kk.length > 1) {
+                const idxMin = x.vk.indexOf(Math.min(...x.vk)), idxMax = x.vk.indexOf(Math.max(...x.vk));
+                if (x.vk[idxMax] !== x.vk[idxMin]) baris.push(['info', 'fa-ranking-star', `Kelas paling lengkap: <b>${bdEsc(x.kk[idxMax])}</b> (${x.vk[idxMax]}%). Paling perlu dilengkapi: <b>${bdEsc(x.kk[idxMin])}</b> (${x.vk[idxMin]}%).`]);
+            }
+            if (x.gg.length) { const i = x.vg2.indexOf(Math.min(...x.vg2)); if (x.vg2[i] < 100) baris.push(['warn', 'fa-triangle-exclamation', `Kelompok data paling banyak kosong: <b>${bdJudul(x.gg[i])}</b> (baru ${x.vg2[i]}% terisi).`]); }
+
+            const wajib = data.filter(isDataIncomplete).length;
+            baris.push([wajib ? 'bad' : 'ok', wajib ? 'fa-circle-exclamation' : 'fa-circle-check', wajib ? `<b>${wajib}</b> siswa (${bhPct(bhPersen(wajib, total))}) masih memiliki data wajib yang kosong (nama, NISN, kelas, status, jenis kelamin).` : 'Seluruh data wajib siswa (nama, NISN, kelas, status, jenis kelamin) sudah terisi.']);
+
+            const ind = hitungIndikatorBK(data).filter(d => d.jumlah > 0).sort((a, b) => b.jumlah - a.jumlah).slice(0, 3);
+            if (ind.length) baris.push(['warn', 'fa-hand-holding-heart', 'Indikator BK terbanyak: ' + ind.map(d => `${d.nama.toLowerCase()} <b>${d.jumlah}</b> siswa`).join('; ') + '.']);
+            const pend = (allPendingRequests || []).length;
+            if (pend) baris.push(['warn', 'fa-inbox', `Ada <b>${pend}</b> pengajuan perubahan data menunggu validasi Guru BK.`]);
+
+            el.innerHTML = baris.map(b => `<li class="${b[0]}"><i class="fas ${b[1]}"></i><span>${b[2]}</span></li>`).join('');
         }
 
         function updateDashboardUI(data) {
-            const total = data.length;
+            const total = data.length, semua = (allStudentsData || []).length;
             const l = data.filter(s => s.Jenis_Kelamin === 'Laki-laki').length;
             const p = data.filter(s => s.Jenis_Kelamin === 'Perempuan').length;
-            const classes = new Set(data.map(s => s.Kelas).filter(c => c)).size;
-
-            ['statTotal', 'statL', 'statP', 'statKelas'].forEach((id, i) => document.getElementById(id).innerText = [total, l, p, classes][i]);
+            const classes = new Set(data.map(s => s.Kelas).filter(bhIsi)).size;
+            const belum = data.filter(isDataIncomplete).length;
+            const set = (id, v) => { const e = document.getElementById(id); if (e) e.innerText = v; };
+            set('statTotal', total); set('statL', l); set('statP', p); set('statKelas', classes); set('statBelumLengkap', belum);
+            set('subTotal', berandaScope === 'semua' ? 'Seluruh siswa terdaftar' : `dari ${bhFmt(semua)} terdaftar`);
+            set('subL', total ? bhPct(bhPersen(l, total)) + ' dari total' : '-');
+            set('subP', total ? bhPct(bhPersen(p, total)) + ' dari total' : '-');
+            set('subKelas', classes ? `±${Math.round(total / classes)} siswa per kelas` : '-');
+            set('subBelum', total ? (belum ? bhPct(bhPersen(belum, total)) + ' dari total · klik untuk lengkapi' : 'Semua data wajib lengkap') : '-');
         }
 
         function applyFilters() {
@@ -604,7 +968,7 @@
 
         function viewDetailSiswa(data) {
             currentSiswaData = data;
-            document.getElementById('detailGuruFoto').src = convertToLH3(data.Foto_URL);
+            setFotoEl(document.getElementById('detailGuruFoto'), data);
             document.getElementById('detailGuruNama').innerText = data.Nama_Lengkap;
             document.getElementById('detailGuruKelas').innerText = data.Kelas;
             document.getElementById('detailGuruContent').innerHTML = generateDetailHTML(data);
@@ -748,7 +1112,7 @@
             currentSiswaData = data;
             document.getElementById('profilNama').innerText = data.Nama_Lengkap;
             document.getElementById('profilKelas').innerText = data.Kelas;
-            document.getElementById('profilFoto').src = convertToLH3(data.Foto_URL);
+            setFotoEl(document.getElementById('profilFoto'), data);
             document.getElementById('siswaDetailContainer').innerHTML = generateDetailHTML(data);
         }
 
@@ -2181,6 +2545,8 @@ async function submitPengaturanSekolah() {
             if (formDirty) { e.preventDefault(); e.returnValue = ''; }
         });
 		
+		// HP: sidebar menutup sendiri setelah memilih menu
+		document.querySelectorAll('#sidebarMenu .nav-link').forEach(b => b.addEventListener('click', () => document.getElementById('sidebarMenu').classList.remove('show')));
 		document.getElementById('closeSidebarBtn').addEventListener('click', function() {
 			// ID disesuaikan dengan ID sidebar di HTML Anda yaitu 'sidebarMenu'
 			const sidebarElement = document.getElementById('sidebarMenu'); 
