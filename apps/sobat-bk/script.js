@@ -241,24 +241,26 @@
 			renderStatusDaftar();
 			tampilKutipan();
 			await Swal.fire({
-				title: 'Selamat Datang!',
 				html: `
-					<div style="text-align:center;">
-						<img src="../../assets/logo-sobatbk.png"
-							style="width:72px;height:72px;border-radius:1rem;object-fit:cover;margin:0 auto 12px;display:block;border:3px solid #f59e0b;box-shadow:0 4px 20px rgba(0,0,0,0.15);"
-							onerror="this.style.display='none'">
-						<p style="font-size:0.7rem;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:0.12em;margin-bottom:4px;"><span data-identitas="nama"></span></p>
-						<p style="font-size:1.4rem;font-weight:800;color:#0f172a;margin-bottom:2px;">SOBAT BK</p>
-						<p style="font-size:0.7rem;font-weight:700;color:#2563eb;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:16px;">Sistem Online Layanan BK & Administrasi Terpadu</p>
-						<div style="background:#f8fafc;border-radius:0.75rem;padding:10px 16px;margin-bottom:4px;">
-							<p style="font-size:0.78rem;color:#64748b;line-height:1.6;">Pusat layanan informasi BK, konsultasi online, laporan, asesmen dan manajemen administrasi BK terpadu.</p>
-						</div>
+					<div class="sb-atas">
+						<div class="sb-cincin"><img src="../../assets/logo-sobatbk.png" alt="" onerror="this.style.visibility='hidden'"></div>
+						<p class="sb-sekolah"><span data-identitas="nama"></span></p>
+						<h2>SOBAT BK</h2>
+						<p class="sb-sub">Superapp Layanan BK &amp; Administrasi Terpadu</p>
 					</div>
-				`,
+					<p class="sb-isi">Pusat informasi BK, konsultasi online, laporan, asesmen, dan administrasi BK dalam satu tempat.</p>`,
 				confirmButtonText: 'Masuk',
-				confirmButtonColor: '#1e3a8a',
+				buttonsStyling: false,
 				allowOutsideClick: false,
-				customClass: { popup: 'rounded-3xl' }
+				allowEscapeKey: false,
+				customClass: { container: 'sb-latar', popup: 'sb-sambut', confirmButton: 'sb-masuk' },
+				hideClass: { popup: 'sb-susut', backdrop: 'sb-jernih' },
+				preConfirm: () => {
+					Swal.getPopup().classList.add('sb-memuat');
+					Swal.getConfirmButton().disabled = true;
+					Swal.getConfirmButton().textContent = 'Menyiapkan…';
+					return new Promise(selesai => setTimeout(() => selesai(true), 1400));
+				}
 			});
 			fetchPublicData();
 		};
@@ -277,7 +279,7 @@
                         let activeData = dat.data.filter(d => d.status === "Aktif" || d.status_tampil === "Tampil");
                         
 						if(sheet === "Pengumuman") { renderPengumuman(activeData); renderBerandaPengumuman(activeData); }
-                        if(sheet === "Portal") { const abjad = [...activeData].sort((a, b) => String(a.nama_layanan || '').localeCompare(String(b.nama_layanan || ''), 'id', { sensitivity: 'base' })); renderPortal(abjad); renderBerandaPortal(activeData); renderBerandaPortal(activeData); updateStatistik("Portal", activeData); }
+                        if(sheet === "Portal") { const abjad = [...activeData].sort((a, b) => String(a.nama_layanan || '').localeCompare(String(b.nama_layanan || ''), 'id', { sensitivity: 'base' })); renderPortal(abjad); renderBerandaPortal(activeData); updateStatistik("Portal", activeData); }
 						if(sheet === "Video") { renderVideo(activeData); renderBerandaVideo(activeData); updateStatistik("Video", activeData); }
 						if(sheet === "Berita") { publicDataDB.berita = activeData; renderBerita(activeData); renderBerandaBerita(activeData); updateStatistik("Berita", activeData); }
 						if(sheet === "Karya") { publicDataDB.karya = activeData; renderKarya(activeData); updateStatistik("Karya", activeData); }
@@ -322,7 +324,6 @@
         function renderPortal(data) {
 			const container = document.getElementById("portal-container");
 			if(!container) return;
-			window._berandaPortal = data;
 			container.className = "ab-app-grid ab-app-grid-lebar";
 			const hitung = document.getElementById("portal-count");
 			if(hitung) hitung.textContent = data.length + ' aplikasi tersedia';
@@ -575,7 +576,7 @@
 			const el = document.getElementById("beranda-berita");
 			if(!el) return;
 			if(!data.length) { el.innerHTML = '<p class="ab-rail-empty">Belum ada kabar terbaru.</p>'; return; }
-			el.innerHTML = data.slice(0, 3).map((item, i) => {
+			el.innerHTML = data.slice(0, 6).map((item, i) => {
 				const foto = (i === 0 && item.url_gambar_cover)
 					? `<img class="ab-rail-photo" src="${escAB(fixDriveUrl(item.url_gambar_cover))}" alt="" loading="lazy" onerror="this.style.display='none'">` : '';
 				return `<button type="button" class="ab-rail-item" onclick="bukaKabarBeranda(${i})">${foto}
@@ -599,7 +600,7 @@
 				return hariIni >= mulai && hariIni <= akhir;
 			});
 			if(!aktif.length) { el.innerHTML = '<p class="ab-rail-empty">Belum ada pengumuman aktif saat ini.</p>'; return; }
-			el.innerHTML = aktif.slice(0, 3).map(item => `<button type="button" class="ab-rail-item" onclick="navigasiPublic('page-pengumuman', null)">
+			el.innerHTML = aktif.slice(0, 6).map(item => `<button type="button" class="ab-rail-item" onclick="navigasiPublic('page-pengumuman', null)">
 				<span class="ab-rail-date">${escAB(formatTanggal(item.tanggal_mulai))}</span>
 				<span class="ab-rail-title">${escAB(item.judul_pengumuman)}</span></button>`).join('');
 		}
@@ -609,9 +610,12 @@
 			const nama = String(item.nama_layanan || ''), desk = String(item.deskripsi || '');
 			const isTab = (item.mode_buka || 'iframe') === 'tab';
 			const path = IKON_APP[nama.trim().toLowerCase()];
-			const ikon = path ? svgAB(path)
-				: (item.url_ikon ? `<img src="${escAB(fixDriveUrl(item.url_ikon))}" alt="" onerror="this.style.display='none'">` : svgAB(IKON_UMUM));
-			return `<button type="button" class="ab-tile ab-app" data-cari="${escAB((nama + ' ' + desk).toLowerCase())}" onclick="bukaPortalBeranda(${i})">
+			// ikon dari database didahulukan; ikon bawaan hanya bila kosong atau gagal dimuat
+			const cadangan = svgAB(path || IKON_UMUM);
+			const ikon = item.url_ikon
+				? `<img src="${escAB(fixDriveUrl(item.url_ikon))}" alt="" onerror="this.hidden=true; this.nextElementSibling.hidden=false"><span hidden>${cadangan}</span>`
+				: cadangan;
+			return `<button type="button" class="ab-tile ab-app" data-cari="${escAB((nama + ' ' + desk).toLowerCase())}" onclick="bukaPortalBeranda('${escAB(String(item.id_portal))}')">
 				<span class="ab-app-top">
 					<span class="ab-app-ico">${ikon}</span>
 					<span class="ab-app-badge"><i class="ph-bold ${isTab ? 'ph-arrow-square-out' : 'ph-frame-corners'}" aria-hidden="true"></i>${isTab ? 'Tab baru' : 'Dalam aplikasi'}</span>
@@ -622,20 +626,36 @@
 		}
 
 		function renderBerandaPortal(data) {
-			const el = document.getElementById("beranda-portal");
-			if(!el) return;
 			window._berandaPortal = data;
-			const hitung = document.getElementById("beranda-portal-count");
-			if(hitung) { hitung.textContent = data.length + ' aplikasi'; hitung.parentElement.title = 'Buka halaman semua aplikasi'; }
-			if(!data.length) { el.innerHTML = '<p class="ab-empty" style="grid-column:1/-1">Belum ada aplikasi yang aktif.</p>'; return; }
-			el.innerHTML = data.map(kartuAplikasi).join('');
 			const q = document.getElementById('cari-beranda');
 			if(q && q.value) terapkanCariBeranda(q.value);
+			else isiBerandaPortal(false);
 		}
 
-		function bukaPortalBeranda(i) {
-			const it = (window._berandaPortal || [])[i];
+		// Jumlah klik tiap aplikasi, disimpan di perangkat pengunjung
+		function klikAplikasi() {
+			try { return JSON.parse(localStorage.getItem('sobatbk_klik_app')) || {}; } catch(e) { return {}; }
+		}
+
+		function isiBerandaPortal(semua) {
+			const el = document.getElementById("beranda-portal"), data = window._berandaPortal;
+			if(!el || !data) return;
+			const hitung = document.getElementById("beranda-portal-count");
+			if(hitung) { hitung.textContent = 'Buka semua aplikasi'; hitung.parentElement.title = 'Buka halaman semua aplikasi'; }
+			if(!data.length) { el.innerHTML = '<p class="ab-empty" style="grid-column:1/-1">Belum ada aplikasi yang aktif.</p>'; return; }
+			const klik = klikAplikasi();
+			const urut = [...data].sort((a, b) => (klik[b.id_portal] || 0) - (klik[a.id_portal] || 0));
+			el.innerHTML = (semua ? urut : urut.slice(0, 4)).map(kartuAplikasi).join('');
+		}
+
+		function bukaPortalBeranda(id) {
+			const it = (window._berandaPortal || []).find(a => String(a.id_portal) === id);
 			if(!it) return;
+			const klik = klikAplikasi();
+			klik[id] = (klik[id] || 0) + 1;
+			try { localStorage.setItem('sobatbk_klik_app', JSON.stringify(klik)); } catch(e) {}
+			const q = document.getElementById('cari-beranda');
+			if(!q || !q.value) isiBerandaPortal(false);
 			konfirmasiBukaPortal(it.url_layanan, it.nama_layanan, it.deskripsi, it.mode_buka || 'iframe', fixDriveUrl(it.url_ikon));
 		}
 
@@ -657,6 +677,7 @@
 		// Pencarian layanan cepat + aplikasi
 		function terapkanCariBeranda(teks) {
 			const q = (teks || '').trim().toLowerCase();
+			isiBerandaPortal(!!q); // saat mencari, semua aplikasi ikut dicari
 			let cocok = 0;
 			['blok-layanan-cepat', 'blok-aplikasi'].forEach(id => {
 				const blok = document.getElementById(id);
@@ -694,6 +715,13 @@
 						</div>
 					</div>
 				</div>`).join('');
+			const rel = document.getElementById('beranda-testimoni');
+			if(rel && data.length) {
+				const jalur = document.createElement('div');
+				jalur.append(...rel.children);
+				rel.append(jalur);
+				alirkan(jalur, jalur.children.length, 280);
+			}
 		}
 
 		// ==========================================
@@ -704,7 +732,19 @@
 			"Bimbingan bukan tentang memberi arah, tapi menyalakan cahaya dari dalam dirimu.",
 			"Masalah yang kamu hadapi hari ini adalah kekuatan yang kamu miliki esok hari.",
 			"Berani berbicara adalah langkah pertama menuju perubahan yang lebih baik.",
-			"Kamu tidak sendiri — selalu ada ruang untuk bercerita dan hati yang siap mendengar."
+			"Kamu tidak sendiri — selalu ada ruang untuk bercerita dan hati yang siap mendengar.",
+			"Nilai bukan satu-satunya ukuran dirimu; usaha dan sikapmu juga sangat berarti.",
+			"Tidak apa-apa meminta bantuan. Itu tanda bahwa kamu ingin bertumbuh.",
+			"Teman yang baik mengajakmu maju, bukan menjatuhkan.",
+			"Kesalahan hari ini bisa menjadi pelajaran terbaik untuk besok.",
+			"Kamu tidak harus sempurna untuk mulai mencoba.",
+			"Satu kata baik darimu bisa mengubah hari seseorang.",
+			"Hormati gurumu, sayangi orang tuamu, dan hargai dirimu sendiri.",
+			"Disiplin kecil yang dilakukan setiap hari akan membawa hasil besar.",
+			"Berhenti sejenak untuk beristirahat bukan berarti menyerah.",
+			"Jangan bandingkan prosesmu dengan orang lain; setiap orang punya waktunya.",
+			"Berani berkata tidak pada hal buruk adalah bentuk kekuatan.",
+			"Orang tua dan sekolah yang berjalan bersama membuat anak melangkah lebih percaya diri."
 		];
 		let kutipanIndex = 0;
 
@@ -2077,32 +2117,25 @@
 		function konfirmasiBukaPortal(url, nama, deskripsi, mode, ikonUrl) {
 			const isTab = mode === 'tab';
 			Swal.fire({
-				title: nama,
 				html: `
-					<div style="margin-bottom:14px;">
-						<img src="${ikonUrl}" onerror="this.style.display='none'" style="width:64px;height:64px;object-fit:contain;border-radius:1rem;margin:0 auto 10px;display:block;border:1px solid #e2e8f0;padding:8px;background:#f8fafc;">
+					<div class="sb-atas">
+						<div class="sb-cincin"><img src="${escAB(ikonUrl)}" alt="" onerror="this.style.visibility='hidden'"></div>
+						<p class="sb-sekolah">SOBAT BK SUPERAPP</p>
+						<h3>${escAB(nama)}</h3>
 					</div>
-					<p style="color:#64748b;font-size:0.9rem;margin-bottom:12px;">${deskripsi || 'Anda akan diarahkan ke layanan ini.'}</p>
-					<span style="display:inline-flex;align-items:center;gap:6px;font-size:0.7rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;padding:4px 12px;border-radius:999px;background:${isTab ? '#d1fae5' : '#dbeafe'};color:${isTab ? '#059669' : '#2563eb'};">
-						<i class="ph-bold ${isTab ? 'ph-arrow-square-out' : 'ph-frame-corners'}"></i>
-						${isTab ? 'Akan dibuka di tab baru' : 'Akan dibuka dalam aplikasi'}
-					</span>
-				`,
-				icon: 'info',
+					<p class="sb-isi">${escAB(deskripsi || 'Anda akan diarahkan ke layanan ini.')}</p>
+					<p class="sb-mode">${isTab ? 'Dibuka di tab baru' : 'Dibuka di dalam aplikasi'}</p>`,
 				showCancelButton: true,
-				confirmButtonColor: '#1e3a8a',
-				cancelButtonColor: '#94a3b8',
-				confirmButtonText: 'Buka Sekarang',
+				confirmButtonText: 'Buka',
 				cancelButtonText: 'Batal',
-				customClass: { popup: 'rounded-3xl' }
-			}).then((result) => {
-				if (result.isConfirmed) {
-					if(isTab) {
-						window.open(tandaiPortal(url), '_blank');
-					} else {
-						openIframe(url, nama);
-					}
-				}
+				buttonsStyling: false,
+				customClass: { container: 'sb-latar', popup: 'sb-sambut sb-app', confirmButton: 'sb-masuk', cancelButton: 'sb-batal', actions: 'sb-aksi' },
+				showClass: { backdrop: 'sb-kabur', popup: 'sb-muncul' },
+				hideClass: { backdrop: 'sb-jernih', popup: 'sb-susut' },
+				// tab baru harus dibuka saat tombol diklik agar tidak diblokir browser
+				preConfirm: () => { if(isTab) window.open(tandaiPortal(url), '_blank'); }
+			}).then(result => {
+				if(result.isConfirmed && !isTab) openIframe(url, nama);
 			});
 		}
 
@@ -3113,34 +3146,14 @@
 
 			galeriTotal = data.length;
 
-			// Buat slide: setiap slide 3 foto
-			const perSlide = 3;
-			const slides = [];
-			for(let i = 0; i < data.length; i += perSlide) {
-				slides.push(data.slice(i, i + perSlide));
-			}
-
-			track.innerHTML = slides.map(group => `
-				<div class="galeri-slide px-2">
-					<div class="grid grid-cols-3 gap-4">
-						${group.map(item => `
-							<div class="relative rounded-2xl overflow-hidden shadow-md group cursor-pointer aspect-video"
-								onclick="Swal.fire({imageUrl:'${fixDriveUrl(item.url_foto)}',imageAlt:'${item.judul_foto}',title:'${item.judul_foto}',text:'${item.keterangan_foto}',confirmButtonColor:'#1e3a8a',customClass:{popup:'rounded-3xl'}})">
-								<img src="${fixDriveUrl(item.url_foto)}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
-								<div class="absolute inset-0 bg-gradient-to-t from-slate-900/70 to-transparent opacity-0 group-hover:opacity-100 transition flex items-end p-3">
-									<p class="text-white text-xs font-bold line-clamp-1">${item.judul_foto}</p>
-								</div>
-							</div>`).join('')}
-					</div>
-				</div>`).join('');
-
-			// Dots
-			dots.innerHTML = slides.map((_, i) => `
-				<button onclick="goGaleriSlide(${i})"
-					class="transition-all duration-300 rounded-full ${i === 0 ? 'w-6 h-2.5 bg-blue-600' : 'w-2.5 h-2.5 bg-slate-300'}"
-					id="gdot-${i}"></button>`).join('');
-
-			initGaleriSlide(slides.length);
+			// Foto mengalir terus
+			track.innerHTML = data.map(item => `
+				<button type="button" class="alir-foto" onclick="Swal.fire({imageUrl:'${fixDriveUrl(item.url_foto)}',imageAlt:'${item.judul_foto}',title:'${item.judul_foto}',text:'${item.keterangan_foto}',confirmButtonColor:'#1e3a8a',customClass:{popup:'rounded-3xl'}})">
+					<img src="${fixDriveUrl(item.url_foto)}" alt="${item.judul_foto}">
+					<span>${item.judul_foto}</span>
+				</button>`).join('');
+			dots.innerHTML = '';
+			alirkan(track, data.length, 240);
 		}
 
 		function goGaleriSlide(idx) {
@@ -3197,7 +3210,7 @@
 		function renderBerandaVideo(data) {
 			const el = document.getElementById("beranda-video");
 			if(!el) return;
-			const tiga = data.slice(0, 3);
+			const tiga = data.slice(0, 4);
 			el.innerHTML = tiga.map(v => {
 				let vidId = '';
 				if(v.url_youtube.includes('v=')) {
@@ -6662,3 +6675,72 @@ window.addEventListener('load', async () => {
 	kepala.after(tombol);
 	atur(false);
 });
+
+// HP: Pengumuman & Kabar terbaru pindah ke atas tombol peran; laptop: kembali ke samping
+(() => {
+	const rail = document.querySelector('#page-beranda .ab-rail');
+	const peran = document.querySelector('#page-beranda .ab-roles');
+	const badan = document.querySelector('#page-beranda .ab-body');
+	if(!rail || !peran || !badan) return;
+	const layar = window.matchMedia('(max-width: 899px)');
+	const atur = () => layar.matches ? peran.before(rail) : badan.append(rail);
+	layar.addEventListener('change', atur);
+	atur();
+})();
+
+
+// Satu isi tampil selebar halaman, berganti halus tiap 4 detik
+function alirkan(jalur) {
+	const isi = [...jalur.children];
+	const titik = document.createElement('div');
+	titik.className = 'pudar-titik';
+	let kini = 0;
+	const tampil = i => {
+		kini = i;
+		isi.forEach((el, n) => el.classList.toggle('aktif', n === i));
+		[...titik.children].forEach((el, n) => el.classList.toggle('aktif', n === i));
+	};
+	if(isi.length > 1) isi.forEach((_, i) => {
+		const t = document.createElement('button');
+		t.type = 'button';
+		t.setAttribute('aria-label', 'Tampilkan nomor ' + (i + 1));
+		t.onclick = () => tampil(i);
+		titik.append(t);
+	});
+	jalur.classList.add('pudar');
+	if(jalur.nextElementSibling && jalur.nextElementSibling.className === 'pudar-titik') jalur.nextElementSibling.remove();
+	jalur.after(titik);
+	tampil(0);
+	// geser dengan jari atau seret mouse
+	let mulai = null, diam = 0;
+	jalur.onpointerdown = e => mulai = e.clientX;
+	jalur.onpointercancel = () => mulai = null;
+	jalur.onpointerup = e => {
+		const jarak = mulai === null ? 0 : e.clientX - mulai;
+		mulai = null;
+		if(Math.abs(jarak) < 40) return;
+		diam = Date.now() + 6000;
+		tampil((kini + (jarak < 0 ? 1 : isi.length - 1)) % isi.length);
+	};
+	clearInterval(jalur._jam);
+	jalur._jam = setInterval(() => {
+		if(!document.hidden && Date.now() > diam && !(window.matchMedia('(hover: hover)').matches && jalur.matches(':hover'))) tampil((kini + 1) % isi.length);
+	}, 4000);
+}
+
+// Pengumuman beranda: berganti otomatis, bisa digeser manual
+(() => {
+	const rel = document.getElementById('beranda-pengumuman');
+	if(!rel) return;
+	let tahan = false, sampai = 0;
+	const sentuh = () => sampai = Date.now() + 6000;
+	rel.addEventListener('pointerenter', () => tahan = true);
+	rel.addEventListener('pointerleave', () => tahan = false);
+	['touchstart', 'touchmove', 'touchend', 'wheel', 'pointerdown'].forEach(e => rel.addEventListener(e, sentuh, { passive: true }));
+	setInterval(() => {
+		const kartu = rel.firstElementChild;
+		if(tahan || Date.now() < sampai || document.hidden || !kartu || rel.scrollWidth <= rel.clientWidth + 4) return;
+		const habis = rel.scrollLeft + rel.clientWidth >= rel.scrollWidth - 4;
+		rel.scrollTo({ left: habis ? 0 : rel.scrollLeft + kartu.offsetWidth + 14, behavior: 'smooth' });
+	}, 4000);
+})();

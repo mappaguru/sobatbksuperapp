@@ -103,12 +103,42 @@
 						<div id="blok-aplikasi">
 							<div class="ab-h2-row">
 								<h2 class="ab-h2">Aplikasi BK</h2>
-								<button type="button" class="ab-link" onclick="navigasiPublic('page-portal', null)"><span id="beranda-portal-count">Semua aplikasi</span></button>
+								<button type="button" class="ab-link" onclick="navigasiPublic('page-portal', null)"><span id="beranda-portal-count">Buka semua aplikasi</span></button>
 							</div>
 							<div id="beranda-portal" class="ab-app-grid"></div>
 						</div>
 
-						<!-- GALERI AUTO-SLIDE -->
+						<!-- VIDEO TERBARU -->
+						<div>
+							<div class="ab-h2-row">
+								<h2 class="ab-h2">Video terbaru</h2>
+								<button type="button" class="ab-link" onclick="navigasiPublic('page-video', null)">Lihat semua video</button>
+							</div>
+							<div id="beranda-video" class="ab-video-grid"></div>
+						</div>
+
+
+						
+
+					</div>
+
+					<!-- RAIL -->
+					<aside class="ab-rail">
+						<div class="ab-card ab-rail-card">
+							<div class="ab-rail-head"><span class="ab-rail-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z M16 9a4 4 0 0 1 0 6"></path></svg></span><h2>Pengumuman</h2></div>
+							<div id="beranda-pengumuman" class="ab-rail-list"></div>
+							<button type="button" class="ab-link" onclick="navigasiPublic('page-pengumuman', null)">Lihat semua pengumuman</button>
+						</div>
+						<div class="ab-card ab-rail-card">
+							<div class="ab-rail-head"><span class="ab-rail-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z M17 9h3v8a2 2 0 0 1-2 2 M8 9h5 M8 13h5 M8 16h3"></path></svg></span><h2>Kabar terbaru</h2></div>
+							<div id="beranda-berita" class="ab-rail-list"></div>
+							<button type="button" class="ab-link" onclick="navigasiPublic('page-berita', document.querySelector('[data-pages~=&quot;page-berita&quot;]'))">Lihat semua kabar</button>
+						</div>
+					</aside>
+				</section>
+
+<div class="ab-wrap ab-penuh">
+<!-- GALERI AUTO-SLIDE -->
 						<div>
 							<div class="ab-h2-row">
 								<h2 class="ab-h2">Galeri kegiatan</h2>
@@ -121,23 +151,7 @@
 								<div class="flex justify-center gap-2 mt-4" id="galeri-dots"></div>
 							</div>
 						</div>
-
-						<!-- VIDEO TERBARU -->
-						<div>
-							<div class="ab-h2-row">
-								<h2 class="ab-h2">Video terbaru</h2>
-								<button type="button" class="ab-link" onclick="navigasiPublic('page-video', null)">Lihat semua video</button>
-							</div>
-							<div id="beranda-video" class="ab-video-grid"></div>
-						</div>
-
-						<!-- KUTIPAN MOTIVASI -->
-						<div class="ab-quote">
-							<p id="kutipan-teks" class="ab-quote-text kutipan-anim"></p>
-							<div class="flex gap-2 mt-5" id="kutipan-dots"></div>
-						</div>
-
-						<!-- TESTIMONI -->
+<!-- TESTIMONI -->
 						<div>
 							<div class="ab-h2-row">
 								<h2 class="ab-h2">Testimoni terbaru</h2>
@@ -145,30 +159,15 @@
 							</div>
 							<div id="beranda-testimoni" class="scroll-x flex gap-4 pb-3"></div>
 						</div>
+</div>
 
-						<!-- STATISTIK -->
-						<div class="ab-card ab-stats" aria-label="Ringkasan konten">
-							<div><b id="stat-berita">0</b><span>Kabar</span></div>
-							<div><b id="stat-video">0</b><span>Video</span></div>
-							<div><b id="stat-karya">0</b><span>Karya siswa</span></div>
-							<div><b id="stat-portal">0</b><span>Aplikasi</span></div>
+<div class="ab-wrap ab-quote-bawah">
+						<!-- KUTIPAN MOTIVASI -->
+						<div class="ab-quote">
+							<p id="kutipan-teks" class="ab-quote-text kutipan-anim"></p>
+							<div class="flex gap-2 mt-5" id="kutipan-dots"></div>
 						</div>
-					</div>
-
-					<!-- RAIL -->
-					<aside class="ab-rail">
-						<div class="ab-card ab-rail-card">
-							<div class="ab-rail-head"><span class="ab-rail-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z M16 9a4 4 0 0 1 0 6"></path></svg></span><h2>Pengumuman</h2></div>
-							<div id="beranda-pengumuman" class="ab-rail-list"></div>
-							<button type="button" class="ab-link" onclick="navigasiPublic('page-pengumuman', null)">Lihat semua pengumuman</button>
-						</div>
-						<div class="ab-card ab-rail-card">
-							<h2>Kabar terbaru</h2>
-							<div id="beranda-berita" class="ab-rail-list"></div>
-							<button type="button" class="ab-link" onclick="navigasiPublic('page-berita', document.querySelector('[data-pages~=&quot;page-berita&quot;]'))">Lihat semua kabar</button>
-						</div>
-					</aside>
-				</section>
+</div>
 			</div>
 			
 			<div id="page-layanan" class="public-page hidden min-h-screen ab-dark-page">
