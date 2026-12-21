@@ -281,8 +281,18 @@
 						if(sheet === "Pengumuman") { renderPengumuman(activeData); renderBerandaPengumuman(activeData); }
                         if(sheet === "Portal") { const abjad = [...activeData].sort((a, b) => String(a.nama_layanan || '').localeCompare(String(b.nama_layanan || ''), 'id', { sensitivity: 'base' })); renderPortal(abjad); renderBerandaPortal(activeData); updateStatistik("Portal", activeData); }
 						if(sheet === "Video") { renderVideo(activeData); renderBerandaVideo(activeData); updateStatistik("Video", activeData); }
+						if(sheet === "Berita") {
+							// Kabar dengan tanggal publikasi terbaru tampil paling awal; tanpa tanggal di akhir
+							const waktu = d => Date.parse(formatTanggalInput(d.tanggal_publikasi)) || 0;
+							activeData.sort((a, b) => waktu(b) - waktu(a));
+						}
 						if(sheet === "Berita") { publicDataDB.berita = activeData; renderBerita(activeData); renderBerandaBerita(activeData); updateStatistik("Berita", activeData); }
 						if(sheet === "Karya") { publicDataDB.karya = activeData; renderKarya(activeData); updateStatistik("Karya", activeData); }
+						if(sheet === "Foto Galeri") {
+							// Foto dengan tanggal unggah terbaru tampil paling awal; tanpa tanggal di akhir
+							const waktu = d => Date.parse(formatTanggalInput(d.tanggal_upload)) || 0;
+							activeData.sort((a, b) => waktu(b) - waktu(a));
+						}
 						if(sheet === "Foto Galeri") { renderGaleri(activeData); renderBerandaGaleri(activeData); }
 						if(sheet === "QnA") renderQnA(activeData);
 						if(sheet === "Testimoni") { renderTestimoni(activeData); renderBerandaTestimoni(activeData); }
@@ -572,17 +582,59 @@
 		};
 		const IKON_UMUM = 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z';
 
+		// Kabar terbaru: 2 kartu di HP, 3 di laptop; berganti otomatis, bisa dipilih manual
+		function geserKabar(el) {
+			if(el._bersih) el._bersih();
+			const nav = document.createElement('div');
+			nav.className = 'kabar-nav';
+			el.after(nav);
+			let tahan = false, jeda = 0;
+			const lebar = () => el.clientWidth + 14;
+			const jumlah = () => el.clientWidth ? Math.max(1, Math.ceil((el.scrollWidth - 4) / lebar())) : 1;
+			const kini = () => el.scrollLeft + el.clientWidth >= el.scrollWidth - 4 ? jumlah() - 1 : Math.round(el.scrollLeft / lebar());
+			const ke = i => el.scrollTo({ left: ((i + jumlah()) % jumlah()) * lebar(), behavior: 'smooth' });
+			const tandai = () => nav.querySelectorAll('[data-hal]').forEach((t, n) => t.classList.toggle('aktif', n === kini()));
+			const tombol = (teks, label, aksi) => {
+				const t = document.createElement('button');
+				t.type = 'button'; t.textContent = teks; t.setAttribute('aria-label', label);
+				t.onclick = () => { jeda = Date.now() + 8000; aksi(); };
+				nav.append(t);
+				return t;
+			};
+			const susun = () => {
+				nav.innerHTML = '';
+				if(jumlah() < 2) return;
+				tombol('‹', 'Sebelumnya', () => ke(kini() - 1)).className = 'panah';
+				for(let i = 0; i < jumlah(); i++) tombol('', 'Halaman ' + (i + 1), () => ke(i)).dataset.hal = i;
+				tombol('›', 'Berikutnya', () => ke(kini() + 1)).className = 'panah';
+				tandai();
+			};
+			const sentuh = () => jeda = Date.now() + 8000;
+			el.onpointerenter = e => { if(e.pointerType === 'mouse') tahan = true; };
+			el.onpointerleave = () => tahan = false;
+			el.ontouchstart = el.ontouchend = el.onwheel = sentuh;
+			el.onscroll = tandai;
+			const pantau = new ResizeObserver(susun);
+			pantau.observe(el);
+			const jam = setInterval(() => {
+				if(!tahan && Date.now() > jeda && !document.hidden && jumlah() > 1) ke(kini() + 1);
+			}, 4000);
+			el._bersih = () => { clearInterval(jam); pantau.disconnect(); nav.remove(); };
+			susun();
+		}
+
 		function renderBerandaBerita(data) {
 			const el = document.getElementById("beranda-berita");
 			if(!el) return;
-			if(!data.length) { el.innerHTML = '<p class="ab-rail-empty">Belum ada kabar terbaru.</p>'; return; }
-			el.innerHTML = data.slice(0, 6).map((item, i) => {
-				const foto = (i === 0 && item.url_gambar_cover)
+			if(!data.length) { el.innerHTML = '<p class="ab-rail-empty">Belum ada kabar terbaru.</p>'; geserKabar(el); return; }
+			el.innerHTML = data.slice(0, 12).map((item, i) => {
+				const foto = (item.url_gambar_cover)
 					? `<img class="ab-rail-photo" src="${escAB(fixDriveUrl(item.url_gambar_cover))}" alt="" loading="lazy" onerror="this.style.display='none'">` : '';
 				return `<button type="button" class="ab-rail-item" onclick="bukaKabarBeranda(${i})">${foto}
 					<span class="ab-rail-date">${escAB(formatTanggal(item.tanggal_publikasi))}</span>
 					<span class="ab-rail-title">${escAB(item.judul_berita)}</span></button>`;
 			}).join('');
+			geserKabar(el);
 		}
 
 		function bukaKabarBeranda(index) {
@@ -599,10 +651,11 @@
 				mulai.setHours(0, 0, 0, 0); akhir.setHours(23, 59, 59, 999);
 				return hariIni >= mulai && hariIni <= akhir;
 			});
-			if(!aktif.length) { el.innerHTML = '<p class="ab-rail-empty">Belum ada pengumuman aktif saat ini.</p>'; return; }
-			el.innerHTML = aktif.slice(0, 6).map(item => `<button type="button" class="ab-rail-item" onclick="navigasiPublic('page-pengumuman', null)">
+			if(!aktif.length) { el.innerHTML = '<p class="ab-rail-empty">Belum ada pengumuman aktif saat ini.</p>'; geserKabar(el); return; }
+			el.innerHTML = aktif.slice(0, 12).map(item => `<button type="button" class="ab-rail-item" onclick="navigasiPublic('page-pengumuman', null)">
 				<span class="ab-rail-date">${escAB(formatTanggal(item.tanggal_mulai))}</span>
 				<span class="ab-rail-title">${escAB(item.judul_pengumuman)}</span></button>`).join('');
+			geserKabar(el);
 		}
 
 		// Kartu aplikasi: dipakai bersama oleh Beranda dan halaman Portal
@@ -6730,19 +6783,4 @@ function alirkan(jalur) {
 	}, 4000);
 }
 
-// Pengumuman beranda: berganti otomatis, bisa digeser manual
-(() => {
-	const rel = document.getElementById('beranda-pengumuman');
-	if(!rel) return;
-	let tahan = false, sampai = 0;
-	const sentuh = () => sampai = Date.now() + 6000;
-	rel.addEventListener('pointerenter', () => tahan = true);
-	rel.addEventListener('pointerleave', () => tahan = false);
-	['touchstart', 'touchmove', 'touchend', 'wheel', 'pointerdown'].forEach(e => rel.addEventListener(e, sentuh, { passive: true }));
-	setInterval(() => {
-		const kartu = rel.firstElementChild;
-		if(tahan || Date.now() < sampai || document.hidden || !kartu || rel.scrollWidth <= rel.clientWidth + 4) return;
-		const habis = rel.scrollLeft + rel.clientWidth >= rel.scrollWidth - 4;
-		rel.scrollTo({ left: habis ? 0 : rel.scrollLeft + kartu.offsetWidth + 14, behavior: 'smooth' });
-	}, 4000);
-})();
+

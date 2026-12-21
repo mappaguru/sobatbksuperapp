@@ -600,3 +600,13 @@
 #detail-isi li.ql-indent-6, #crud-modal-body .prose li.ql-indent-6 { margin-left: 9em; }
 #detail-isi li.ql-indent-7, #crud-modal-body .prose li.ql-indent-7 { margin-left: 10.5em; }
 #detail-isi li.ql-indent-8, #crud-modal-body .prose li.ql-indent-8 { margin-left: 12em; }
+
+/* Kabar terbaru: geser per halaman, HP 2 kartu, laptop 3 kartu */
+#page-beranda :is(#beranda-pengumuman, #beranda-berita) { display: flex; flex-direction: row; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+#page-beranda :is(#beranda-pengumuman, #beranda-berita) > .ab-rail-item { flex: 0 0 calc((100% - 14px) / 2); scroll-snap-align: start; justify-content: flex-start; }
+#page-beranda :is(#beranda-pengumuman, #beranda-berita) .ab-rail-title { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+@media (min-width: 900px) { #page-beranda :is(#beranda-pengumuman, #beranda-berita) > .ab-rail-item { flex-basis: calc((100% - 28px) / 3); } }
+.kabar-nav { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.kabar-nav button { width: 10px; height: 10px; border: 0; padding: 0; border-radius: 99px; background: #cbd5e1; cursor: pointer; }
+.kabar-nav button.aktif { width: 26px; background: #1e3a8a; }
+.kabar-nav button.panah { width: 36px; height: 36px; background: #eef2ff; color: #1e3a8a; font-size: 22px; line-height: 1; }
