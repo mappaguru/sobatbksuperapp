@@ -226,15 +226,11 @@
             window.scrollTo({top: 0, behavior: 'smooth'});
 			if(targetId === 'page-layanan') cekSesiPengguna();
 
-            if(elBtn) {
-                kembaliKePage = targetId; 
-                document.querySelectorAll('.nav-btn-public').forEach(btn => {
-                    btn.classList.remove('bg-gradient-to-r', 'from-blue-900', 'to-blue-600', 'text-white', 'shadow-md');
-                    btn.classList.add('text-slate-500');
-                });
-                elBtn.classList.remove('text-slate-500');
-                elBtn.classList.add('bg-gradient-to-r', 'from-blue-900', 'to-blue-600', 'text-white', 'shadow-md');
-            }
+            // Penanda menu aktif dibaca dari data-pages, jadi tidak bergantung pada urutan tombol
+            const navBtns = document.querySelectorAll('.nav-btn-public');
+            const cocok = [...navBtns].find(btn => (btn.dataset.pages || '').split(' ').includes(targetId));
+            if(cocok || elBtn) kembaliKePage = targetId;
+            navBtns.forEach(btn => btn.classList.toggle('is-active', btn === cocok));
         }
 
         // ==========================================
@@ -280,7 +276,7 @@
                     if(dat.status === "success" && dat.data.length > 0) {
                         let activeData = dat.data.filter(d => d.status === "Aktif" || d.status_tampil === "Tampil");
                         
-						if(sheet === "Pengumuman") { renderPengumuman(activeData); }
+						if(sheet === "Pengumuman") { renderPengumuman(activeData); renderBerandaPengumuman(activeData); }
                         if(sheet === "Portal") { const abjad = [...activeData].sort((a, b) => String(a.nama_layanan || '').localeCompare(String(b.nama_layanan || ''), 'id', { sensitivity: 'base' })); renderPortal(abjad); renderBerandaPortal(activeData); renderBerandaPortal(activeData); updateStatistik("Portal", activeData); }
 						if(sheet === "Video") { renderVideo(activeData); renderBerandaVideo(activeData); updateStatistik("Video", activeData); }
 						if(sheet === "Berita") { publicDataDB.berita = activeData; renderBerita(activeData); renderBerandaBerita(activeData); updateStatistik("Berita", activeData); }
@@ -289,6 +285,9 @@
 						if(sheet === "QnA") renderQnA(activeData);
 						if(sheet === "Testimoni") { renderTestimoni(activeData); renderBerandaTestimoni(activeData); }
                     } else {
+						if(sheet === "Pengumuman") renderBerandaPengumuman([]);
+						if(sheet === "Berita") renderBerandaBerita([]);
+						if(sheet === "Portal") renderBerandaPortal([]);
                         if(document.getElementById(containerId)) {
                             document.getElementById(containerId).innerHTML = `<p class="col-span-full w-full text-center text-slate-400 italic text-sm py-10 border border-dashed border-slate-200 rounded-2xl bg-white">Belum ada data ${sheet}.</p>`;
                         }
@@ -322,55 +321,22 @@
         // ==========================================
         function renderPortal(data) {
 			const container = document.getElementById("portal-container");
-			container.className = "grid grid-cols-2 md:grid-cols-4 gap-5";
+			if(!container) return;
+			window._berandaPortal = data;
+			container.className = "ab-app-grid ab-app-grid-lebar";
+			const hitung = document.getElementById("portal-count");
+			if(hitung) hitung.textContent = data.length + ' aplikasi tersedia';
+			container.innerHTML = data.map(kartuAplikasi).join('');
+			const q = document.getElementById('cari-portal');
+			if(q && q.value) cariPortal(q.value);
+		}
 
-			container.innerHTML = data.map((item, idx) => {
-				const isTab = (item.mode_buka || 'iframe') === 'tab';
-
-				const accentColors = [
-					{ dot: '#6366f1', light: '#eef2ff' },
-					{ dot: '#f59e0b', light: '#fffbeb' },
-					{ dot: '#8b5cf6', light: '#f5f3ff' },
-					{ dot: '#10b981', light: '#ecfdf5' },
-					{ dot: '#ef4444', light: '#fef2f2' },
-					{ dot: '#ec4899', light: '#fdf2f8' },
-				];
-				const ac = accentColors[idx % accentColors.length];
-
-				return `
-				<div onclick="konfirmasiBukaPortal('${item.url_layanan}', '${item.nama_layanan}', '${item.deskripsi}', '${item.mode_buka || 'iframe'}', '${fixDriveUrl(item.url_ikon)}')"
-					class="kartu-portal-cerah cursor-pointer flex flex-col items-center text-center p-6 group">
-
-					<!-- Titik aksen pojok kiri atas -->
-					<div class="absolute top-4 left-4 w-2 h-2 rounded-full opacity-60 transition-all duration-300 group-hover:scale-150 group-hover:opacity-100"
-						style="background: ${ac.dot};"></div>
-					<!-- Nomor urut pojok kanan atas -->
-					<div class="absolute top-4 right-4 text-[10px] font-black tracking-widest text-slate-200 group-hover:text-amber-300 transition">
-						${String(idx + 1).padStart(2, '0')}
-					</div>
-
-					<!-- Ikon -->
-					<div class="ikon-portal-cerah w-16 h-16 rounded-2xl flex items-center justify-center mb-4 overflow-hidden shrink-0 relative z-10">
-						<img src="${fixDriveUrl(item.url_ikon)}"
-							onerror="this.parentElement.innerHTML='<i class=\'ph-fill ph-globe-hemisphere-west text-indigo-400 text-2xl\'></i>'"
-							class="w-10 h-10 object-contain">
-					</div>
-
-					<!-- Teks -->
-					<h3 class="text-sm font-extrabold text-slate-800 mb-1.5 group-hover:text-indigo-700 transition leading-snug relative z-10">${item.nama_layanan}</h3>
-					<p class="text-slate-400 text-[10px] mb-5 line-clamp-2 leading-relaxed flex-1 relative z-10">${item.deskripsi}</p>
-
-					<!-- Badge -->
-					<span class="badge-portal-cerah relative z-10 inline-flex items-center gap-1.5 font-bold px-4 py-1.5 rounded-full text-[9px] uppercase tracking-wider">
-						<i class="ph-bold ${isTab ? 'ph-arrow-square-out' : 'ph-play-circle'}"></i>
-						${isTab ? 'Tab Baru' : 'Buka Layanan'}
-					</span>
-
-					<!-- Garis bawah aksen -->
-					<div class="absolute bottom-0 left-0 h-[3px] w-0 group-hover:w-full transition-all duration-500 rounded-b-[1.75rem]"
-						style="background: linear-gradient(90deg, ${ac.dot}, #f59e0b, ${ac.dot});"></div>
-				</div>`;
-			}).join('');
+		function cariPortal(teks) {
+			const q = (teks || '').trim().toLowerCase();
+			let ada = 0;
+			document.querySelectorAll('#portal-container [data-cari]').forEach(t => { const ok = !q || t.dataset.cari.includes(q); t.hidden = !ok; if(ok) ada++; });
+			const kosong = document.getElementById('portal-kosong');
+			if(kosong) kosong.hidden = !q || ada > 0;
 		}
 
         function renderVideo(data) {
@@ -474,32 +440,19 @@
 		];
 
 		function renderQnA(data) {
-			document.getElementById("qna-container").innerHTML = data.map((item, index) => {
-				const c = qnaColors[index % qnaColors.length];
-				return `
-				<div class="bg-white rounded-[1.5rem] border ${c.border} shadow-sm overflow-hidden transition hover:shadow-md">
-					<button onclick="
-						const el = document.getElementById('qna-isi-${index}');
-						const icon = document.getElementById('qna-icon-${index}');
-						el.classList.toggle('hidden');
-						icon.classList.toggle('rotate-180');
-					" class="w-full flex items-center text-left p-5 ${c.bg} hover:brightness-95 transition focus:outline-none gap-4">
-						<div class="w-10 h-10 rounded-xl bg-white flex items-center justify-center shrink-0 shadow-sm">
-							<i class="ph-fill ${c.iconName} ${c.icon} text-xl"></i>
-						</div>
-						<span class="font-bold text-slate-800 text-sm flex-1 leading-snug">${item.pertanyaan}</span>
-						<i id="qna-icon-${index}" class="ph-bold ph-caret-down text-slate-400 shrink-0 transition-transform duration-300"></i>
-					</button>
-					<div id="qna-isi-${index}" class="hidden px-6 py-5 text-sm text-slate-600 leading-relaxed bg-white border-t ${c.border}">
-						<div class="flex gap-3 items-start">
-							<div class="w-8 h-8 rounded-xl bg-blue-50 flex items-center justify-center shrink-0 mt-0.5">
-								<i class="ph-fill ph-chalkboard-teacher text-blue-500 text-base"></i>
-							</div>
-							<p class="leading-relaxed">${item.jawaban}</p>
-						</div>
-					</div>
-				</div>`;
-			}).join('');
+			document.getElementById("qna-container").innerHTML = data.map(item => `
+				<details class="ab-card qna-item">
+					<summary><b class="qna-ikon" aria-hidden="true"><i class="ph-fill ph-question"></i></b><span>${item.pertanyaan}</span><i class="ph-bold ph-caret-down" aria-hidden="true"></i></summary>
+					<div class="qna-jawab">${item.jawaban}</div>
+				</details>`).join('');
+			cariQnA(document.getElementById("qna-cari").value);
+		}
+
+		function cariQnA(kata) {
+			const q = kata.trim().toLowerCase();
+			const daftar = [...document.querySelectorAll("#qna-container .qna-item")];
+			daftar.forEach(el => el.hidden = !el.textContent.toLowerCase().includes(q));
+			document.getElementById("qna-kosong").hidden = !q || daftar.some(el => !el.hidden);
 		}
 		
 		function renderPengumuman(data) {
@@ -519,85 +472,45 @@
 			});
 
 			if(aktif.length === 0) {
-				container.innerHTML = `
-					<div class="text-center py-20 border-2 border-dashed border-slate-200 rounded-3xl bg-white">
-						<div class="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-							<i class="ph-fill ph-megaphone text-slate-300 text-3xl"></i>
-						</div>
-						<p class="font-bold text-slate-400 text-sm">Belum ada pengumuman aktif saat ini.</p>
-					</div>`;
+				container.innerHTML = '<p class="ab-empty">Belum ada pengumuman aktif saat ini.</p>';
 				return;
 			}
 
-			const badgeWarna = [
-				{ bg: 'bg-blue-500', ring: 'ring-blue-200', dot: 'bg-blue-500', glow: 'shadow-blue-100' },
-				{ bg: 'bg-amber-500', ring: 'ring-amber-200', dot: 'bg-amber-500', glow: 'shadow-amber-100' },
-				{ bg: 'bg-violet-500', ring: 'ring-violet-200', dot: 'bg-violet-500', glow: 'shadow-violet-100' },
-				{ bg: 'bg-emerald-500', ring: 'ring-emerald-200', dot: 'bg-emerald-500', glow: 'shadow-emerald-100' },
-				{ bg: 'bg-rose-500', ring: 'ring-rose-200', dot: 'bg-rose-500', glow: 'shadow-rose-100' },
-			];
-
-			let html = `<div class="relative">`;
-
-			// Garis timeline vertikal
-			html += `<div class="absolute left-6 top-0 bottom-0 w-0.5 bg-gradient-to-b from-blue-500 via-amber-400 to-violet-500 rounded-full opacity-30"></div>`;
-
-			aktif.forEach((item, idx) => {
-				const warna = badgeWarna[idx % badgeWarna.length];
-				const punya_link = item.url_link && item.url_link.trim() !== '';
+			// terbaru di atas
+			aktif.sort((a, b) => new Date(b.tanggal_mulai) - new Date(a.tanggal_mulai));
+			window._pengumumanAktif = aktif;
+			const HARI = 86400000;
+			const awalHari = v => new Date(v).setHours(0,0,0,0);
+			container.innerHTML = `<div class="ab-umum-list">` + aktif.map((item, idx) => {
+				const mulai = new Date(item.tanggal_mulai);
+				const umur = Math.round((today - awalHari(item.tanggal_mulai)) / HARI);
+				const sisa = Math.round((awalHari(item.tanggal_berakhir) - today) / HARI);
+				const label = (umur <= 2 ? '<span class="ab-umum-label baru">Baru</span>' : '') +
+					(sisa <= 1 ? `<span class="ab-umum-label habis">Berakhir ${sisa === 0 ? 'hari ini' : 'besok'}</span>` : '');
+				const punyaLink = item.url_link && String(item.url_link).trim() !== '';
 				const isTab = (item.mode_buka || 'iframe') === 'tab';
-
-				html += `
-				<div class="relative flex gap-6 mb-8 group">
-
-					<!-- Titik timeline -->
-					<div class="relative z-10 shrink-0 flex flex-col items-center">
-						<div class="w-12 h-12 rounded-2xl ${warna.bg} flex items-center justify-center shadow-lg ${warna.glow} ring-4 ${warna.ring} group-hover:scale-110 transition-transform duration-300">
-							<i class="ph-fill ph-megaphone text-white text-xl"></i>
-						</div>
+				return `<details class="ab-card ab-umum" ${idx === 0 ? 'open' : ''}>
+					<summary class="ab-umum-head">
+						<span class="ab-umum-kotak"><b>${mulai.getDate()}</b><span>${mulai.toLocaleDateString('id-ID', { month: 'short' })}</span></span>
+						<span class="ab-umum-info">
+							<span class="ab-umum-judul">${escAB(item.judul_pengumuman)}</span>
+							<span class="ab-umum-tgl">Berlaku s.d. ${escAB(formatTanggal(item.tanggal_berakhir))} ${label}</span>
+						</span>
+						<svg class="ab-umum-panah" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>
+					</summary>
+					<div class="ab-umum-badan">
+						<p class="ab-umum-isi">${escAB(item.deskripsi_pengumuman)}</p>
+						${punyaLink ? `<button type="button" class="ab-umum-btn" onclick="bukaLinkPengumuman(${idx})">${isTab ? 'Buka di tab baru' : 'Buka selengkapnya'}</button>` : ''}
 					</div>
+				</details>`;
+			}).join('') + `</div>`;
+		}
 
-					<!-- Kartu konten -->
-					<div class="flex-1 bg-white rounded-[1.75rem] border border-slate-100 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden group-hover:-translate-y-1">
-
-						<!-- Strip warna atas -->
-						<div class="h-1.5 w-full ${warna.bg} opacity-80"></div>
-
-						<div class="p-6">
-							<!-- Tanggal rentang -->
-							<div class="flex items-center gap-2 mb-3">
-								<span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50 border border-slate-100 px-3 py-1 rounded-full">
-									<i class="ph-bold ph-calendar-blank text-blue-400"></i>
-									${formatTanggal(item.tanggal_mulai)}
-								</span>
-								<span class="text-slate-300 text-xs font-bold">→</span>
-								<span class="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-400 uppercase tracking-wider bg-slate-50 border border-slate-100 px-3 py-1 rounded-full">
-									<i class="ph-bold ph-calendar-check text-rose-400"></i>
-									${formatTanggal(item.tanggal_berakhir)}
-								</span>
-							</div>
-
-							<!-- Judul -->
-							<h3 class="text-lg font-extrabold text-slate-900 mb-3 leading-snug group-hover:text-blue-700 transition">${item.judul_pengumuman}</h3>
-
-							<!-- Deskripsi -->
-							<p class="text-slate-500 text-sm leading-relaxed mb-5">${item.deskripsi_pengumuman}</p>
-
-							<!-- Tombol link jika ada -->
-							${punya_link ? `
-							<button onclick="${isTab ? `window.open('${item.url_link}','_blank')` : `openIframe('${item.url_link}','${item.judul_pengumuman}')`}"
-								class="inline-flex items-center gap-2.5 ${warna.bg} text-white font-extrabold px-6 py-3 rounded-2xl shadow-lg hover:opacity-90 hover:-translate-y-0.5 transition-all duration-300 text-sm">
-								<i class="ph-bold ${isTab ? 'ph-arrow-square-out' : 'ph-play-circle'} text-base"></i>
-								${isTab ? 'Buka di Tab Baru' : 'Buka Selengkapnya'}
-								<span class="w-1.5 h-1.5 rounded-full bg-white/50 animate-pulse"></span>
-							</button>` : ''}
-						</div>
-					</div>
-				</div>`;
-			});
-
-			html += `</div>`;
-			container.innerHTML = html;
+		function bukaLinkPengumuman(i) {
+			const it = (window._pengumumanAktif || [])[i];
+			if(!it) return;
+			if((it.mode_buka || 'iframe') === 'tab') window.open(it.url_link, '_blank');
+			else openIframe(it.url_link, it.judul_pengumuman);
 		}
 
         function renderTestimoni(data) {
@@ -642,85 +555,126 @@
 			}
 		}
 
+		// ---------- Beranda Arah B ----------
+		const escAB = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+		const svgAB = (d) => `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"></path></svg>`;
+		const IKON_APP = {
+			'isi data diri siswa': 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0',
+			'angket masalah (aum)': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M15.5 8.5l-2 5-5 2 2-5z',
+			'tes persona': 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M8 14s1.5 2 4 2 4-2 4-2 M9 9.5h.01 M15 9.5h.01',
+			'aksara': 'M2 5h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z M22 5h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z',
+			'evaluasi bk': 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+			'sipedas': 'M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z',
+			'siap bk': 'M9 4h6v3H9z M7 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1 M9 12h6 M9 16h6',
+			'pintar bk': 'M2 9l10-5 10 5-10 5z M6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5',
+			'sosiometri': 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M3 20a6 6 0 0 1 12 0 M17 11a3 3 0 1 0 0-6 M21 20a6 6 0 0 0-4-5.6'
+		};
+		const IKON_UMUM = 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z';
+
 		function renderBerandaBerita(data) {
 			const el = document.getElementById("beranda-berita");
 			if(!el) return;
-			const tiga = data.slice(0, 3);
-			el.innerHTML = tiga.map((item, index) => `
-				<article onclick="navigasiPublic('page-berita', document.querySelectorAll('.nav-btn-public')[3]); setTimeout(() => bukaDetail('berita', ${index}), 100);"
-					class="cursor-pointer glass-card bg-white rounded-[2rem] overflow-hidden hover:-translate-y-1 hover:shadow-xl transition flex flex-col border border-slate-100 group">
-					<div class="h-48 relative overflow-hidden">
-						<img src="${fixDriveUrl(item.url_gambar_cover)}" class="w-full h-full object-cover group-hover:scale-105 transition">
-					</div>
-					<div class="p-6 flex flex-col flex-1">
-						<h3 class="font-extrabold text-slate-900 text-base mb-2 line-clamp-2 group-hover:text-blue-600 transition leading-snug">${item.judul_berita}</h3>
-						<div class="text-slate-500 text-xs mb-4 line-clamp-2 leading-relaxed">${item.isi_berita.replace(/<[^>]*>?/gm, '')}</div>
-						<div class="mt-auto text-[10px] font-bold text-slate-400 border-t border-slate-100 pt-3">
-							<i class="ph-bold ph-calendar-blank"></i> ${formatTanggal(item.tanggal_publikasi)}
-						</div>
-					</div>
-				</article>`).join('');
+			if(!data.length) { el.innerHTML = '<p class="ab-rail-empty">Belum ada kabar terbaru.</p>'; return; }
+			el.innerHTML = data.slice(0, 3).map((item, i) => {
+				const foto = (i === 0 && item.url_gambar_cover)
+					? `<img class="ab-rail-photo" src="${escAB(fixDriveUrl(item.url_gambar_cover))}" alt="" loading="lazy" onerror="this.style.display='none'">` : '';
+				return `<button type="button" class="ab-rail-item" onclick="bukaKabarBeranda(${i})">${foto}
+					<span class="ab-rail-date">${escAB(formatTanggal(item.tanggal_publikasi))}</span>
+					<span class="ab-rail-title">${escAB(item.judul_berita)}</span></button>`;
+			}).join('');
+		}
+
+		function bukaKabarBeranda(index) {
+			navigasiPublic('page-berita', document.querySelector('[data-pages~="page-berita"]'));
+			setTimeout(() => bukaDetail('berita', index), 100);
+		}
+
+		function renderBerandaPengumuman(data) {
+			const el = document.getElementById("beranda-pengumuman");
+			if(!el) return;
+			const hariIni = new Date(); hariIni.setHours(0, 0, 0, 0);
+			const aktif = data.filter(item => {
+				const mulai = new Date(item.tanggal_mulai), akhir = new Date(item.tanggal_berakhir);
+				mulai.setHours(0, 0, 0, 0); akhir.setHours(23, 59, 59, 999);
+				return hariIni >= mulai && hariIni <= akhir;
+			});
+			if(!aktif.length) { el.innerHTML = '<p class="ab-rail-empty">Belum ada pengumuman aktif saat ini.</p>'; return; }
+			el.innerHTML = aktif.slice(0, 3).map(item => `<button type="button" class="ab-rail-item" onclick="navigasiPublic('page-pengumuman', null)">
+				<span class="ab-rail-date">${escAB(formatTanggal(item.tanggal_mulai))}</span>
+				<span class="ab-rail-title">${escAB(item.judul_pengumuman)}</span></button>`).join('');
+		}
+
+		// Kartu aplikasi: dipakai bersama oleh Beranda dan halaman Portal
+		function kartuAplikasi(item, i) {
+			const nama = String(item.nama_layanan || ''), desk = String(item.deskripsi || '');
+			const isTab = (item.mode_buka || 'iframe') === 'tab';
+			const path = IKON_APP[nama.trim().toLowerCase()];
+			const ikon = path ? svgAB(path)
+				: (item.url_ikon ? `<img src="${escAB(fixDriveUrl(item.url_ikon))}" alt="" onerror="this.style.display='none'">` : svgAB(IKON_UMUM));
+			return `<button type="button" class="ab-tile ab-app" data-cari="${escAB((nama + ' ' + desk).toLowerCase())}" onclick="bukaPortalBeranda(${i})">
+				<span class="ab-app-top">
+					<span class="ab-app-ico">${ikon}</span>
+					<span class="ab-app-badge"><i class="ph-bold ${isTab ? 'ph-arrow-square-out' : 'ph-frame-corners'}" aria-hidden="true"></i>${isTab ? 'Tab baru' : 'Dalam aplikasi'}</span>
+				</span>
+				<span class="ab-app-name">${escAB(nama)}</span>
+				<span class="ab-app-desc">${escAB(desk)}</span>
+				<span class="ab-app-go">Buka aplikasi ${svgAB('M5 12h14 M13 6l6 6-6 6').replace('width="24" height="24"', 'width="18" height="18"')}</span></button>`;
 		}
 
 		function renderBerandaPortal(data) {
 			const el = document.getElementById("beranda-portal");
 			if(!el) return;
-			const tiga = data.slice(0, 3);
-			el.innerHTML = tiga.map((item, idx) => {
-				const glowColors = [
-					'rgba(245,158,11,0.25)',
-					'rgba(59,130,246,0.25)',
-					'rgba(168,85,247,0.25)'
-				];
-				const badgeColors = [
-					{ bg: 'rgba(245,158,11,0.15)', border: 'rgba(245,158,11,0.4)', text: '#fcd34d' },
-					{ bg: 'rgba(59,130,246,0.15)', border: 'rgba(59,130,246,0.4)', text: '#93c5fd' },
-					{ bg: 'rgba(168,85,247,0.15)', border: 'rgba(168,85,247,0.4)', text: '#d8b4fe' }
-				];
-				const bc = badgeColors[idx % badgeColors.length];
-				const gc = glowColors[idx % glowColors.length];
-				const isTab = (item.mode_buka || 'iframe') === 'tab';
+			window._berandaPortal = data;
+			const hitung = document.getElementById("beranda-portal-count");
+			if(hitung) { hitung.textContent = data.length + ' aplikasi'; hitung.parentElement.title = 'Buka halaman semua aplikasi'; }
+			if(!data.length) { el.innerHTML = '<p class="ab-empty" style="grid-column:1/-1">Belum ada aplikasi yang aktif.</p>'; return; }
+			el.innerHTML = data.map(kartuAplikasi).join('');
+			const q = document.getElementById('cari-beranda');
+			if(q && q.value) terapkanCariBeranda(q.value);
+		}
 
-				return `
-				<div onclick="konfirmasiBukaPortal('${item.url_layanan}', '${item.nama_layanan}', '${item.deskripsi}', '${item.mode_buka || 'iframe'}', '${fixDriveUrl(item.url_ikon)}')"
-					class="glass-portal-card cursor-pointer rounded-[2rem] p-8 text-center group relative overflow-hidden">
+		function bukaPortalBeranda(i) {
+			const it = (window._berandaPortal || [])[i];
+			if(!it) return;
+			konfirmasiBukaPortal(it.url_layanan, it.nama_layanan, it.deskripsi, it.mode_buka || 'iframe', fixDriveUrl(it.url_ikon));
+		}
 
-					<!-- Glow pojok -->
-					<div class="absolute -top-10 -right-10 w-40 h-40 rounded-full pointer-events-none transition-all duration-500 group-hover:scale-150 group-hover:opacity-100 opacity-0"
-						style="background: radial-gradient(circle, ${gc} 0%, transparent 70%);"></div>
-					<div class="absolute -bottom-6 -left-6 w-24 h-24 rounded-full pointer-events-none opacity-30"
-						style="background: radial-gradient(circle, ${gc} 0%, transparent 70%);"></div>
+		// Pilih peran di Beranda: buka halaman masuk dengan peran yang sesuai (atau langsung dashboard bila sesi masih aktif)
+		function masukSebagai(peran) {
+			navigasiPublic('page-layanan', null);
+			if(penggunaLogin) return;
+			pilihPeranLogin(peran);
+			navigasiLayanan('layanan-login');
+		}
 
-					<!-- Nomor urut -->
-					<div class="absolute top-5 right-6 text-[10px] font-black tracking-widest opacity-20 text-white">
-						0${idx + 1}
-					</div>
+		function bukaLayananCepat(id) {
+			navigasiPublic('page-layanan', null);
+			if(penggunaLogin) return navigasiLayanan('layanan-' + id);
+			navigasiLayanan('layanan-login');
+			Swal.fire({ toast: true, position: 'top-end', icon: 'info', title: 'Masuk dulu untuk membuka layanan ini', showConfirmButton: false, timer: 2500, customClass: { popup: 'rounded-2xl' } });
+		}
 
-					<!-- Ikon -->
-					<div class="glass-portal-ikon w-20 h-20 mx-auto rounded-2xl flex items-center justify-center mb-6 overflow-hidden relative z-10">
-						<img src="${fixDriveUrl(item.url_ikon)}"
-							onerror="this.parentElement.innerHTML='<i class=\'ph-fill ph-globe-hemisphere-west text-amber-300 text-3xl\'></i>'"
-							class="w-12 h-12 object-contain drop-shadow-lg">
-					</div>
-
-					<!-- Teks -->
-					<h3 class="text-xl font-extrabold text-white mb-2 group-hover:text-amber-300 transition leading-tight relative z-10">${item.nama_layanan}</h3>
-					<p class="text-slate-400 text-xs mb-7 line-clamp-3 leading-relaxed relative z-10 group-hover:text-slate-300 transition">${item.deskripsi}</p>
-
-					<!-- Badge -->
-					<div class="relative z-10">
-						<span class="inline-flex items-center gap-2 font-bold px-5 py-2.5 rounded-full text-[10px] uppercase tracking-wider transition-all duration-300"
-							style="background: ${bc.bg}; border: 1px solid ${bc.border}; color: ${bc.text};">
-							<i class="ph-bold ${isTab ? 'ph-arrow-square-out' : 'ph-play-circle'} text-sm"></i>
-							${isTab ? 'Buka Tab Baru' : 'Buka Layanan'}
-						</span>
-					</div>
-
-					<!-- Garis bawah animasi -->
-					<div class="absolute bottom-0 left-0 h-[2px] w-0 group-hover:w-full transition-all duration-500 rounded-b-[2rem]"
-						style="background: linear-gradient(90deg, transparent, ${bc.text}, transparent);"></div>
-				</div>`;
-			}).join('');
+		// Pencarian layanan cepat + aplikasi
+		function terapkanCariBeranda(teks) {
+			const q = (teks || '').trim().toLowerCase();
+			let cocok = 0;
+			['blok-layanan-cepat', 'blok-aplikasi'].forEach(id => {
+				const blok = document.getElementById(id);
+				if(!blok) return;
+				const tiles = blok.querySelectorAll('[data-cari]');
+				let ada = 0;
+				tiles.forEach(t => { const ok = !q || t.dataset.cari.includes(q); t.hidden = !ok; if(ok) ada++; });
+				blok.hidden = !!q && tiles.length > 0 && ada === 0;
+				cocok += ada;
+			});
+			const kosong = document.getElementById('cari-kosong');
+			if(kosong) kosong.hidden = !q || cocok > 0;
+		}
+		function cariBeranda(teks) {
+			if((teks || '').trim() && document.getElementById('page-beranda').classList.contains('hidden')) {
+				navigasiPublic('page-beranda', document.querySelector('[data-pages~="page-beranda"]'));
+			}
+			terapkanCariBeranda(teks);
 		}
 
 		function renderBerandaTestimoni(data) {
@@ -3306,16 +3260,10 @@
 				{ id: 'izin',       icon: 'ph-door-open',      label: 'Izin',          deskripsi: 'Ajukan izin sakit atau tidak hadir',        warna: 'from-violet-500 to-violet-600',   shadow: 'shadow-violet-500/20' },
 			];
 			document.getElementById('grid-layanan-dashboard').innerHTML = data.map(l => `
-				<div onclick="navigasiLayanan('layanan-${l.id}')"
-					class="cursor-pointer bg-white/10 backdrop-blur border border-white/15 rounded-[1.75rem] p-6 flex flex-col items-center text-center gap-3 hover:bg-white/20 hover:-translate-y-1 transition group">
-					<div class="w-14 h-14 rounded-2xl bg-gradient-to-br ${l.warna} flex items-center justify-center shadow-lg ${l.shadow} group-hover:scale-110 transition">
-						<i class="ph-fill ${l.icon} text-white text-2xl"></i>
-					</div>
-					<div>
-						<h4 class="font-extrabold text-white text-sm">${l.label}</h4>
-						<p class="text-blue-200/60 text-[10px] mt-0.5 leading-relaxed">${l.deskripsi}</p>
-					</div>
-				</div>`).join('');
+				<button type="button" class="ds-kartu ds-${l.id}" onclick="navigasiLayanan('layanan-${l.id}')">
+					<span class="ds-ikon"><i class="ph-fill ${l.icon}"></i></span>
+					<b>${l.label}</b><small>${l.deskripsi}</small>
+				</button>`).join('');
 		}
 		
 		// ==========================================
@@ -3602,6 +3550,37 @@
 		// ==========================================
 		// MUAT RIWAYAT LAYANAN PENGGUNA
 		// ==========================================
+		// Kotak "Ada yang baru": balasan Guru BK dan perubahan status yang belum diketuk
+		function tampilkanYangBaru(daftar) {
+			const el = document.getElementById('ds-baru');
+			let dilihat = [];
+			try { dilihat = JSON.parse(localStorage.getItem('sobatbk_dilihat')) || []; } catch(e) {}
+			const baru = [];
+			daftar.forEach(item => {
+				const chat = item.riwayat_chat || [];
+				const dibalas = item._sheet === 'Konsultasi' && chat.length && chat[chat.length - 1].dari === 'guru';
+				const berubah = item.status && !['Masuk', 'Menunggu', 'Aktif'].includes(item.status);
+				if(!dibalas && !berubah) return;
+				const id = item['id_' + item._sheet.toLowerCase()] || item.judul_laporan || item.tanggal_izin || item.tanggal_booking || item.tanggal_kirim;
+				const kunci = [penggunaLogin && penggunaLogin.id_pengguna, item._sheet, id, item.status, chat.length].join('|');
+				if(dilihat.includes(kunci)) return;
+				baru.push({ kunci, tujuan: item._sheet === 'Laporan' ? 'lapor' : item._sheet.toLowerCase(), icon: item._icon,
+					teks: dibalas ? 'Guru BK membalas chat kamu' : `${item._label}: ${item.status}` });
+			});
+			el.hidden = !baru.length;
+			el.innerHTML = '<h4>Ada yang baru untukmu</h4>' + baru.slice(0, 3).map((n, i) =>
+				`<button type="button" data-i="${i}"><i class="ph-fill ${n.icon}"></i><span>${escAB(n.teks)}</span><i class="ph-bold ph-caret-right"></i></button>`).join('');
+			el.onclick = ev => {
+				const tombol = ev.target.closest('button');
+				if(!tombol) return;
+				const n = baru[tombol.dataset.i];
+				try { localStorage.setItem('sobatbk_dilihat', JSON.stringify(dilihat.concat(n.kunci).slice(-200))); } catch(e) {}
+				tombol.remove();
+				el.hidden = !el.querySelector('button');
+				navigasiLayanan('layanan-' + n.tujuan);
+			};
+		}
+
 		async function muatRiwayatPengguna(idPengguna) {
 			const container = document.getElementById('riwayat-container');
 			container.innerHTML = `<div class="flex items-center justify-center gap-2 py-6"><div class="w-5 h-5 border-2 border-amber-400 border-t-transparent rounded-full animate-spin"></div><p class="text-blue-300/60 text-xs">Memuat riwayat...</p></div>`;
@@ -3615,6 +3594,7 @@
 			];
 
 			let semuaRiwayat = [];
+			tampilkanYangBaru([]);
 
 			for(let layanan of layananList) {
 				try {
@@ -3665,6 +3645,7 @@
 				'Direschedule': 'bg-violet-500/20 text-violet-300',
 			};
 
+			tampilkanYangBaru(semuaRiwayat);
 			container.innerHTML = semuaRiwayat.slice(0, 5).map(item => {
 				const tanggal = item.tanggal_lapor || item.tanggal_mulai || item.tanggal_booking || item.tanggal_kirim || item.tanggal_izin || '-';
 				const judul = item.judul_laporan || item.judul_konsultasi || item.keperluan || item.isi_saran || item.jenis_izin || '-';
@@ -6658,4 +6639,26 @@ window.addEventListener('load', async () => {
 		const r = await res.json();
 		if (r.status === 'success' && r.user) { loggedInUser = r.user; initDashboard(r.user); }
 	} catch (e) { /* diam: guru tetap bisa masuk manual */ }
+});
+
+// Tata letak 5 layanan: riwayat di kiri, form atau chat di kanan. Di HP form dibuka lewat tombol.
+['lapor', 'konsultasi', 'booking', 'saran', 'izin'].forEach(nama => {
+	const wadah = document.querySelector('#layanan-' + nama + ' > div');
+	if(!wadah) return;
+	const [kepala, form, riwayat] = wadah.children;
+	wadah.classList.add('ds-dua');
+	form.classList.add('ds-form');
+	riwayat.classList.add('ds-riwayat');
+	const tombol = document.createElement('button');
+	tombol.type = 'button';
+	tombol.className = 'ds-tambah';
+	const atur = buka => {
+		wadah.classList.toggle('ds-buat', buka);
+		tombol.textContent = buka ? 'Kembali ke riwayat' : '+ Buat ' + (nama === 'lapor' ? 'laporan' : nama) + ' baru';
+		window.scrollTo(0, 0);
+	};
+	tombol.onclick = () => atur(!wadah.classList.contains('ds-buat'));
+	kepala.querySelector('button').addEventListener('click', () => atur(false));
+	kepala.after(tombol);
+	atur(false);
 });

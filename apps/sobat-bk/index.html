@@ -25,632 +25,153 @@
 <body class="text-slate-800 antialiased selection:bg-blue-100 selection:text-blue-900 flex flex-col min-h-screen">
 
     <div id="public-view" class="flex-1 flex flex-col">
-        <div class="bg-blue-900 text-white text-xs py-2 relative z-50 overflow-hidden border-b border-blue-800">
-            <div class="max-w-7xl mx-auto px-4 flex items-center gap-4">
-                <span class="bg-amber-500 text-blue-900 font-bold px-3 py-0.5 rounded-sm text-[10px] uppercase tracking-wider shrink-0 shadow-lg">Info BK</span>
-                <marquee class="font-medium tracking-wide" scrollamount="5" behavior="scroll" loop="infinite" onmouseover="this.stop=false" onmouseout="this.stop=false">Selamat Datang di Portal SOBAT BK — Melayani dengan hati, membimbing ke arah presisi. Bersama menciptakan ruang aman dan nyaman bagi seluruh siswa. &nbsp;&nbsp;✦&nbsp;&nbsp; Mappaguru Online &mdash; <span class="text-amber-300 font-bold">Muhammad Hasratul</span> &nbsp;&nbsp;✦&nbsp;&nbsp; <span data-identitas="nama"></span> &nbsp;&nbsp;✦&nbsp;&nbsp; Melayani dengan Hati, Membimbing ke Arah Presisi.</marquee>
+        <header class="ab-header" id="public-header">
+            <div class="ab-wrap ab-header-in">
+                <a href="#" class="ab-brand" onclick="navigasiPublic('page-beranda', document.querySelector('[data-pages~=&quot;page-beranda&quot;]')); return false;">
+                    <img src="../../assets/logo-sobatbk.png" alt="Logo SOBAT BK" onerror="this.style.display='none'">
+                    <span>SOBAT BK</span>
+                </a>
+                <label class="ab-search">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#46526F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"></path></svg>
+                    <input id="cari-beranda" type="search" aria-label="Cari layanan atau aplikasi" placeholder="Cari layanan atau aplikasi…" oninput="cariBeranda(this.value)" autocomplete="off">
+                </label>
+                <nav aria-label="Menu utama" class="ab-nav">
+                    <button type="button" class="nav-btn-public ab-nav-link is-active" data-pages="page-beranda" onclick="navigasiPublic('page-beranda', this)">Beranda</button>
+                    <button type="button" class="nav-btn-public ab-nav-link" data-pages="page-berita" onclick="navigasiPublic('page-berita', this)">Kabar</button>
+                    <button type="button" class="nav-btn-public ab-nav-link" data-pages="page-karya page-galeri" onclick="navigasiPublic('page-karya', this)">Karya &amp; Galeri</button>
+                    <button type="button" class="nav-btn-public ab-nav-link" data-pages="page-qna" onclick="navigasiPublic('page-qna', this)">Tanya Jawab</button>
+                    <button type="button" onclick="refreshPublicData()" title="Perbarui data" aria-label="Perbarui data" id="btn-refresh" class="ab-refresh">
+                        <i class="ph-bold ph-arrows-clockwise" id="icon-refresh"></i>
+                    </button>
+                </nav>
             </div>
-        </div>
+        </header>
 
-        <nav class="sticky top-0 z-40 glass px-4 py-3 shadow-sm transition-all duration-300">
-            <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-3 w-full md:w-auto justify-between">
-                    <div class="flex items-center gap-3">
-						<div class="w-11 h-11 rounded-xl overflow-hidden shadow-lg shrink-0 border-2 border-amber-400">
-							<img src="../../assets/logo-sobatbk.png" 
-								class="w-full h-full object-cover"
-								onerror="this.style.display='none'">
-						</div>
-						<div>
-							<p class="text-[8px] font-bold text-slate-500 uppercase tracking-widest leading-none mb-0.5"><span data-identitas="nama"></span></p>
-							<h1 class="font-extrabold text-blue-900 text-sm leading-none tracking-tight">SOBAT BK</h1>
-							<p class="text-[9px] font-bold text-amber-600 uppercase tracking-tight leading-none mt-0.5">Sistem Online Layanan BK & Administrasi Terpadu</p>
-						</div>
-					</div>
-                </div>
-
-                <div class="w-full md:w-auto overflow-x-auto hide-scroll pb-1 md:pb-0">
-                    <div class="flex space-x-1 min-w-max p-1 bg-slate-100/80 backdrop-blur-sm rounded-full md:bg-transparent overflow-x-auto hide-scroll">
-                        <button onclick="navigasiPublic('page-beranda', this)" class="nav-btn-public px-4 py-2 text-xs md:text-sm font-bold text-white bg-gradient-to-r from-blue-900 to-blue-600 rounded-full shadow-md transition">Beranda</button>
-                        <button onclick="navigasiPublic('page-pengumuman', this)" class="nav-btn-public px-4 py-2 text-xs md:text-sm font-bold text-slate-500 hover:text-blue-900 transition rounded-full">Pengumuman</button>
-						<button onclick="navigasiPublic('page-portal', this)" class="nav-btn-public px-4 py-2 text-xs md:text-sm font-bold text-slate-500 hover:text-blue-900 transition rounded-full">Portal</button>
-						<button onclick="navigasiPublic('page-video', this)" class="nav-btn-public px-4 py-2 text-xs md:text-sm font-bold text-slate-500 hover:text-blue-900 transition rounded-full">Video</button>
-						<button onclick="navigasiPublic('page-berita', this)" class="nav-btn-public px-4 py-2 text-xs md:text-sm font-bold text-slate-500 hover:text-blue-900 transition rounded-full">Berita</button>
-                        <button onclick="navigasiPublic('page-karya', this)" class="nav-btn-public px-4 py-2 text-xs md:text-sm font-bold text-slate-500 hover:text-blue-900 transition rounded-full">Karya</button>
-                        <button onclick="navigasiPublic('page-galeri', this)" class="nav-btn-public px-4 py-2 text-xs md:text-sm font-bold text-slate-500 hover:text-blue-900 transition rounded-full">Galeri</button>
-                        <button onclick="navigasiPublic('page-qna', this)" class="nav-btn-public px-4 py-2 text-xs md:text-sm font-bold text-slate-500 hover:text-blue-900 transition rounded-full">QnA</button>
-                        <button onclick="navigasiPublic('page-testimoni', this)" class="nav-btn-public px-4 py-2 text-xs md:text-sm font-bold text-slate-500 hover:text-blue-900 transition rounded-full">Testimoni</button>
-                        
-                        <button onclick="refreshPublicData()" title="Refresh Data" class="shrink-0 w-9 h-9 flex items-center justify-center bg-slate-100 hover:bg-blue-100 text-slate-500 hover:text-blue-700 rounded-full transition" id="btn-refresh">
-							<i class="ph-bold ph-arrows-clockwise text-base" id="icon-refresh"></i>
-						</button>
-						<button onclick="window.parent === window ? location.href = '../../guru.html' : showLoginModal()" class="ml-1 shrink-0 flex items-center gap-2 bg-amber-500 text-blue-900 px-5 py-2 rounded-full text-xs font-bold hover:shadow-lg transition">
-							<i class="ph-bold ph-sign-in"></i> Ruang Guru BK
-						</button>
-                    </div>
-                </div>
-            </div>
-        </nav>
-
-        <main class="flex-1 w-full bg-slate-50 relative pb-16">
+        <main class="ab-main-shell flex-1 w-full relative pb-16">
             
             <div id="page-beranda" class="public-page block">
 
-				<!-- HERO -->
-				<header class="relative overflow-hidden bg-[#020917] text-center" style="min-height: 100svh; display: flex; flex-direction: column; justify-content: center;">
-
-					<!-- LAYER 1: Grid Lines Blueprint -->
-					<div class="absolute inset-0 pointer-events-none" style="
-						background-image: 
-							linear-gradient(rgba(59,130,246,0.07) 1px, transparent 1px),
-							linear-gradient(90deg, rgba(59,130,246,0.07) 1px, transparent 1px);
-						background-size: 40px 40px;
-					"></div>
-
-					<!-- LAYER 2: Gradient Mesh Glow -->
-					<div class="absolute inset-0 pointer-events-none overflow-hidden">
-						<!-- Glow kiri bawah -->
-						<div class="absolute rounded-full pointer-events-none" style="
-							width: 600px; height: 600px;
-							background: radial-gradient(circle, rgba(30,58,138,0.5) 0%, transparent 70%);
-							bottom: -200px; left: -150px;
-							filter: blur(40px);
-						"></div>
-						<!-- Glow kanan atas -->
-						<div class="absolute rounded-full pointer-events-none" style="
-							width: 500px; height: 500px;
-							background: radial-gradient(circle, rgba(59,130,246,0.25) 0%, transparent 70%);
-							top: -100px; right: -100px;
-							filter: blur(50px);
-						"></div>
-						<!-- Glow tengah amber -->
-						<div class="absolute rounded-full pointer-events-none" style="
-							width: 400px; height: 400px;
-							background: radial-gradient(circle, rgba(245,158,11,0.08) 0%, transparent 70%);
-							top: 50%; left: 50%;
-							transform: translate(-50%, -50%);
-							filter: blur(60px);
-						"></div>
-						<!-- Glow biru cyan kecil -->
-						<div class="absolute rounded-full pointer-events-none" style="
-							width: 200px; height: 200px;
-							background: radial-gradient(circle, rgba(14,165,233,0.15) 0%, transparent 70%);
-							top: 30%; right: 20%;
-							filter: blur(30px);
-						"></div>
-					</div>
-
-					<!-- LAYER 3: Noise Texture -->
-					<div class="absolute inset-0 opacity-[0.03] pointer-events-none" style="
-						background-image: url('https://www.transparenttextures.com/patterns/asfalt-dark.png');
-					"></div>
-
-					<!-- KONTEN UTAMA -->
-					<div class="relative z-10 max-w-5xl mx-auto px-4 py-20 md:py-28 flex flex-col items-center">
-
-						<!-- Logo + Badge Institusi -->
-						<div class="flex flex-col items-center gap-4 mb-8" style="animation: fadeSlideUp 0.6s ease forwards; opacity: 0;">
-							<!-- Logo dengan ring glow -->
-							<div class="relative">
-								<div class="absolute inset-0 rounded-2xl animate-pulse" style="
-									background: radial-gradient(circle, rgba(245,158,11,0.4) 0%, transparent 70%);
-									filter: blur(12px);
-									transform: scale(1.3);
-								"></div>
-								<div class="relative w-16 h-16 md:w-20 md:h-20 rounded-2xl overflow-hidden border-2 shadow-2xl" style="border-color: rgba(245,158,11,0.6);">
-									<img src="../../assets/logo-sobatbk.png"
-										class="w-full h-full object-cover"
-										onerror="this.style.display='none'">
-								</div>
-							</div>
-
-							<!-- Badge institusi -->
-							<div class="flex items-center gap-2 px-5 py-2 rounded-full border text-xs font-bold tracking-widest uppercase" style="
-								background: rgba(255,255,255,0.05);
-								backdrop-filter: blur(16px);
-								border-color: rgba(255,255,255,0.15);
-								color: rgba(255,255,255,0.8);
-							">
-								<span class="w-2 h-2 rounded-full bg-green-400 animate-pulse shadow-lg" style="box-shadow: 0 0 8px #4ade80;"></span>
-								<span data-identitas="nama"></span>
-							</div>
-						</div>
-
-						<!-- Judul Utama -->
-						<div class="mb-3" style="animation: fadeSlideUp 0.7s ease 0.1s forwards; opacity: 0;">
-							<h2 class="font-extrabold leading-none tracking-tight" style="
-								font-size: clamp(3rem, 12vw, 6rem);
-								background: linear-gradient(135deg, #ffffff 0%, #bfdbfe 40%, #93c5fd 70%, #ffffff 100%);
-								-webkit-background-clip: text;
-								-webkit-text-fill-color: transparent;
-								background-clip: text;
-								filter: drop-shadow(0 0 40px rgba(59,130,246,0.4));
-							">SOBAT BK</h2>
-						</div>
-
-						<!-- Subtitle -->
-						<div class="mb-4" style="animation: fadeSlideUp 0.7s ease 0.15s forwards; opacity: 0;">
-							<p class="text-xs md:text-sm font-extrabold uppercase tracking-[0.25em]" style="color: #f59e0b;">
-								Sistem Online Layanan BK & Administrasi Terpadu
-							</p>
-						</div>
-
-						<!-- Deskripsi -->
-						<div class="mb-12 max-w-2xl" style="animation: fadeSlideUp 0.7s ease 0.2s forwards; opacity: 0;">
-							<p class="text-sm md:text-base leading-relaxed font-light" style="color: rgba(191,219,254,0.8);">
-								Pusat layanan informasi BK, konsultasi online, laporan, asesmen dan manajemen administrasi BK terpadu.
-							</p>
-						</div>
-
-						<!-- KARTU CTA MEWAH -->
-						<div class="w-full grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl" style="animation: fadeSlideUp 0.7s ease 0.25s forwards; opacity: 0;">
-
-							<!-- KARTU 1: PORTAL -->
-							<button onclick="navigasiPublic('page-portal', document.querySelectorAll('.nav-btn-public')[2])"
-								class="group relative overflow-hidden text-left rounded-2xl p-5 md:p-6 transition-all duration-500 hover:-translate-y-1"
-								style="
-									background: rgba(255,255,255,0.04);
-									backdrop-filter: blur(20px);
-									border: 1px solid rgba(59,130,246,0.3);
-									box-shadow: 0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.08);
-								">
-
-								<!-- Hover glow background -->
-								<div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none rounded-2xl" style="
-									background: linear-gradient(135deg, rgba(30,58,138,0.4) 0%, rgba(59,130,246,0.15) 100%);
-								"></div>
-
-								<!-- Border gradient animasi -->
-								<div class="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" style="
-									background: linear-gradient(135deg, rgba(59,130,246,0.5), rgba(245,158,11,0.3)) border-box;
-									-webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
-									-webkit-mask-composite: destination-out;
-									mask-composite: exclude;
-									border: 1px solid transparent;
-								"></div>
-
-								<div class="relative z-10 flex items-start gap-4">
-									<!-- Ikon -->
-									<div class="shrink-0 w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110" style="
-										background: linear-gradient(135deg, rgba(30,58,138,0.8), rgba(59,130,246,0.6));
-										border: 1px solid rgba(59,130,246,0.5);
-										box-shadow: 0 0 20px rgba(59,130,246,0.3);
-									">
-										<i class="ph-fill ph-globe-hemisphere-west text-2xl md:text-3xl" style="color: #93c5fd;"></i>
-									</div>
-
-									<div class="flex-1 min-w-0">
-										<!-- Label kecil -->
-										<p class="text-[9px] font-extrabold uppercase tracking-[0.2em] mb-1" style="color: rgba(147,197,253,0.7);">Layanan Terpadu</p>
-										<!-- Judul kartu -->
-										<h3 class="font-extrabold text-white text-base md:text-lg leading-tight mb-1.5 group-hover:text-blue-200 transition-colors">
-											Akses Portal
-										</h3>
-										<!-- Deskripsi -->
-										<p class="text-xs leading-relaxed mb-4" style="color: rgba(191,219,254,0.6);">
-											Pintasan layanan BK, aplikasi, dan sistem terpadu dalam satu portal.
-										</p>
-										<!-- Tombol kecil -->
-										<div class="flex items-center gap-2 text-xs font-extrabold transition-all duration-300 group-hover:gap-3" style="color: #60a5fa;">
-											<span>Buka Sekarang</span>
-											<i class="ph-bold ph-arrow-right text-sm transition-transform duration-300 group-hover:translate-x-1"></i>
-										</div>
-									</div>
-								</div>
-
-								<!-- Dekorasi sudut -->
-								<div class="absolute top-3 right-3 w-1.5 h-1.5 rounded-full opacity-60 group-hover:opacity-100 group-hover:scale-150 transition-all duration-300" style="background: #3b82f6;"></div>
-								<div class="absolute bottom-3 right-5 w-1 h-1 rounded-full opacity-30" style="background: #f59e0b;"></div>
-
-								<!-- Garis bawah animasi -->
-								<div class="absolute bottom-0 left-0 h-[2px] w-0 group-hover:w-full transition-all duration-500 rounded-b-2xl" style="background: linear-gradient(90deg, #3b82f6, #f59e0b, #3b82f6);"></div>
-							</button>
-
-							<!-- KARTU 2: LAYANAN BK -->
-							<button onclick="navigasiPublic('page-layanan', null)"
-								class="group relative overflow-hidden text-left rounded-2xl p-5 md:p-6 transition-all duration-500 hover:-translate-y-1"
-								style="
-									background: rgba(255,255,255,0.04);
-									backdrop-filter: blur(20px);
-									border: 1px solid rgba(245,158,11,0.3);
-									box-shadow: 0 8px 32px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.08);
-								">
-
-								<!-- Hover glow background -->
-								<div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none rounded-2xl" style="
-									background: linear-gradient(135deg, rgba(120,53,15,0.3) 0%, rgba(245,158,11,0.1) 100%);
-								"></div>
-
-								<div class="relative z-10 flex items-start gap-4">
-									<!-- Ikon -->
-									<div class="shrink-0 w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110" style="
-										background: linear-gradient(135deg, rgba(120,53,15,0.8), rgba(245,158,11,0.5));
-										border: 1px solid rgba(245,158,11,0.5);
-										box-shadow: 0 0 20px rgba(245,158,11,0.25);
-									">
-										<i class="ph-fill ph-hand-heart text-2xl md:text-3xl" style="color: #fcd34d;"></i>
-									</div>
-
-									<div class="flex-1 min-w-0">
-										<!-- Label kecil -->
-										<p class="text-[9px] font-extrabold uppercase tracking-[0.2em] mb-1" style="color: rgba(253,211,77,0.7);">Bimbingan & Konseling</p>
-										<!-- Judul kartu -->
-										<h3 class="font-extrabold text-white text-base md:text-lg leading-tight mb-1.5 group-hover:text-amber-200 transition-colors">
-											Layanan BK
-										</h3>
-										<!-- Deskripsi -->
-										<p class="text-xs leading-relaxed mb-4" style="color: rgba(253,211,77,0.5);">
-											Konsultasi, laporan, booking jadwal, saran, dan izin online.
-										</p>
-										<!-- Tombol kecil -->
-										<div class="flex items-center gap-2 text-xs font-extrabold transition-all duration-300 group-hover:gap-3" style="color: #f59e0b;">
-											<span>Mulai Sekarang</span>
-											<i class="ph-bold ph-arrow-right text-sm transition-transform duration-300 group-hover:translate-x-1"></i>
-										</div>
-									</div>
-								</div>
-
-								<!-- Dekorasi sudut -->
-								<div class="absolute top-3 right-3 w-1.5 h-1.5 rounded-full opacity-60 group-hover:opacity-100 group-hover:scale-150 transition-all duration-300" style="background: #f59e0b;"></div>
-								<div class="absolute bottom-3 right-5 w-1 h-1 rounded-full opacity-30" style="background: #3b82f6;"></div>
-
-								<!-- Garis bawah animasi -->
-								<div class="absolute bottom-0 left-0 h-[2px] w-0 group-hover:w-full transition-all duration-500 rounded-b-2xl" style="background: linear-gradient(90deg, #f59e0b, #3b82f6, #f59e0b);"></div>
-							</button>
-
-						</div>
-
-						<!-- Scroll indicator -->
-						<div class="mt-12 flex flex-col items-center gap-2" style="animation: fadeSlideUp 0.7s ease 0.35s forwards; opacity: 0;">
-							<p class="text-[10px] font-bold uppercase tracking-widest" style="color: rgba(255,255,255,0.2);">Gulir ke Bawah</p>
-							<div class="w-5 h-8 rounded-full border flex items-start justify-center p-1" style="border-color: rgba(255,255,255,0.15);">
-								<div class="w-1 h-2 rounded-full" style="background: rgba(255,255,255,0.4); animation: scrollDot 1.5s ease infinite;"></div>
-							</div>
-						</div>
-
-					</div>
-				</header>
-
-				<!-- STATISTIK -->
-				<section class="max-w-5xl mx-auto px-4 -mt-10 relative z-10 mb-16">
-					<div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-
-						<!-- BERITA -->
-						<div class="group relative overflow-hidden rounded-[1.75rem] p-5 md:p-6 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl"
-							style="
-								background: linear-gradient(135deg, #f0f7ff 0%, #e8f0fe 100%);
-								border: 1px solid rgba(59,130,246,0.2);
-								box-shadow: 0 8px 32px rgba(59,130,246,0.1);
-							">
-							<!-- Ambient glow -->
-							<div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none rounded-[1.75rem]"
-								style="background: radial-gradient(circle at 50% 0%, rgba(59,130,246,0.12) 0%, transparent 70%);"></div>
-
-							<!-- Dekorasi lingkaran besar -->
-							<div class="absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-10 group-hover:opacity-20 transition-opacity duration-500"
-								style="background: #3b82f6;"></div>
-
-							<!-- Ikon -->
-							<div class="relative z-10 mb-4">
-								<div class="w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110"
-									style="
-										background: linear-gradient(135deg, #1e3a8a, #3b82f6);
-										box-shadow: 0 8px 24px rgba(59,130,246,0.4), 0 0 0 4px rgba(59,130,246,0.1);
-									">
-									<i class="ph-fill ph-newspaper text-white text-2xl md:text-3xl"></i>
-								</div>
-							</div>
-
-							<!-- Angka -->
-							<div class="relative z-10">
-								<p id="stat-berita" class="font-extrabold leading-none mb-1"
-									style="
-										font-size: clamp(1.75rem, 5vw, 2.5rem);
-										background: linear-gradient(135deg, #1e3a8a, #3b82f6);
-										-webkit-background-clip: text;
-										-webkit-text-fill-color: transparent;
-										background-clip: text;
-									">0</p>
-								<p class="text-[10px] font-extrabold uppercase tracking-[0.2em]"
-									style="color: #3b82f6;">Berita</p>
-							</div>
-
-							<!-- Garis bawah animasi -->
-							<div class="absolute bottom-0 left-0 h-[3px] w-0 group-hover:w-full transition-all duration-500 rounded-b-[1.75rem]"
-								style="background: linear-gradient(90deg, #1e3a8a, #3b82f6);"></div>
-						</div>
-
-						<!-- VIDEO -->
-						<div class="group relative overflow-hidden rounded-[1.75rem] p-5 md:p-6 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl"
-							style="
-								background: linear-gradient(135deg, #fff5f5 0%, #fee2e2 100%);
-								border: 1px solid rgba(239,68,68,0.2);
-								box-shadow: 0 8px 32px rgba(239,68,68,0.1);
-							">
-							<!-- Ambient glow -->
-							<div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none rounded-[1.75rem]"
-								style="background: radial-gradient(circle at 50% 0%, rgba(239,68,68,0.1) 0%, transparent 70%);"></div>
-
-							<!-- Dekorasi lingkaran besar -->
-							<div class="absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-10 group-hover:opacity-20 transition-opacity duration-500"
-								style="background: #ef4444;"></div>
-
-							<!-- Ikon -->
-							<div class="relative z-10 mb-4">
-								<div class="w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110"
-									style="
-										background: linear-gradient(135deg, #991b1b, #ef4444);
-										box-shadow: 0 8px 24px rgba(239,68,68,0.4), 0 0 0 4px rgba(239,68,68,0.1);
-									">
-									<i class="ph-fill ph-youtube-logo text-white text-2xl md:text-3xl"></i>
-								</div>
-							</div>
-
-							<!-- Angka -->
-							<div class="relative z-10">
-								<p id="stat-video" class="font-extrabold leading-none mb-1"
-									style="
-										font-size: clamp(1.75rem, 5vw, 2.5rem);
-										background: linear-gradient(135deg, #991b1b, #ef4444);
-										-webkit-background-clip: text;
-										-webkit-text-fill-color: transparent;
-										background-clip: text;
-									">0</p>
-								<p class="text-[10px] font-extrabold uppercase tracking-[0.2em]"
-									style="color: #ef4444;">Video</p>
-							</div>
-
-							<!-- Garis bawah animasi -->
-							<div class="absolute bottom-0 left-0 h-[3px] w-0 group-hover:w-full transition-all duration-500 rounded-b-[1.75rem]"
-								style="background: linear-gradient(90deg, #991b1b, #ef4444);"></div>
-						</div>
-
-						<!-- KARYA -->
-						<div class="group relative overflow-hidden rounded-[1.75rem] p-5 md:p-6 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl"
-							style="
-								background: linear-gradient(135deg, #faf5ff 0%, #ede9fe 100%);
-								border: 1px solid rgba(139,92,246,0.2);
-								box-shadow: 0 8px 32px rgba(139,92,246,0.1);
-							">
-							<!-- Ambient glow -->
-							<div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none rounded-[1.75rem]"
-								style="background: radial-gradient(circle at 50% 0%, rgba(139,92,246,0.1) 0%, transparent 70%);"></div>
-
-							<!-- Dekorasi lingkaran besar -->
-							<div class="absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-10 group-hover:opacity-20 transition-opacity duration-500"
-								style="background: #8b5cf6;"></div>
-
-							<!-- Ikon -->
-							<div class="relative z-10 mb-4">
-								<div class="w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110"
-									style="
-										background: linear-gradient(135deg, #5b21b6, #8b5cf6);
-										box-shadow: 0 8px 24px rgba(139,92,246,0.4), 0 0 0 4px rgba(139,92,246,0.1);
-									">
-									<i class="ph-fill ph-palette text-white text-2xl md:text-3xl"></i>
-								</div>
-							</div>
-
-							<!-- Angka -->
-							<div class="relative z-10">
-								<p id="stat-karya" class="font-extrabold leading-none mb-1"
-									style="
-										font-size: clamp(1.75rem, 5vw, 2.5rem);
-										background: linear-gradient(135deg, #5b21b6, #8b5cf6);
-										-webkit-background-clip: text;
-										-webkit-text-fill-color: transparent;
-										background-clip: text;
-									">0</p>
-								<p class="text-[10px] font-extrabold uppercase tracking-[0.2em]"
-									style="color: #8b5cf6;">Karya Siswa</p>
-							</div>
-
-							<!-- Garis bawah animasi -->
-							<div class="absolute bottom-0 left-0 h-[3px] w-0 group-hover:w-full transition-all duration-500 rounded-b-[1.75rem]"
-								style="background: linear-gradient(90deg, #5b21b6, #8b5cf6);"></div>
-						</div>
-
-						<!-- LAYANAN -->
-						<div class="group relative overflow-hidden rounded-[1.75rem] p-5 md:p-6 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl"
-							style="
-								background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
-								border: 1px solid rgba(245,158,11,0.2);
-								box-shadow: 0 8px 32px rgba(245,158,11,0.1);
-							">
-							<!-- Ambient glow -->
-							<div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none rounded-[1.75rem]"
-								style="background: radial-gradient(circle at 50% 0%, rgba(245,158,11,0.12) 0%, transparent 70%);"></div>
-
-							<!-- Dekorasi lingkaran besar -->
-							<div class="absolute -top-6 -right-6 w-24 h-24 rounded-full opacity-10 group-hover:opacity-20 transition-opacity duration-500"
-								style="background: #f59e0b;"></div>
-
-							<!-- Ikon -->
-							<div class="relative z-10 mb-4">
-								<div class="w-12 h-12 md:w-14 md:h-14 rounded-2xl flex items-center justify-center transition-all duration-500 group-hover:scale-110"
-									style="
-										background: linear-gradient(135deg, #92400e, #f59e0b);
-										box-shadow: 0 8px 24px rgba(245,158,11,0.4), 0 0 0 4px rgba(245,158,11,0.1);
-									">
-									<i class="ph-fill ph-globe-hemisphere-west text-white text-2xl md:text-3xl"></i>
-								</div>
-							</div>
-
-							<!-- Angka -->
-							<div class="relative z-10">
-								<p id="stat-portal" class="font-extrabold leading-none mb-1"
-									style="
-										font-size: clamp(1.75rem, 5vw, 2.5rem);
-										background: linear-gradient(135deg, #92400e, #f59e0b);
-										-webkit-background-clip: text;
-										-webkit-text-fill-color: transparent;
-										background-clip: text;
-									">0</p>
-								<p class="text-[10px] font-extrabold uppercase tracking-[0.2em]"
-									style="color: #f59e0b;">Layanan</p>
-							</div>
-
-							<!-- Garis bawah animasi -->
-							<div class="absolute bottom-0 left-0 h-[3px] w-0 group-hover:w-full transition-all duration-500 rounded-b-[1.75rem]"
-								style="background: linear-gradient(90deg, #92400e, #f59e0b);"></div>
-						</div>
-
+				<!-- PILIH PERAN -->
+				<section class="ab-wrap ab-hero">
+					<span class="ab-eyebrow">Selamat datang di Superapp SOBAT BK<span class="ab-sekolah-hero" data-identitas="nama">SMP Negeri 16 Makassar</span></span>
+					<h1>Layanan Bimbingan &amp; Konseling Terpadu</h1>
+					<p class="ab-lead">Silakan pilih peran Anda untuk mengakses layanan konsultasi, pelaporan, asesmen, dan administrasi BK dalam satu portal yang aman dan terpantau.</p>
+					<div class="ab-roles">
+<button type="button" class="ab-tile ab-role " onclick="masukSebagai('siswa')">
+<span class="ab-role-ico" style="background:#E3EAFB"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1D3FAE" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M4 21a8 8 0 0 1 16 0"></path></svg></span>
+<span class="ab-role-name">Siswa</span>
+<span class="ab-role-desc">Konsultasi, booking jadwal, isi angket, dan ikuti tes bersama Guru BK.</span>
+<span class="ab-role-cta">Masuk sebagai Siswa <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14 M13 6l6 6-6 6"></path></svg></span>
+</button>
+<button type="button" class="ab-tile ab-role " onclick="masukSebagai('ortu')">
+<span class="ab-role-ico" style="background:#FEF0CF"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"></path></svg></span>
+<span class="ab-role-name">Orang Tua</span>
+<span class="ab-role-desc">Masuk dengan NISN anak dan nomor HP terdaftar untuk menyampaikan laporan, saran, dan izin.</span>
+<span class="ab-role-cta">Masuk sebagai Orang Tua <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14 M13 6l6 6-6 6"></path></svg></span>
+</button>
+<button type="button" class="ab-tile ab-role ab-role-dark" onclick="window.parent === window ? location.href = '../../guru.html' : showLoginModal()">
+<span class="ab-role-ico" style="background:#F59E0B"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4"></path></svg></span>
+<span class="ab-role-name">Guru BK</span>
+<span class="ab-role-desc">Kelola layanan dan administrasi BK di Ruang Guru BK.</span>
+<span class="ab-role-cta">Buka Ruang Guru BK <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14 M13 6l6 6-6 6"></path></svg></span>
+</button>
 					</div>
 				</section>
 
-				<!-- BERITA TERBARU -->
-				<section class="max-w-7xl mx-auto px-4 mb-20">
-					<div class="flex items-end justify-between mb-8">
+				<!-- BADAN: UTAMA + RAIL -->
+				<section class="ab-wrap ab-body">
+					<div class="ab-main">
+
+						<p id="cari-kosong" class="ab-empty" hidden>Tidak ada layanan atau aplikasi yang cocok. Coba kata kunci lain.</p>
+
+						<div id="blok-layanan-cepat">
+							<h2 class="ab-h2">Layanan cepat</h2>
+							<div id="layanan-cepat" class="ab-quick-grid">
+<button type="button" class="ab-tile ab-quick" data-cari="laporan" onclick="bukaLayananCepat('lapor')">
+<span class="ab-quick-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z M14 3v5h5 M9 13h6 M9 17h6"></path></svg></span><span class="ab-quick-teks"><span class="ab-quick-name">Laporan</span><span class="ab-quick-ket">Laporkan masalah atau kejadian</span></span></button>
+<button type="button" class="ab-tile ab-quick" data-cari="konsultasi" onclick="bukaLayananCepat('konsultasi')">
+<span class="ab-quick-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg></span><span class="ab-quick-teks"><span class="ab-quick-name">Konsultasi</span><span class="ab-quick-ket">Chat langsung dengan Guru BK</span></span></button>
+<button type="button" class="ab-tile ab-quick" data-cari="booking jadwal" onclick="bukaLayananCepat('booking')">
+<span class="ab-quick-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M16 3v4 M8 3v4 M4 10h16"></path></svg></span><span class="ab-quick-teks"><span class="ab-quick-name">Booking Jadwal</span><span class="ab-quick-ket">Atur jadwal bertemu Guru BK</span></span></button>
+<button type="button" class="ab-tile ab-quick" data-cari="saran" onclick="bukaLayananCepat('saran')">
+<span class="ab-quick-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path></svg></span><span class="ab-quick-teks"><span class="ab-quick-name">Saran</span><span class="ab-quick-ket">Sampaikan ide dan masukan</span></span></button>
+<button type="button" class="ab-tile ab-quick" data-cari="izin" onclick="bukaLayananCepat('izin')">
+<span class="ab-quick-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v3H9z M7 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-1 M9 14l2 2 4-4"></path></svg></span><span class="ab-quick-teks"><span class="ab-quick-name">Izin</span><span class="ab-quick-ket">Ajukan izin tidak masuk</span></span></button>
+							</div>
+						</div>
+
+						<div id="blok-aplikasi">
+							<div class="ab-h2-row">
+								<h2 class="ab-h2">Aplikasi BK</h2>
+								<button type="button" class="ab-link" onclick="navigasiPublic('page-portal', null)"><span id="beranda-portal-count">Semua aplikasi</span></button>
+							</div>
+							<div id="beranda-portal" class="ab-app-grid"></div>
+						</div>
+
+						<!-- GALERI AUTO-SLIDE -->
 						<div>
-							<p class="text-[11px] font-bold text-amber-500 uppercase tracking-widest mb-1">Terkini</p>
-							<h3 class="text-2xl md:text-3xl font-extrabold text-slate-900">Kabar & Informasi</h3>
-						</div>
-						<button onclick="navigasiPublic('page-berita', document.querySelectorAll('.nav-btn-public')[3])"
-							class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 transition shrink-0">
-							Lihat Semua <i class="ph-bold ph-arrow-right"></i>
-						</button>
-					</div>
-					<div id="beranda-berita" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
-				</section>
-
-				<!-- LAYANAN PORTAL -->
-				<section class="relative py-24 px-4 mb-0 overflow-hidden" style="background: linear-gradient(135deg, #020917 0%, #0a1628 40%, #0f2044 70%, #0a1628 100%);">
-					<div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-10"></div>
-					<!-- Ambient glow blobs -->
-					<div class="absolute top-20 left-1/4 w-96 h-96 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(245,158,11,0.08) 0%, transparent 70%);"></div>
-					<div class="absolute bottom-10 right-1/4 w-80 h-80 rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(59,130,246,0.1) 0%, transparent 70%);"></div>
-					<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full pointer-events-none" style="background: radial-gradient(circle, rgba(30,58,138,0.15) 0%, transparent 60%);"></div>
-
-					<div class="max-w-7xl mx-auto relative z-10">
-						<!-- Header -->
-						<div class="flex items-end justify-between mb-12">
-							<div>
-								<div class="flex items-center gap-2 mb-3">
-									<div class="w-8 h-px bg-amber-500"></div>
-									<p class="text-[11px] font-bold text-amber-400 uppercase tracking-[0.2em]">Layanan Kami</p>
+							<div class="ab-h2-row">
+								<h2 class="ab-h2">Galeri kegiatan</h2>
+								<button type="button" class="ab-link" onclick="navigasiPublic('page-galeri', null)">Lihat semua galeri</button>
+							</div>
+							<div id="beranda-galeri-wrap" class="ab-card ab-galeri">
+								<div class="galeri-wrapper" id="galeri-slide-outer">
+									<div class="galeri-track" id="galeri-track"></div>
 								</div>
-								<h3 class="text-3xl md:text-4xl font-extrabold text-white leading-tight">
-									Portal <span style="background: linear-gradient(90deg, #f59e0b, #fcd34d); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Unggulan</span>
-								</h3>
-								<p class="text-slate-400 text-sm mt-2 font-light">Akses layanan terpadu Bimbingan & Konseling</p>
+								<div class="flex justify-center gap-2 mt-4" id="galeri-dots"></div>
 							</div>
-							<button onclick="navigasiPublic('page-portal', document.querySelectorAll('.nav-btn-public')[1])"
-								class="group shrink-0 flex items-center gap-2 text-xs font-bold text-amber-400 hover:text-amber-300 transition border border-amber-500/30 hover:border-amber-400/60 px-5 py-2.5 rounded-full"
-								style="background: rgba(245,158,11,0.08);">
-								Semua Layanan <i class="ph-bold ph-arrow-right group-hover:translate-x-1 transition-transform"></i>
-							</button>
 						</div>
 
-						<!-- Grid Kartu -->
-						<div id="beranda-portal" class="grid grid-cols-1 md:grid-cols-3 gap-5"></div>
-
-						<!-- Dekorasi bawah -->
-						<div class="flex items-center justify-center gap-3 mt-14">
-							<div class="h-px w-16 bg-gradient-to-r from-transparent to-amber-500/40"></div>
-							<div class="w-1.5 h-1.5 rounded-full bg-amber-500/60"></div>
-							<div class="h-px w-32 bg-amber-500/20"></div>
-							<div class="w-1 h-1 rounded-full bg-slate-600"></div>
-							<div class="h-px w-32 bg-amber-500/20"></div>
-							<div class="w-1.5 h-1.5 rounded-full bg-amber-500/60"></div>
-							<div class="h-px w-16 bg-gradient-to-l from-transparent to-amber-500/40"></div>
-						</div>
-					</div>
-				</section>
-				
-				<!-- GALERI AUTO-SLIDE -->
-				<section class="py-20 px-4 bg-white">
-					<div class="max-w-7xl mx-auto">
-						<div class="flex items-end justify-between mb-8">
-							<div>
-								<p class="text-[11px] font-bold text-pink-500 uppercase tracking-widest mb-1">Dokumentasi</p>
-								<h3 class="text-2xl md:text-3xl font-extrabold text-slate-900">Galeri Kegiatan</h3>
+						<!-- VIDEO TERBARU -->
+						<div>
+							<div class="ab-h2-row">
+								<h2 class="ab-h2">Video terbaru</h2>
+								<button type="button" class="ab-link" onclick="navigasiPublic('page-video', null)">Lihat semua video</button>
 							</div>
-							<button onclick="navigasiPublic('page-galeri', document.querySelectorAll('.nav-btn-public')[5])"
-								class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 transition shrink-0">
-								Lihat Semua <i class="ph-bold ph-arrow-right"></i>
-							</button>
+							<div id="beranda-video" class="ab-video-grid"></div>
 						</div>
 
-						<div id="beranda-galeri-wrap" class="relative">
-							<div class="galeri-wrapper" id="galeri-slide-outer">
-								<div class="galeri-track" id="galeri-track">
-									<!-- Diisi oleh JS -->
-								</div>
+						<!-- KUTIPAN MOTIVASI -->
+						<div class="ab-quote">
+							<p id="kutipan-teks" class="ab-quote-text kutipan-anim"></p>
+							<div class="flex gap-2 mt-5" id="kutipan-dots"></div>
+						</div>
+
+						<!-- TESTIMONI -->
+						<div>
+							<div class="ab-h2-row">
+								<h2 class="ab-h2">Testimoni terbaru</h2>
+								<button type="button" class="ab-link" onclick="navigasiPublic('page-testimoni', null)">Lihat semua testimoni</button>
 							</div>
-							<!-- Dots -->
-							<div class="flex justify-center gap-2 mt-5" id="galeri-dots"></div>
+							<div id="beranda-testimoni" class="scroll-x flex gap-4 pb-3"></div>
+						</div>
+
+						<!-- STATISTIK -->
+						<div class="ab-card ab-stats" aria-label="Ringkasan konten">
+							<div><b id="stat-berita">0</b><span>Kabar</span></div>
+							<div><b id="stat-video">0</b><span>Video</span></div>
+							<div><b id="stat-karya">0</b><span>Karya siswa</span></div>
+							<div><b id="stat-portal">0</b><span>Aplikasi</span></div>
 						</div>
 					</div>
-				</section>
 
-				<!-- 3 VIDEO TERBARU -->
-				<section class="py-20 px-4 bg-slate-50">
-					<div class="max-w-7xl mx-auto">
-						<div class="flex items-end justify-between mb-8">
-							<div>
-								<p class="text-[11px] font-bold text-red-500 uppercase tracking-widest mb-1">Tonton Sekarang</p>
-								<h3 class="text-2xl md:text-3xl font-extrabold text-slate-900">Video Terbaru</h3>
-							</div>
-							<button onclick="navigasiPublic('page-video', document.querySelectorAll('.nav-btn-public')[2])"
-								class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 transition shrink-0">
-								Lihat Semua <i class="ph-bold ph-arrow-right"></i>
-							</button>
+					<!-- RAIL -->
+					<aside class="ab-rail">
+						<div class="ab-card ab-rail-card">
+							<div class="ab-rail-head"><span class="ab-rail-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1B3D" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z M16 9a4 4 0 0 1 0 6"></path></svg></span><h2>Pengumuman</h2></div>
+							<div id="beranda-pengumuman" class="ab-rail-list"></div>
+							<button type="button" class="ab-link" onclick="navigasiPublic('page-pengumuman', null)">Lihat semua pengumuman</button>
 						</div>
-						<div id="beranda-video" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
-					</div>
-				</section>
-
-				<!-- KUTIPAN MOTIVASI -->
-				<section class="bg-gradient-to-r from-amber-500 to-amber-400 py-14 px-4 text-center">
-					<div class="max-w-3xl mx-auto">
-						<i class="ph-fill ph-quotes text-amber-200/60 text-5xl mb-4 block"></i>
-						<p id="kutipan-teks" class="font-doa text-xl md:text-3xl text-blue-900 leading-relaxed font-semibold italic kutipan-anim"></p>
-						<div class="flex justify-center gap-2 mt-8" id="kutipan-dots"></div>
-					</div>
-				</section>
-
-				<!-- TESTIMONI KILAT -->
-				<section class="py-16 px-4 bg-slate-50">
-					<div class="max-w-7xl mx-auto">
-						<div class="flex items-end justify-between mb-8">
-							<div>
-								<p class="text-[11px] font-bold text-amber-500 uppercase tracking-widest mb-1">Suara Mereka</p>
-								<h3 class="text-2xl md:text-3xl font-extrabold text-slate-900">Testimoni Terbaru</h3>
-							</div>
-							<button onclick="navigasiPublic('page-testimoni', document.querySelectorAll('.nav-btn-public')[7])"
-								class="text-xs font-bold text-blue-600 hover:text-blue-800 flex items-center gap-1 transition shrink-0">
-								Lihat Semua <i class="ph-bold ph-arrow-right"></i>
-							</button>
+						<div class="ab-card ab-rail-card">
+							<h2>Kabar terbaru</h2>
+							<div id="beranda-berita" class="ab-rail-list"></div>
+							<button type="button" class="ab-link" onclick="navigasiPublic('page-berita', document.querySelector('[data-pages~=&quot;page-berita&quot;]'))">Lihat semua kabar</button>
 						</div>
-						<div id="beranda-testimoni" class="scroll-x flex gap-5 pb-4"></div>
-						<p class="text-center text-[10px] text-slate-300 font-bold uppercase tracking-widest mt-4 flex items-center justify-center gap-2">
-							<i class="ph-bold ph-arrow-left"></i> geser untuk melihat lebih banyak <i class="ph-bold ph-arrow-right"></i>
-						</p>
-					</div>
+					</aside>
 				</section>
-
-				<!-- CTA KONSELING -->
-				<section class="bg-gradient-to-br from-blue-950 to-blue-900 py-20 px-4 text-center">
-					<div class="max-w-2xl mx-auto">
-						<div class="w-16 h-16 bg-amber-500/20 rounded-[1.5rem] flex items-center justify-center mx-auto mb-6">
-							<i class="ph-fill ph-chats-circle text-amber-400 text-3xl"></i>
-						</div>
-						<h3 class="text-2xl md:text-4xl font-extrabold text-white mb-4 leading-tight">
-							Butuh Bantuan atau<br>Ingin Berbagi Cerita?
-						</h3>
-						<p class="text-blue-200/80 text-sm md:text-base leading-relaxed mb-8 font-light">
-							Ruang BK kami selalu terbuka. Konsultasi karir, masalah pribadi, atau aduan perundungan — kami siap mendengar dan membantu.
-						</p>
-						<button onclick="navigasiPublic('page-layanan', null)"
-							class="bg-amber-500 text-blue-900 font-extrabold px-10 py-4 rounded-full shadow-xl shadow-amber-500/30 hover:shadow-amber-500/50 hover:-translate-y-1 transition inline-flex items-center gap-2 text-sm">
-							<i class="ph-bold ph-hand-heart"></i> Mulai Konsultasi Sekarang
-						</button>
-					</div>
-				</section>
-
 			</div>
 			
-			<div id="page-layanan" class="public-page hidden min-h-screen bg-gradient-to-br from-blue-950 via-blue-900 to-blue-800">
+			<div id="page-layanan" class="public-page hidden min-h-screen ab-dark-page">
 
 				<!-- SUB HALAMAN 1: LANDING -->
 				<div id="layanan-landing" class="layanan-sub">
@@ -695,25 +216,24 @@
 				<!-- SUB HALAMAN 2: LOGIN -->
 				<div id="layanan-login" class="layanan-sub hidden">
 					<div class="min-h-screen flex items-center justify-center px-4 py-20">
-						<div class="w-full max-w-md">
+						<div class="w-full lg-wrap">
 							<!-- Kartu Login -->
-							<div class="bg-white rounded-[2rem] shadow-2xl overflow-hidden">
+							<div class="bg-white rounded-[2rem] shadow-2xl overflow-hidden lg-kartu">
 								<!-- Header kartu -->
-								<div class="bg-gradient-to-br from-blue-950 to-blue-800 px-8 py-8 text-center relative overflow-hidden">
-									<div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-10"></div>
-									<div class="relative z-10">
-										<div class="w-16 h-16 bg-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-											<i class="ph-fill ph-sign-in text-white text-3xl"></i>
-										</div>
-										<h3 class="text-xl font-extrabold text-white mb-1">Masuk Layanan BK</h3>
-										<p class="text-blue-200/70 text-xs" id="sub-login-layanan">Orang tua: NISN anak &amp; nomor HP terdaftar</p>
-									</div>
+								<div class="lg-sisi">
+									<h3>Masuk Layanan BK</h3>
+									<p id="sub-login-layanan">Orang tua: NISN anak &amp; nomor HP terdaftar</p>
+									<ul>
+										<li><i class="ph-fill ph-chats-circle"></i> Konsultasi dengan Guru BK</li>
+										<li><i class="ph-fill ph-megaphone"></i> Sampaikan laporan dan saran</li>
+										<li><i class="ph-fill ph-calendar-check"></i> Ajukan izin dan jadwal temu</li>
+									</ul>
 								</div>
 
 								<!-- Form Login -->
-								<div class="p-8 space-y-5">
+								<div class="p-8 space-y-5 lg-form">
 									<div>
-										<div class="grid grid-cols-2 gap-2 mb-4">
+										<div class="grid grid-cols-2 gap-2 mb-4 lg-peran">
 											<button type="button" id="peran-login-ortu" onclick="pilihPeranLogin('ortu')" class="py-2.5 rounded-xl text-xs font-bold border-2 border-blue-500 bg-blue-50 text-blue-700 transition">Orang Tua</button>
 											<button type="button" id="peran-login-siswa" onclick="pilihPeranLogin('siswa')" class="py-2.5 rounded-xl text-xs font-bold border-2 border-slate-200 text-slate-500 hover:border-blue-400 transition">Siswa</button>
 										</div>
@@ -775,22 +295,21 @@
 				<!-- SUB HALAMAN 3: REGISTER -->
 				<div id="layanan-register" class="layanan-sub hidden">
 					<div class="min-h-screen flex items-center justify-center px-4 py-20">
-						<div class="w-full max-w-md">
-							<div class="bg-white rounded-[2rem] shadow-2xl overflow-hidden">
+						<div class="w-full lg-wrap">
+							<div class="bg-white rounded-[2rem] shadow-2xl overflow-hidden lg-kartu">
 								<!-- Header -->
-								<div class="bg-gradient-to-br from-blue-950 to-blue-800 px-8 py-8 text-center relative overflow-hidden">
-									<div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-10"></div>
-									<div class="relative z-10">
-										<div class="w-16 h-16 bg-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-											<i class="ph-fill ph-user-plus text-white text-3xl"></i>
-										</div>
-										<h3 class="text-xl font-extrabold text-white mb-1">Daftar Akun Orang Tua</h3>
-										<p class="text-blue-200/70 text-xs">Siswa tidak perlu mendaftar: masuk memakai akun sekolah (NISN)</p>
-									</div>
+								<div class="lg-sisi">
+									<h3>Daftar Akun Orang Tua</h3>
+									<p>Siswa tidak perlu mendaftar: masuk memakai akun sekolah (NISN)</p>
+									<ul>
+										<li><i class="ph-fill ph-number-circle-one"></i> Isi NISN anak dan data Anda</li>
+										<li><i class="ph-fill ph-number-circle-two"></i> Nomor HP dicocokkan dengan data sekolah</li>
+										<li><i class="ph-fill ph-number-circle-three"></i> Masuk setelah akun aktif</li>
+									</ul>
 								</div>
 
 								<!-- Form Register -->
-								<div class="p-8 space-y-4">
+								<div class="p-8 space-y-4 lg-form">
 									<div class="bg-blue-50 border border-blue-100 rounded-xl p-3 text-[11px] text-blue-800 leading-relaxed">
 										Isi <b>NISN anak</b> dan <b>nomor HP</b> Anda. Bila nomor HP sama dengan data ayah/ibu/wali di sekolah, akun langsung aktif. Bila berbeda, akun menunggu verifikasi Guru BK.
 									</div>
@@ -869,10 +388,10 @@
 
 				<!-- SUB HALAMAN 4: DASHBOARD PENGGUNA -->
 				<div id="layanan-dashboard" class="layanan-sub hidden">
-					<div class="min-h-screen px-4 py-10 max-w-4xl mx-auto">
+					<div class="min-h-screen px-4 py-10 mx-auto ds-wrap">
 
 						<!-- Header Dashboard -->
-						<div class="bg-white/10 backdrop-blur border border-white/15 rounded-[2rem] p-6 mb-8 flex items-center justify-between">
+						<div class="bg-white/10 backdrop-blur border border-white/15 rounded-[2rem] p-6 mb-8 flex items-center justify-between ds-kepala">
 							<div class="flex items-center gap-4">
 								<div class="w-14 h-14 rounded-2xl bg-amber-500 flex items-center justify-center shadow-lg shrink-0">
 									<i class="ph-fill ph-user text-white text-2xl"></i>
@@ -894,8 +413,13 @@
 							</div>
 						</div>
 
-						<!-- 5 Kartu Layanan -->
-						<div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-8" id="grid-layanan-dashboard"></div>
+						<div id="ds-baru" hidden></div>
+<div class="ds-kolom">
+<div>
+<h4 class="ds-judul">Layanan</h4>
+<!-- 5 Kartu Layanan -->
+						<div id="grid-layanan-dashboard"></div>
+</div>
 
 						<!-- Riwayat Terakhir -->
 						<div class="bg-white/10 backdrop-blur border border-white/15 rounded-[2rem] p-6">
@@ -907,6 +431,7 @@
 							</div>
 						</div>
 					</div>
+</div>
 				</div>
 
 				<!-- SUB HALAMAN 5-9: PLACEHOLDER LAYANAN (diisi Tahap berikutnya) -->
@@ -1172,7 +697,7 @@
 						</div>
 
 						<!-- PANEL: Chat Sesi (tersembunyi, muncul saat buka sesi) -->
-						<div id="konsultasi-panel-chat" class="hidden fixed inset-0 z-[80] bg-gradient-to-br from-blue-950 via-blue-900 to-blue-800 flex flex-col">
+						<div id="konsultasi-panel-chat" class="hidden fixed inset-0 z-[80] flex flex-col">
 
 							<!-- Header Chat -->
 							<div class="shrink-0 px-4 py-4 border-b border-white/10 flex items-center gap-3 bg-blue-950/50 backdrop-blur">
@@ -1610,57 +1135,29 @@
 
 			</div>
 			
-			<div id="page-pengumuman" class="public-page hidden py-10 px-4 max-w-3xl mx-auto">
-				<div class="mb-10">
-					<div class="flex items-center gap-2 mb-2">
-						<div class="w-1 h-5 rounded-full bg-amber-500"></div>
-						<div class="w-6 h-1 rounded-full bg-blue-400"></div>
-						<p class="text-[11px] font-bold text-blue-500 uppercase tracking-[0.2em] ml-1">Info Terkini</p>
-					</div>
-					<h3 class="text-3xl md:text-4xl font-extrabold text-slate-900 leading-tight">Pengumuman</h3>
-					<p class="text-slate-500 text-sm mt-2 font-medium">Informasi resmi dan terkini dari ruang Bimbingan & Konseling.</p>
+			<div id="page-pengumuman" class="public-page hidden ab-wrap" style="padding-top:40px;padding-bottom:56px">
+				<div style="max-width:760px">
+					<h2 class="ab-page-title">Pengumuman</h2>
+					<p class="ab-lead" style="margin-bottom:24px">Informasi resmi dan terkini dari ruang Bimbingan &amp; Konseling.</p>
+					<div id="pengumuman-container"></div>
 				</div>
-				<div id="pengumuman-container" class="relative"></div>
 			</div>
 
-            <div id="page-portal" class="public-page hidden portal-page-wrap">
-				<div class="max-w-7xl mx-auto px-4 py-12">
-
-					<!-- Header section -->
-					<div class="mb-10 flex flex-col md:flex-row md:items-end justify-between gap-4">
-						<div>
-							<div class="flex items-center gap-2 mb-2">
-								<div class="w-1 h-5 rounded-full bg-amber-500"></div>
-								<div class="w-6 h-1 rounded-full bg-indigo-400"></div>
-								<p class="text-[11px] font-bold text-indigo-500 uppercase tracking-[0.2em] ml-1">Layanan BK</p>
-							</div>
-							<h3 class="text-3xl md:text-4xl font-extrabold leading-tight"
-								style="background: linear-gradient(135deg, #1e3a8a, #4f46e5, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">
-								Layanan Portal
-							</h3>
-							<p class="text-slate-500 text-sm mt-2 font-medium">Akses berbagai layanan sistem Bimbingan dan Konseling.</p>
-						</div>
-						<!-- Dekorasi pojok kanan -->
-						<div class="flex items-center gap-2 shrink-0">
-							<div class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></div>
-							<span class="text-xs font-bold text-slate-400 uppercase tracking-widest">Semua Layanan Aktif</span>
-							<div class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></div>
-						</div>
+			<div id="page-portal" class="public-page hidden portal-page-wrap">
+				<div class="ab-wrap" style="padding-top:40px;padding-bottom:16px">
+					<h2 class="ab-page-title">Aplikasi BK</h2>
+					<p class="ab-lead" style="margin-bottom:20px">Akses seluruh aplikasi Bimbingan &amp; Konseling dari satu halaman.</p>
+					<div class="ab-portal-bar">
+						<label class="ab-search">
+							<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#46526F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14z M20 20l-4-4"></path></svg>
+							<input id="cari-portal" type="search" aria-label="Cari aplikasi" placeholder="Cari aplikasi…" oninput="cariPortal(this.value)" autocomplete="off">
+						</label>
+						<span id="portal-count" class="ab-portal-count"></span>
 					</div>
-
-					<!-- Grid kartu -->
-					<div id="portal-container" class="grid grid-cols-2 md:grid-cols-4 gap-5"></div>
-
-					<!-- Dekorasi bawah -->
-					<div class="mt-12 flex items-center justify-center gap-3">
-						<div class="h-px flex-1 max-w-xs" style="background: linear-gradient(90deg, transparent, rgba(99,102,241,0.2), transparent);"></div>
-						<div class="flex gap-1.5">
-							<div class="w-1.5 h-1.5 rounded-full bg-amber-400"></div>
-							<div class="w-1.5 h-1.5 rounded-full bg-indigo-400"></div>
-							<div class="w-1.5 h-1.5 rounded-full bg-violet-400"></div>
-						</div>
-						<div class="h-px flex-1 max-w-xs" style="background: linear-gradient(90deg, transparent, rgba(99,102,241,0.2), transparent);"></div>
-					</div>
+				</div>
+				<div class="ab-wrap" style="padding-top:12px;padding-bottom:56px">
+					<p id="portal-kosong" class="ab-empty" hidden>Tidak ada aplikasi yang cocok. Coba kata kunci lain.</p>
+					<div id="portal-container" class="ab-app-grid ab-app-grid-lebar"></div>
 				</div>
 			</div>
 
@@ -1681,6 +1178,10 @@
             </div>
 
             <div id="page-karya" class="public-page hidden py-10 px-4 max-w-7xl mx-auto">
+                <div class="ab-switch" role="tablist" aria-label="Karya dan Galeri">
+                    <button type="button" class="is-active" onclick="navigasiPublic('page-karya', document.querySelector('[data-pages~=&quot;page-karya&quot;]'))">Karya siswa</button>
+                    <button type="button" class="" onclick="navigasiPublic('page-galeri', document.querySelector('[data-pages~=&quot;page-karya&quot;]'))">Galeri kegiatan</button>
+                </div>
                 <div class="mb-8">
                     <h3 class="text-2xl font-extrabold text-slate-900 mb-2 border-l-4 border-purple-500 pl-4">Karya Siswa</h3>
                     <p class="text-slate-500 text-sm ml-5">Apresiasi hasil kreativitas dan bakat siswa.</p>
@@ -1689,6 +1190,10 @@
             </div>
 
             <div id="page-galeri" class="public-page hidden py-10 px-4 max-w-7xl mx-auto">
+                <div class="ab-switch" role="tablist" aria-label="Karya dan Galeri">
+                    <button type="button" class="" onclick="navigasiPublic('page-karya', document.querySelector('[data-pages~=&quot;page-karya&quot;]'))">Karya siswa</button>
+                    <button type="button" class="is-active" onclick="navigasiPublic('page-galeri', document.querySelector('[data-pages~=&quot;page-karya&quot;]'))">Galeri kegiatan</button>
+                </div>
                 <div class="mb-8">
                     <h3 class="text-2xl font-extrabold text-slate-900 mb-2 border-l-4 border-pink-500 pl-4">Dokumentasi Kegiatan</h3>
                     <p class="text-slate-500 text-sm ml-5">Jejak visual aktivitas Bimbingan Konseling.</p>
@@ -1696,12 +1201,14 @@
                 <div id="galeri-container" class="columns-2 md:columns-4 gap-4 space-y-4"></div>
             </div>
 
-            <div id="page-qna" class="public-page hidden py-10 px-4 max-w-3xl mx-auto">
-                <div class="mb-8">
-                    <h3 class="text-2xl font-extrabold text-slate-900 mb-2 border-l-4 border-emerald-500 pl-4">Tanya Jawab (QnA)</h3>
-                    <p class="text-slate-500 text-sm ml-5">Pertanyaan yang sering diajukan seputar layanan kami.</p>
+            <div id="page-qna" class="public-page hidden ab-wrap" style="padding-top:40px;padding-bottom:56px">
+                <div class="qna-kepala">
+                    <h2 class="ab-page-title">Tanya Jawab</h2>
+                    <p>Pertanyaan yang sering diajukan seputar layanan kami.</p>
+                    <input id="qna-cari" type="search" placeholder="Cari pertanyaan..." aria-label="Cari pertanyaan" oninput="cariQnA(this.value)">
                 </div>
-                <div id="qna-container" class="space-y-4"></div>
+                <p id="qna-kosong" class="ab-empty" hidden>Pertanyaan tidak ditemukan. Coba kata lain.</p>
+                <div id="qna-container"></div>
             </div>
 
            <div id="page-testimoni" class="public-page hidden py-10 px-4 max-w-7xl mx-auto">
@@ -1734,28 +1241,14 @@
 
         </main>
         
-        <footer class="bg-[#0F172A] text-slate-400 py-10 text-center border-t-4 border-amber-500 mt-auto shrink-0">
-			<div class="max-w-2xl mx-auto px-4">
-				<div class="flex items-center justify-center gap-3 mb-4">
-					<div class="w-10 h-10 rounded-xl overflow-hidden border border-amber-500/30">
-						<img src="../../assets/logo-sobatbk.png"
-							class="w-full h-full object-cover"
-							onerror="this.style.display='none'">
-					</div>
-					<div class="text-left">
-						<p class="text-white font-extrabold text-sm tracking-wide">Project SOBAT BK</p>
-						<p class="text-amber-500 text-[10px] font-bold uppercase tracking-widest"><span data-identitas="nama"></span></p>
-					</div>
-				</div>
-				<div class="w-16 h-px bg-amber-500/30 mx-auto mb-4"></div>
-				<p class="text-slate-500 text-xs font-bold tracking-wider mb-1">
-					Mappaguru Online — <span class="text-amber-500">Muhammad Hasratul</span>
-				</p>
-				<p class="text-slate-600 text-[10px] tracking-widest uppercase">
-					© 2026 Hak Cipta Dilindungi Undang-Undang
-				</p>
-			</div>
-		</footer>
+        <footer class="ab-footer">
+            <div class="ab-wrap ab-footer-in">
+                <span class="ab-footer-tag">Melayani dengan hati, membimbing ke arah presisi.</span>
+                <span class="ab-footer-sub">SOBAT BK · Sistem Online Layanan BK &amp; Administrasi Terpadu</span>
+                <span class="ab-footer-school" data-identitas="nama"></span>
+                <span class="ab-footer-copy">Mappaguru Online — Muhammad Hasratul<br>© 2026 Hak Cipta Dilindungi Undang-Undang</span>
+            </div>
+        </footer>
     </div>
 
     <div id="dashboard-view" class="hidden flex-1 flex flex-col md:flex-row bg-slate-50 h-screen overflow-hidden relative">
@@ -1855,7 +1348,7 @@
 
     <div id="iframe-modal" class="fixed inset-0 bg-slate-900/90 z-[100] hidden flex flex-col backdrop-blur-md transition-opacity duration-300 opacity-0">
         <div class="h-16 flex justify-between items-center px-6 border-b border-slate-700 bg-slate-900">
-            <h3 id="iframe-title" class="text-white font-bold text-lg">Membuka Aplikasi...</h3>
+            <div style="min-width:0;flex:1;padding-right:12px"><p style="margin:0;font-size:11px;font-weight:700;color:#fcd34d">SOBAT BK SUPERAPP</p><h3 id="iframe-title" class="text-white font-bold" style="margin:0;font-size:14px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Membuka Aplikasi...</h3></div>
             <button onclick="closeIframe()" class="w-8 h-8 bg-white/10 hover:bg-red-500 rounded-full text-white flex items-center justify-center transition"><i class="ph-bold ph-x"></i></button>
         </div>
         <div class="flex-1 w-full bg-white relative">
