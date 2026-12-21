@@ -2210,6 +2210,8 @@
             tableHeaders.forEach(col => {
                 let label = col.replace(/_/g, ' ').toUpperCase();
                 let val = rowData[col] || '';
+                // Amankan tanda kutip dkk. agar isi kolom tidak terpotong saat mode edit/lihat
+                const aman = String(val).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
                 let disabledAttr = isReadOnly ? 'disabled class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-500"' : 'class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"';
                 
                 // ID dibuat otomatis (tidak ditampilkan). Pengecualian: sheet Guru memakai akun Ruang Data.
@@ -2242,14 +2244,14 @@
                         if (currentSheet === 'Portal' && col === 'url_ikon') htmlForm += pilihanIkonPortal(val);
                         htmlForm += `
                             <input type="file" id="input-${col}" accept="image/*,application/pdf" class="w-full bg-white border border-slate-200 text-sm rounded-xl file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition file-uploader">
-                            <input type="hidden" id="hidden-${col}" value="${val}">
+                            <input type="hidden" id="hidden-${col}" value="${aman}">
                             <input type="url" id="link-${col}" placeholder="atau tempel tautan (Google Drive, dll)" oninput="setLinkBerkas('${col}', this.value)" class="w-full mt-2 bg-white border border-slate-200 rounded-xl px-4 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500">
                             <p id="info-${col}" class="text-[10px] text-emerald-600 font-bold mt-1"></p>
                             ${val ? `<p class="text-[10px] text-amber-600 font-bold mt-1 mt-2">File terlampir. Upload baru untuk mengganti.</p>` : ''}
                         `;
                     }
                 } else if(col.includes("isi_") || col.includes("deskripsi")) {
-					const safeVal = val ? val.replace(/"/g, '&quot;') : '';
+					const safeVal = aman;
 					
 					if(col === 'isi_berita' && !isReadOnly) {
 						htmlForm += `
@@ -2259,12 +2261,12 @@
 					} else if(col === 'isi_berita' && isReadOnly) {
 						htmlForm += `<div class="prose max-w-none bg-white border border-slate-200 rounded-xl p-4 text-sm text-slate-700 leading-relaxed">${val}</div>`;
 					} else {
-						htmlForm += `<textarea id="input-${col}" rows="4" ${disabledAttr}>${val}</textarea>`;
+						htmlForm += `<textarea id="input-${col}" rows="4" ${disabledAttr}>${aman}</textarea>`;
 					}
 				
 				} else if(dropdownMap[col]) {
 					if(isReadOnly) {
-						htmlForm += `<input type="text" value="${val}" disabled class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-500">`;
+						htmlForm += `<input type="text" value="${aman}" disabled class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-500">`;
 					} else {
 						const opts = dropdownMap[col].map(o => `<option value="${o}" ${val === o ? 'selected' : ''}>${o}</option>`).join('');
 						htmlForm += `<select id="input-${col}" class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition cursor-pointer">
@@ -2273,7 +2275,7 @@
 						</select>`;
 					}
 				} else if(inputTeksBiasa.includes(col)) {
-					htmlForm += `<input type="text" id="input-${col}" value="${val}" ${isReadOnly ? 'disabled class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-500"' : 'class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"'} placeholder="Tulis ${label.toLowerCase()} di sini...">`;
+					htmlForm += `<input type="text" id="input-${col}" value="${aman}" ${isReadOnly ? 'disabled class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-500"' : 'class="w-full bg-white border border-slate-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-500 outline-none transition"'} placeholder="Tulis ${label.toLowerCase()} di sini...">`;
 								
                 } else if (col.includes("tanggal")) {
                     // Jadikan kolom input jenis Date kalender agar format otomatis pas saat Edit/Tambah
@@ -2282,7 +2284,7 @@
                     htmlForm += `<input type="date" id="input-${col}" value="${formatTgl}" ${readOnlyKey}>`;
                 } else {
                     let readOnlyKey = (mode === 'edit' && col === tableHeaders[0]) ? 'readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-500"' : disabledAttr;
-                    htmlForm += `<input type="text" id="input-${col}" value="${val}" ${readOnlyKey}>`;
+                    htmlForm += `<input type="text" id="input-${col}" value="${aman}" ${readOnlyKey}>`;
                 }
                 htmlForm += `</div>`;
             });

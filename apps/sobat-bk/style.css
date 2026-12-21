@@ -580,3 +580,23 @@
 
 /* testimoni bisa digeser; halaman tetap bisa digulir ke atas-bawah */
 #beranda-testimoni .pudar { touch-action: pan-y; user-select: none; cursor: grab; }
+
+/* Penomoran & format tulisan artikel/berita (dihapus oleh reset Tailwind) */
+#detail-isi ol, #crud-modal-body .prose ol { list-style: decimal; padding-left: 1.6em; margin: .5em 0; }
+#detail-isi ul, #crud-modal-body .prose ul { list-style: disc; padding-left: 1.6em; margin: .5em 0; }
+#detail-isi h1, #crud-modal-body .prose h1 { font-size: 1.6em; font-weight: 800; }
+#detail-isi h2, #crud-modal-body .prose h2 { font-size: 1.35em; font-weight: 800; }
+#detail-isi h3, #crud-modal-body .prose h3 { font-size: 1.15em; font-weight: 700; }
+#detail-isi blockquote, #crud-modal-body .prose blockquote { border-left: 4px solid #cbd5e1; padding-left: 12px; }
+#detail-isi a, #crud-modal-body .prose a { color: #2563eb; text-decoration: underline; }
+#detail-isi .ql-align-center, #crud-modal-body .prose .ql-align-center { text-align: center; }
+#detail-isi .ql-align-right, #crud-modal-body .prose .ql-align-right { text-align: right; }
+#detail-isi .ql-align-justify, #crud-modal-body .prose .ql-align-justify { text-align: justify; }
+#detail-isi li.ql-indent-1, #crud-modal-body .prose li.ql-indent-1 { margin-left: 1.5em; }
+#detail-isi li.ql-indent-2, #crud-modal-body .prose li.ql-indent-2 { margin-left: 3em; }
+#detail-isi li.ql-indent-3, #crud-modal-body .prose li.ql-indent-3 { margin-left: 4.5em; }
+#detail-isi li.ql-indent-4, #crud-modal-body .prose li.ql-indent-4 { margin-left: 6em; }
+#detail-isi li.ql-indent-5, #crud-modal-body .prose li.ql-indent-5 { margin-left: 7.5em; }
+#detail-isi li.ql-indent-6, #crud-modal-body .prose li.ql-indent-6 { margin-left: 9em; }
+#detail-isi li.ql-indent-7, #crud-modal-body .prose li.ql-indent-7 { margin-left: 10.5em; }
+#detail-isi li.ql-indent-8, #crud-modal-body .prose li.ql-indent-8 { margin-left: 12em; }
